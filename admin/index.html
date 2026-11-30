@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="nl">
 <head>
-<meta name="site-build" content="803144b016">
+<meta name="site-build" content="f8ce6578f7">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
@@ -124,7 +124,7 @@ td .acts { display: flex; gap: 6px; justify-content: flex-end; } td button { pad
       </div>
 
       <h3>🔒 Games op slot</h3>
-      <div class="box" id="lockBox"><div class="msg" style="margin-bottom:8px">Zet een game op slot als je eraan werkt. Spelers zien de naam en het plaatje geblurd en kunnen er niet in. Toegelaten spelers (en jij) kunnen er wel in. Wie op dat moment aan het spelen is krijgt 1 minuut de tijd om eruit te gaan.</div><div id="lockList">Laden…</div><div class="msg" id="lockMsg"></div></div>
+      <div class="box" id="lockBox"><div class="msg" style="margin-bottom:8px">Zet een game op slot als je eraan werkt. Spelers zien de naam en het plaatje geblurd en kunnen er niet in. Alleen toegelaten spelers kunnen er wel in. Ook jij: laat jezelf toe als je zelf wilt testen. Wie op dat moment aan het spelen is krijgt 1 minuut de tijd om eruit te gaan.</div><div id="lockList">Laden…</div><div class="msg" id="lockMsg"></div></div>
 
       <h3>Accounts</h3>
       <div class="bar">
@@ -481,7 +481,7 @@ function renderLocks() {
     const g = LOCKS.games[id] || { locked: false, allow: [] }, allow = g.allow || [];
     const opts = us.filter((u) => !allow.some((a) => a.uid === u.uid)).map((u) => `<option value="${esc(u.uid)}">${esc(u.raw.name || '(geen naam)')} · ${esc(u.email)}</option>`).join('');
     return `<div class="lockrow"><div class="top"><b>${esc(nm)}</b><span class="lkchip ${g.locked ? 'on' : ''}">${g.locked ? '🔒 Op slot' : '🔓 Open'}</span><button class="${g.locked ? '' : 'red'}" data-lk="toggle" data-g="${id}">${g.locked ? 'Openen' : 'Op slot zetten'}</button></div>
-      ${g.locked ? `<div class="allow">Toegelaten: ${allow.length ? allow.map((a) => `<span class="who">${esc(a.name || a.uid)} <button data-lk="rm" data-g="${id}" data-u="${esc(a.uid)}" title="Weghalen">✕</button></span>`).join('') : '<i>niemand (alleen jij)</i>'}
+      ${g.locked ? `<div class="allow">Toegelaten: ${allow.length ? allow.map((a) => `<span class="who">${esc(a.name || a.uid)} <button data-lk="rm" data-g="${id}" data-u="${esc(a.uid)}" title="Weghalen">✕</button></span>`).join('') : '<i>niemand (ook jij niet)</i>'}
         <select data-lk="add" data-g="${id}"><option value="">+ Speler toelaten…</option>${opts}</select></div>` : ''}</div>`;
   }).join('');
 }

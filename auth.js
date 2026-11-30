@@ -650,7 +650,7 @@ const gameIdNow = () => location.pathname.replace(/\/index\.html$/, '').replace(
 function lockedFor(id) {
   const g = LOCKS && LOCKS.games && LOCKS.games[id];
   if (!g || !g.locked) return false;
-  if (user && (user.uid === ADMIN_UID || (g.allow || []).some((a) => a.uid === user.uid))) return false;
+  if (user && (g.allow || []).some((a) => a.uid === user.uid)) return false;   // ook de admin moet zichzelf toelaten
   return true;
 }
 function lockCss() {
