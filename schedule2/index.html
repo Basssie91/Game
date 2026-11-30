@@ -660,6 +660,15 @@ const VEH = [
   { n: 'Sportwagen', top: 37, acc: 17, cap: 30, col: 0xff2b3a, req: 5 },
   { n: 'Supercar', top: 44, acc: 21, cap: 40, col: 0xffd23c, req: 7 },
 ];
+const PROPS = [
+  { id: 'studio', e: '🏢', n: 'Studio-appartement', d: 'centrum', price: 6000, rent: 600, lvl: 1, x: 7.6, z: -20 },
+  { id: 'rij', e: '🏘️', n: 'Rijtjeshuis', d: 'oude', price: 18000, rent: 1800, lvl: 2, x: 30, z: -88.4 },
+  { id: 'winkel', e: '🏪', n: 'Winkelpand', d: 'centrum', price: 55000, rent: 5500, lvl: 3, x: -7.6, z: 30 },
+  { id: 'pakhuis', e: '🏭', n: 'Pakhuis', d: 'industrie', price: 150000, rent: 15000, lvl: 4, x: -88.4, z: 20 },
+  { id: 'havenvilla', e: '🏖️', n: 'Havenvilla', d: 'haven', price: 450000, rent: 45000, lvl: 6, x: 40, z: 88.4 },
+  { id: 'penthouse', e: '🌇', n: 'Penthouse', d: 'villa', price: 1400000, rent: 140000, lvl: 7, x: 88.4, z: -20 },
+  { id: 'toren', e: '🏙️', n: 'Wolkenkrabber', d: 'centrum', price: 5000000, rent: 500000, lvl: 8, x: -40, z: -7.6 },
+];
 const UPG = {
   veh: { g: 'auto', n: 'Voertuig', e: '🚗', costs: [2500, 12000, 45000, 160000], d: 'Een betere auto: sneller, ruimer en stoerder.' },
   motor: { g: 'auto', n: 'Motor tuning', e: '⚙️', costs: [600, 2200, 7500, 22000], d: '+8% topsnelheid en acceleratie per level.' },
@@ -678,7 +687,7 @@ const UPG = {
 
 // ---------- Opslag ----------
 const SAVEKEY = 'arcade_schedule2_save';
-const newState = () => ({ v: 1, biz: '', bs: [], ss: [], cash: 300, earned: 0, xp: 0, day: 1, tm: 20 * 60 + 40, up: {}, stash: {}, bag: {}, pots: [], recipe: null, st: { deals: 0, sold: 0, busted: 0, cooked: 0 }, saved: Date.now() });
+const newState = () => ({ v: 1, props: {}, biz: '', bs: [], ss: [], cash: 300, earned: 0, xp: 0, day: 1, tm: 20 * 60 + 40, up: {}, stash: {}, bag: {}, pots: [], recipe: null, st: { deals: 0, sold: 0, busted: 0, cooked: 0 }, saved: Date.now() });
 let S = newState();
 const hasSave = () => { try { const o = JSON.parse(localStorage.getItem(SAVEKEY)); return !!(o && o.v); } catch (e) { return false; } };
 function loadState() {
@@ -1456,7 +1465,7 @@ function policeLogic(dt) {
     for (const c of cops.concat(footCops)) if (c.mode === 'chase') setPatrol(c);
     chase = false; return;
   }
-  const night = nightF() > 0.5 ? 0.9 : 1, sr = (P.inCar ? 36 : 26) * stealthF() * night;
+  const night = nightF() > 0.5 ? 0.9 : 1, sr = (P.inCar ? 36 : 26) * stealthF() * night * propCover();
   let seen = false, nearChaser = 1e9, nChasing = 0, nearAny = 1e9;
   const all = cops.concat(footCops);
   for (const c of all) { const d = Math.hypot(c.x - pp.x, c.z - pp.z); nearAny = Math.min(nearAny, d); if (d < sr) seen = true; if (c.mode === 'chase') { nearChaser = Math.min(nearChaser, d); if (d < 110) nChasing++; } }
@@ -1488,7 +1497,7 @@ function policeLogic(dt) {
 function copsSeeDeal() {
   const pp = here(); let h = 0;
   for (const c of cops.concat(footCops)) {
-    const d = Math.hypot(c.x - pp.x, c.z - pp.z), lim = (c.kind === 'cop' ? 30 : 36) * stealthF();
+    const d = Math.hypot(c.x - pp.x, c.z - pp.z), lim = (c.kind === 'cop' ? 30 : 36) * stealthF() * propCover();
     if (d < 11) h = 100; else if (d < lim) h = Math.max(h, 62);
   }
   heat = Math.max(heat, h, Math.min(100, heat + 5));
@@ -1623,6 +1632,28 @@ function driveCar(dt) {
 }
 
 // ================= Interactie =================
+const propDue = () => PROPS.reduce((a, p) => a + (S.props[p.id] || 0), 0);
+const propCover = () => { const h = here(); const d = districtAt(h.x, h.z); return PROPS.some((p) => S.props[p.id] != null && p.d === d) ? 0.7 : 1; };
+function collectRent(p) {
+  const v = Math.floor(S.props[p.id] || 0); if (v < 1) { toast('Nog geen huur om op te halen', 'bad'); return; }
+  S.props[p.id] = 0; gain(v); sfx.cash(); toast(`🏠 Huur van je ${p.n}: <b>+${eur(v)}</b>`, 'good'); saveState();
+}
+const propMarks = {};
+function propMarkFrame() {
+  for (const p of PROPS) {
+    const own = S.props[p.id] != null; let m = propMarks[p.id];
+    if (!own) { if (m) m.g.visible = false; continue; }
+    if (!m) {
+      const g = makeBeacon(); g.traverse((o) => { if (o.material && o.material.color) o.material.color.setHex(0x39ff88); });
+      g.position.set(p.x, 0, p.z); const sp = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false, fog: false })); sp.scale.set(11, 2.1, 1); sp.position.y = 7; g.add(sp);
+      beacons.add(g); m = propMarks[p.id] = { g, sp, txt: '' };
+    }
+    m.g.visible = true;
+    const txt = (S.biz || 'Mijn zaak').toUpperCase().slice(0, 14);
+    if (m.txt !== txt) { m.txt = txt; if (m.sp.material.map) m.sp.material.map.dispose(); m.sp.material.map = neonTex(txt, '#39ff88', 1024, 192); m.sp.material.needsUpdate = true; }
+    m.g.userData.ring.scale.setScalar(1 + Math.sin(performance.now() / 400) * 0.1);
+  }
+}
 function interactables() {
   const out = [];
   if (P.inside) {
@@ -1633,6 +1664,7 @@ function interactables() {
   let d = Math.hypot(P.x - HOME_DOOR.x, P.z - HOME_DOOR.z);
   if (d < 3.2) out.push({ d, t: chase ? '🚫 Politie! Eerst kwijtraken' : 'Je lab binnengaan', run: enterLab });
   d = Math.hypot(P.x - C.x, P.z - C.z); if (d < 4.3) out.push({ d: d + 0.5, t: 'In de auto stappen', run: enterCar });
+  for (const p of PROPS) if (S.props[p.id] != null) { d = Math.hypot(P.x - p.x, P.z - p.z); if (d < 3.6) out.push({ d, t: `${p.e} ${p.n}: huur ophalen (${eur(S.props[p.id])})`, run: () => collectRent(p) }); }
   for (const o of orders) if (o.state === 'active' && o.npc) { d = Math.hypot(P.x - o.spot.x, P.z - o.spot.z); if (d < 3.2) out.push({ d: d - 1, t: `Praten met ${o.cust.name}`, run: () => openDeal(o) }); }
   return out;
 }
@@ -1857,10 +1889,17 @@ function hotbarFrame() {
 // ---------- Computer: upgrades ----------
 let shopTab = 'auto';
 function P_shop() {
-  const tabs = [['auto', '🚗 Auto'], ['lab', '🧪 Lab'], ['zaak', '💼 Zaak'], ['stats', '📊 Stats']];
+  const tabs = [['auto', '🚗 Auto'], ['lab', '🧪 Lab'], ['zaak', '💼 Zaak'], ['vast', '🏠 Vastgoed'], ['stats', '📊 Stats']];
   let body = '';
-  if (shopTab === 'stats') {
-    body = `<div class="card"><div class="sgrow"><span>Totaal verdiend</span><b class="good">${eur(S.earned)}</b></div><div class="sgrow"><span>Deals gedaan</span><b>${S.st.deals}</b></div><div class="sgrow"><span>Stuks verkocht</span><b>${S.st.sold}</b></div><div class="sgrow"><span>Batches gekookt</span><b>${S.st.cooked}</b></div><div class="sgrow"><span>Keer gepakt</span><b>${S.st.busted}</b></div><div class="sgrow"><span>Voertuig</span><b>${veh().n} · ${Math.round(carTop() * 3.6)} km/u · tas ${bagCap()}</b></div><div class="sgrow"><span>Level</span><b>${lvl()} · ${LNAME[lvl()]}</b></div></div>`;
+  if (shopTab === 'vast') {
+    const due = propDue();
+    body = `<div class="card"><div class="row sp"><span>Huur om op te halen</span><b class="good" style="font-size:20px">${eur(due)}</b><button class="btn" data-a="rentAll" ${due < 1 ? 'disabled' : ''}>Alles ophalen</button></div><p style="margin-top:8px">Elk pand brengt elke speeldag huur op (max. 3 dagen blijft staan). Je kunt ze ook ophalen door er in de stad naartoe te lopen. In een wijk waar je een pand hebt, ziet de politie je minder snel.</p></div>`;
+    for (const p of PROPS) {
+      const own = S.props[p.id] != null, lock = lvl() < p.lvl;
+      body += `<div class="card"><div class="row sp"><h3>${p.e} ${p.n} <span class="chip">${DIST[p.d].n}</span></h3>${own ? '<span class="chip" style="background:var(--g);color:#04140b">✅ Van jou</span>' : ''}</div><p>Huur <b>${eur(p.rent)}</b> per dag${own ? ` · nu klaar: <b class="good">${eur(S.props[p.id])}</b>` : ` · prijs <b>${eur(p.price)}</b>`}</p>${own ? '' : `<button class="btn" data-a="buyProp" data-p="${p.id}" ${lock || S.cash < p.price ? 'disabled' : ''}>${lock ? '🔒 Level ' + p.lvl : 'Koop · ' + eur(p.price)}</button>`}</div>`;
+    }
+  } else if (shopTab === 'stats') {
+    body = `<div class="card"><div class="sgrow"><span>Totaal verdiend</span><b class="good">${eur(S.earned)}</b></div><div class="sgrow"><span>Panden</span><b>${PROPS.filter((p) => S.props[p.id] != null).length}/${PROPS.length}</b></div><div class="sgrow"><span>Deals gedaan</span><b>${S.st.deals}</b></div><div class="sgrow"><span>Stuks verkocht</span><b>${S.st.sold}</b></div><div class="sgrow"><span>Batches gekookt</span><b>${S.st.cooked}</b></div><div class="sgrow"><span>Keer gepakt</span><b>${S.st.busted}</b></div><div class="sgrow"><span>Voertuig</span><b>${veh().n} · ${Math.round(carTop() * 3.6)} km/u · tas ${bagCap()}</b></div><div class="sgrow"><span>Level</span><b>${lvl()} · ${LNAME[lvl()]}</b></div></div>`;
   } else {
     for (const k in UPG) {
       const u = UPG[k]; if (u.g !== shopTab) continue;
@@ -1884,6 +1923,8 @@ actions.bizName = () => {
   S.cash -= 100; S.biz = n; sfx.buy(); toast(`🏷️ Je zaak heet nu <b>${n.replace(/</g, '&lt;')}</b>`, 'good'); saveState(); rerender();
 };
 actions.shopTab = (d) => { shopTab = d.t; rerender(); };
+actions.buyProp = (d) => { const p = PROPS.find((x) => x.id === d.p); if (!p || S.props[p.id] != null || S.cash < p.price || lvl() < p.lvl) return; S.cash -= p.price; S.props[p.id] = 0; sfx.buy(); toast(`🏠 Je hebt een ${p.n} gekocht in ${DIST[p.d].n}!`, 'good'); saveState(); rerender(); };
+actions.rentAll = () => { let v = 0; for (const p of PROPS) if (S.props[p.id] != null) { v += Math.floor(S.props[p.id]); S.props[p.id] = 0; } if (v < 1) return; gain(v); sfx.cash(); toast(`🏠 Huur opgehaald: <b>+${eur(v)}</b>`, 'good'); saveState(); rerender(); };
 actions.buy = (d) => {
   const k = d.k, u = UPG[k], L = U(k), cost = u.costs[L]; if (cost == null || S.cash < cost) return;
   S.cash -= cost; S.up[k] = L + 1;
@@ -1988,7 +2029,7 @@ function renderPhone() {
     if (!h) h = `<div class="mini" style="text-align:center;margin-top:40px">Geen berichten.<br>Klanten sturen je een bericht zodra je spullen hebt.</div>`;
     b.innerHTML = h;
   } else if (phoneTab === 'map') {
-    b.innerHTML = `<canvas id="bigmap" width="600" height="600"></canvas><div class="mini" style="margin-top:8px">🏠 = je lab · 🟡 = klant · 🚓 = politie in de buurt</div>`;
+    b.innerHTML = `<canvas id="bigmap" width="600" height="600"></canvas><div class="mini" style="margin-top:8px">🏠 = je lab · 🟡 = klant · 🟢 = jouw pand · 🚓 = politie in de buurt</div>`;
   } else {
     const L = lvl(), nxt = XPT[L + 1];
     b.innerHTML = `<div class="card"><h3>${LNAME[L]} <span class="chip">Level ${L}</span></h3><div class="bar"><i style="width:${nxt ? (S.xp - XPT[L]) / (nxt - XPT[L]) * 100 : 100}%"></i></div><div class="mini" style="margin-top:4px">${nxt ? `${S.xp - XPT[L]}/${nxt - XPT[L]} XP tot level ${L + 1}` : 'Maximaal level!'}</div></div>
@@ -2043,6 +2084,7 @@ function drawMini() {
     for (const c of footCops) pin(c.x, c.z, c.mode === 'chase' ? (fl ? '#ff3050' : '#4a70ff') : '#6a8aff', 4, false);
     pin(HOME_DOOR.x, HOME_DOOR.z, '#ff2bd6', 7, true);
     for (const o of activeOrders()) pin(o.spot.x, o.spot.z, '#ffd23c', o.id === wpId ? 9 : 6.5, true);
+    for (const p of PROPS) if (S.props[p.id] != null) pin(p.x, p.z, '#39ff88', 6, true);
     if (!P.inCar) pin(C.x, C.z, '#27e8ff', 4.5, false);
   }
   ctx.restore();
@@ -2058,6 +2100,7 @@ function drawBig() {
   const dot = (x, z, col, r) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, z, r, 0, TAU); ctx.fill(); };
   dot(HOME_DOOR.x, HOME_DOOR.z, '#ff2bd6', 5); ctx.fillStyle = '#fff'; ctx.fillText('🏠', HOME_DOOR.x, HOME_DOOR.z - 7);
   for (const o of activeOrders()) { dot(o.spot.x, o.spot.z, '#ffd23c', o.id === wpId ? 7 : 5); }
+  for (const p of PROPS) if (S.props[p.id] != null) dot(p.x, p.z, '#39ff88', 5);
   if (!P.inside) { for (const c of cops) dot(c.x, c.z, c.mode === 'chase' ? '#ff3050' : '#4a70ff', 3.5); dot(C.x, C.z, '#27e8ff', 3.5); }
   const pp = here(); dot(pp.x, pp.z, '#fff', 5);
 }
@@ -2111,6 +2154,7 @@ function wpFrame() {
 
 // ================= Lab-visuals =================
 function labFrame(t) {
+  propMarkFrame();
   let cooking = 0;
   labMeshes.pots.forEach((m, i) => {
     const p = S.pots[i]; if (!m.grp.visible) return;
@@ -2172,6 +2216,7 @@ function sim(dt, t) {
   rainT -= dt; if (rainT <= 0) { rainTarget = rainTarget ? 0 : 1; rainT = rainTarget ? rnd(50, 100) : rnd(100, 240); }
   rain += (rainTarget - rain) * Math.min(1, dt * 0.25);
   prevTm = S.tm; S.tm += dt * MINPS;
+  for (const p of PROPS) if (S.props[p.id] != null) S.props[p.id] = Math.min(p.rent * 3, S.props[p.id] + p.rent * dt * MINPS / 1440);
   if (S.tm >= 1440) { S.tm -= 1440; S.day++; }
   if (prevTm < 1200 && S.tm >= 1200) dealerRun();
   if (P.inCar) driveCar(dt); else moveFoot(dt);
