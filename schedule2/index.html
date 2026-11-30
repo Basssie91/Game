@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="nl">
 <head>
-<meta name="site-build" content="91e220b45f">
+<meta name="site-build" content="782cba71cf">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>Schedule 2 · Game Arcade</title>
@@ -24,6 +24,8 @@ button { font-family: inherit; }
 #hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
 #hudL { position: absolute; top: 58px; left: 12px; width: 250px; }
 .box { background: var(--bg); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; backdrop-filter: blur(6px); }
+#biz { font-size: 12px; font-weight: 900; letter-spacing: 1.5px; color: var(--p); text-transform: uppercase; margin-bottom: 4px; text-shadow: 0 0 10px rgba(255,43,214,0.6); min-height: 0; }
+#biz:empty { display: none; }
 #cash { font-size: 30px; font-weight: 900; color: var(--g); text-shadow: 0 0 14px rgba(57,255,136,0.55); letter-spacing: 0.5px; line-height: 1; }
 #cash small { font-size: 12px; color: #8b93a3; font-weight: 700; text-shadow: none; margin-left: 6px; }
 .repRow { display: flex; justify-content: space-between; font-size: 12px; font-weight: 800; color: #cfd4de; margin-top: 8px; }
@@ -166,6 +168,7 @@ input[type=range] { width: 100%; accent-color: var(--p); height: 24px; }
     <div id="cross"></div>
     <div id="hudL">
       <div class="box">
+        <div id="biz"></div>
         <div id="cash">€ 0</div>
         <div class="repRow"><span id="repName">Level 0</span><span id="repNext"></span></div>
         <div class="bar"><i id="repBar"></i></div>
@@ -218,7 +221,7 @@ input[type=range] { width: 100%; accent-color: var(--p); height: 24px; }
       </div>
       <div class="keys">
         <div><kbd>W A S D</kbd> lopen / rijden</div><div><kbd>Muis</kbd> rondkijken</div>
-        <div><kbd>Shift</kbd> rennen</div><div><kbd>Spatie</kbd> handrem</div>
+        <div><kbd>Shift</kbd> rennen</div><div><kbd>Spatie</kbd> springen / handrem</div>
         <div><kbd>E</kbd> gebruiken / in-uitstappen</div><div><kbd>P</kbd> of <kbd>Tab</kbd> telefoon</div>
         <div><kbd>Esc</kbd> pauze</div><div><kbd>M</kbd> geluid uit</div>
       </div>
@@ -646,7 +649,7 @@ const UPG = {
 
 // ---------- Opslag ----------
 const SAVEKEY = 'arcade_schedule2_save';
-const newState = () => ({ v: 1, cash: 300, earned: 0, xp: 0, day: 1, tm: 20 * 60 + 40, up: {}, stash: {}, bag: {}, pots: [], recipe: null, st: { deals: 0, sold: 0, busted: 0, cooked: 0 }, saved: Date.now() });
+const newState = () => ({ v: 1, biz: '', cash: 300, earned: 0, xp: 0, day: 1, tm: 20 * 60 + 40, up: {}, stash: {}, bag: {}, pots: [], recipe: null, st: { deals: 0, sold: 0, busted: 0, cooked: 0 }, saved: Date.now() });
 let S = newState();
 const hasSave = () => { try { const o = JSON.parse(localStorage.getItem(SAVEKEY)); return !!(o && o.v); } catch (e) { return false; } };
 function loadState() {
@@ -1264,7 +1267,7 @@ const LABSPOT = {
 };
 
 // ================= Spelstatus =================
-const P = { x: HOME_DOOR.x, z: -52.5, yaw: Math.PI, pitch: 0, vx: 0, vz: 0, inCar: false, inside: false, bob: 0, stepT: 0 };
+const P = { y: 0, vy: 0, x: HOME_DOOR.x, z: -52.5, yaw: Math.PI, pitch: 0, vx: 0, vz: 0, inCar: false, inside: false, bob: 0, stepT: 0 };
 const C = { x: -33, z: -50.6, hd: Math.PI / 2, vx: 0, vz: 0, mesh: null, steer: 0 };
 let playing = false, panelName = null, phoneOpen = false, phoneTab = 'msg', pauseOv = false, shake = 0;
 let rain = 0, rainTarget = 0, rainT = 70;
@@ -1429,9 +1432,8 @@ function policeLogic(dt) {
   const all = cops.concat(footCops);
   for (const c of all) { const d = Math.hypot(c.x - pp.x, c.z - pp.z); nearAny = Math.min(nearAny, d); if (d < sr) seen = true; if (c.mode === 'chase') { nearChaser = Math.min(nearChaser, d); if (d < 110) nChasing++; } }
   const carrying = totalOf(S.bag) > 0;
-  if (seen && carrying && heat < 40) { susp += dt * (nearAny < 12 ? 1.7 : 1); if (susp > 3.4) { heat = 45; susp = 0; toast('🚨 Een agent let op je tas!', 'bad'); sfx.bad(); } }
+  if (false && seen && carrying && heat < 40) { susp += dt * (nearAny < 12 ? 1.7 : 1); if (susp > 3.4) { heat = 45; susp = 0; toast('🚨 Een agent let op je tas!', 'bad'); sfx.bad(); } }
   else susp = Math.max(0, susp - dt * 0.6);
-  if (P.inCar && seen && Math.abs(carSpeed()) > 21) heat = Math.min(100, heat + 12 * stealthF() * dt);
   if (heat > 0) {
     let dec = heat >= 40 ? (nearChaser > 75 ? 8 : nearChaser > 38 ? 3 : 0.5) : 5;
     if (seen && heat < 40) dec = 1.2;
@@ -1539,6 +1541,8 @@ function moveFoot(dt) {
   const k = Math.min(1, dt * 11);
   P.vx += (vx * sp - P.vx) * k; P.vz += (vz * sp - P.vz) * k;
   P.x += P.vx * dt; P.z += P.vz * dt;
+  if (i.hand && P.y <= 0.001) { P.vy = 6.2; sfx.step(); }
+  P.vy -= 20 * dt; P.y += P.vy * dt; if (P.y < 0) { P.y = 0; P.vy = 0; }
   if (P.inside) { pushOut(P, 0.45, labBoxes); P.x = clamp(P.x, IX - 8.3, IX + 8.3); P.z = clamp(P.z, -6.3, 6.3); }
   else { pushOut(P, 0.45, colliders); P.x = clamp(P.x, -EDGE, EDGE); P.z = clamp(P.z, -EDGE, EDGE); }
   const spd = Math.hypot(P.vx, P.vz);
@@ -1582,7 +1586,7 @@ function driveCar(dt) {
       const rel = C.vx * nx + C.vz * nz;
       if (rel > 2.5) {
         C.vx *= 0.6; C.vz *= 0.6; sfx.crash(); shake = Math.min(1, rel / 18);
-        if (w.kind === 'car') { w.spd = 0; w.ghost = 1.5; heat = Math.min(100, heat + 10); if (heat >= 20 && heat < 40) heat = 20; }
+        if (w.kind === 'car') { w.spd = 0; w.ghost = 1.5; }
       }
     }
   }
@@ -1598,7 +1602,7 @@ function interactables() {
   }
   if (P.inCar) { out.push({ d: 0, t: 'Uitstappen', run: exitCar }); return out; }
   let d = Math.hypot(P.x - HOME_DOOR.x, P.z - HOME_DOOR.z);
-  if (d < 3.2) out.push({ d, t: 'Je lab binnengaan', run: enterLab });
+  if (d < 3.2) out.push({ d, t: chase ? '🚫 Politie! Eerst kwijtraken' : 'Je lab binnengaan', run: enterLab });
   d = Math.hypot(P.x - C.x, P.z - C.z); if (d < 4.3) out.push({ d: d + 0.5, t: 'In de auto stappen', run: enterCar });
   for (const o of orders) if (o.state === 'active' && o.npc) { d = Math.hypot(P.x - o.spot.x, P.z - o.spot.z); if (d < 3.2) out.push({ d: d - 1, t: `Praten met ${o.cust.name}`, run: () => openDeal(o) }); }
   return out;
@@ -1612,6 +1616,7 @@ function interFrame() {
 }
 function fadeDo(fn) { const f = $('fade'); f.style.opacity = 1; setTimeout(() => { fn(); f.style.opacity = 0; }, 360); }
 function enterLab() {
+  if (chase) { toast('🚨 De politie ziet je! Raak ze eerst kwijt voordat je je lab in kan.', 'bad'); sfx.bad(); return; }
   sfx.door(); fadeDo(() => { P.inside = true; P.x = IX; P.z = 5.0; P.yaw = 0; P.pitch = 0; P.vx = P.vz = 0; saveState(); });
 }
 function leaveLab() {
@@ -1687,6 +1692,7 @@ $('panel').addEventListener('click', (e) => {
   const f = actions[b.dataset.a]; if (f) { sfx.click(); f(b.dataset, b); }
 });
 actions.close = () => closePanel();
+$('panel').addEventListener('keydown', (e) => { if (e.target.tagName === 'INPUT') e.stopPropagation(); });
 function relock() {
   if (IS_TOUCH || !playing) return;
   try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => { if (!panelName && !phoneOpen) showPause(true); }); } catch (e) { /* */ }
@@ -1795,8 +1801,18 @@ function P_shop() {
     }
   }
   $('panel').innerHTML = `<h2>💻 Computer <button class="x" data-a="close">✕</button></h2><div class="sub">Je hebt <b class="good">${eur(S.cash)}</b>. Alles wat je koopt blijft bewaard.</div>
+    <div class="card"><h3>🏷️ Naam van je zaak</h3><p>${S.biz ? 'Nu: <b>' + S.biz.replace(/</g, '&lt;') + '</b>' : 'Je zaak heeft nog geen naam.'} Een (nieuwe) naam kost €100.</p><div class="row"><input id="bizIn" maxlength="20" placeholder="Bijv. Neon Garage" value="" style="flex:1;min-width:140px;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:#0e111b;color:#fff;font:700 14px inherit"><button class="btn" data-a="bizName" ${S.cash < 100 ? 'disabled' : ''}>Geef naam · €100</button></div></div>
     <div class="tabs">${tabs.map(([k, n]) => `<button class="${shopTab === k ? 'on' : ''}" data-a="shopTab" data-t="${k}">${n}</button>`).join('')}</div>${body}`;
 }
+const BADW = /kanker|kanke|kenker|tyfus|tyfes|kut|lul|hoer|fuck|fuk|neger|nigger|niger|nigga|nikker|hitler|nazi|pedo|porn|sex|slet|trut/i;
+actions.bizName = () => {
+  const el = $('bizIn'), n = (el ? el.value : '').trim().replace(/\s+/g, ' ');
+  if (n.length < 2) return toast('Kies een naam van minstens 2 tekens', 'bad');
+  if (BADW.test(n.replace(/[^a-z]/gi, ''))) return toast('Die naam mag niet. Kies iets anders.', 'bad');
+  if (n === S.biz) return toast('Zo heet je zaak al', 'bad');
+  if (S.cash < 100) return toast('Je hebt €100 nodig', 'bad');
+  S.cash -= 100; S.biz = n; sfx.buy(); toast(`🏷️ Je zaak heet nu <b>${n.replace(/</g, '&lt;')}</b>`, 'good'); saveState(); rerender();
+};
 actions.shopTab = (d) => { shopTab = d.t; rerender(); };
 actions.buy = (d) => {
   const k = d.k, u = UPG[k], L = U(k), cost = u.costs[L]; if (cost == null || S.cash < cost) return;
@@ -1906,7 +1922,7 @@ function renderPhone() {
   } else {
     const L = lvl(), nxt = XPT[L + 1];
     b.innerHTML = `<div class="card"><h3>${LNAME[L]} <span class="chip">Level ${L}</span></h3><div class="bar"><i style="width:${nxt ? (S.xp - XPT[L]) / (nxt - XPT[L]) * 100 : 100}%"></i></div><div class="mini" style="margin-top:4px">${nxt ? `${S.xp - XPT[L]}/${nxt - XPT[L]} XP tot level ${L + 1}` : 'Maximaal level!'}</div></div>
-      <div class="card"><div class="sgrow"><span>Cash</span><b class="good">${eur(S.cash)}</b></div><div class="sgrow"><span>Totaal verdiend</span><b>${eur(S.earned)}</b></div><div class="sgrow"><span>Deals</span><b>${S.st.deals}</b></div><div class="sgrow"><span>Gepakt</span><b>${S.st.busted}×</b></div></div>
+      <div class="card"><div class="sgrow"><span>Zaak</span><b>${S.biz ? S.biz.replace(/</g, '&lt;') : '–'}</b></div><div class="sgrow"><span>Cash</span><b class="good">${eur(S.cash)}</b></div><div class="sgrow"><span>Totaal verdiend</span><b>${eur(S.earned)}</b></div><div class="sgrow"><span>Deals</span><b>${S.st.deals}</b></div><div class="sgrow"><span>Gepakt</span><b>${S.st.busted}×</b></div></div>
       <div class="card"><h3>Ontgrendeld</h3><div class="mini">${PIDS.map((p) => `${PRODUCTS[p].lvl <= L ? PRODUCTS[p].e : '🔒'} ${PRODUCTS[p].lvl <= L ? PRODUCTS[p].n : 'Level ' + PRODUCTS[p].lvl}`).join('<br>')}</div><div class="mini" style="margin-top:6px">${DKEYS.map((d) => (DIST[d].lvl <= L ? '🗺️ ' + DIST[d].n : '🔒 Level ' + DIST[d].lvl)).join(' · ')}</div></div>`;
   }
   renderPhoneDot();
@@ -1998,7 +2014,7 @@ function objective() {
 }
 function hudFrame() {
   const L = lvl(), nxt = XPT[L + 1];
-  $('cash').innerHTML = eur(S.cash);
+  $('cash').innerHTML = eur(S.cash); if ($('biz').textContent !== (S.biz || '')) $('biz').textContent = S.biz || '';
   $('repName').textContent = `Lvl ${L} · ${LNAME[L]}`; $('repNext').textContent = nxt ? `${S.xp - XPT[L]}/${nxt - XPT[L]}` : 'MAX';
   $('repBar').style.width = (nxt ? (S.xp - XPT[L]) / (nxt - XPT[L]) * 100 : 100) + '%';
   $('clk').textContent = `Dag ${S.day} · ${clockTxt()}`; $('dn').textContent = dayF() > 0.5 ? '☀️' : '🌙';
@@ -2054,7 +2070,7 @@ function cameraFrame(dt, t) {
     fov += (66 + spd * 0.7 - fov) * Math.min(1, dt * 4);
   } else {
     const moving = Math.hypot(P.vx, P.vz);
-    camera.position.set(P.x, 1.68 + Math.sin(P.bob) * 0.045 * Math.min(1, moving / 3), P.z);
+    camera.position.set(P.x, 1.68 + P.y + Math.sin(P.bob) * 0.045 * Math.min(1, moving / 3), P.z);
     camera.rotation.set(P.pitch, P.yaw, 0, 'YXZ'); fov += (72 + (keys.ShiftLeft && moving > 5 ? 6 : 0) - fov) * Math.min(1, dt * 6);
     camX = camera.position.x - Math.sin(C.hd) * 7; camZ = camera.position.z - Math.cos(C.hd) * 7; camHd = C.hd;
   }
@@ -2187,6 +2203,6 @@ buildCar(); labVisual(); hudFrame();
 if (location.hash === '#debug') window.__s2 = { get S() { return S; }, P, C, orders, cops, footCops, traffic, actions, keys, openPanel, openDeal, newOrder, acceptOrder, start, bust, THREE, scene, camera, renderer, get heat() { return heat; }, set heat(v) { heat = v; }, get chase() { return chase; }, setRain(v) { rain = rainTarget = v; rainT = 999; }, buildCar, parkCar, enterLab, leaveLab, enterCar, exitCar, P_cook, cookUI, gain, addXP, saveState, orderList: () => orders, interactables };
 requestAnimationFrame(frame);
   </script>
-  <script type="module" src="../auth.js?v=91e220b45f"></script>
+  <script type="module" src="../auth.js?v=782cba71cf"></script>
 </body>
 </html>

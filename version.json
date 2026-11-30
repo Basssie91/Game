@@ -1,10 +1,18 @@
 {
- "build": "91e220b45f",
+ "build": "782cba71cf",
  "note": "Nieuw spel: Schedule 2",
  "log": [
   {
    "d": "2026-11-30",
    "items": [
+    {
+     "t": "🚓 Schedule 2: de politie komt nu alleen achter je aan na een deal. Tijdens een achtervolging kun je je lab niet in, en je kunt springen met spatie",
+     "g": "schedule2"
+    },
+    {
+     "t": "🏷️ Schedule 2: geef je zaak een eigen naam bij de computer (€100)",
+     "g": "schedule2"
+    },
     {
      "t": "🌃 Nieuw spel: Schedule 2! Een open 3D-stad: brouw in je geheime lab, rij door de nacht en verkoop aan je klanten",
      "g": "schedule2"
