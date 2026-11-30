@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="nl">
 <head>
-<meta name="site-build" content="f8ce6578f7">
+<meta name="site-build" content="37767a8529">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
@@ -470,6 +470,8 @@ $('annSave').addEventListener('click', async () => {
 
 // ---------- Games op slot ----------
 let LOCKS = { games: {} };
+const OPEN_FROM_START = ['race', 'basket', 'penalty', 'dief', 'pool', 'voetbal', 'escape', 'tycoon', 'td', 'meteoren', 'runner', 'snake', '2048', 'stack', 'klimmer', 'schedule2'];   // zelfde lijst als in auth.js: nieuwe games staan standaard op slot
+const effLocked = (id) => { const g = LOCKS.games[id]; return g ? !!g.locked : !OPEN_FROM_START.includes(id); };
 async function loadLocks() {
   try { const s = await fb.getDoc(fb.doc(fb.db, 'site', 'locks')); LOCKS = { games: (s.exists() && s.data().games) || {} }; } catch (e) { console.warn(e); }
   renderLocks();
@@ -478,7 +480,7 @@ function renderLocks() {
   const box = $('lockList'); if (!box) return;
   const us = users.slice().sort((a, b) => ((a.raw.name || a.email) + '').localeCompare((b.raw.name || b.email) + ''));
   box.innerHTML = GAMES.map(([id, nm]) => {
-    const g = LOCKS.games[id] || { locked: false, allow: [] }, allow = g.allow || [];
+    const g = Object.assign({ allow: [] }, LOCKS.games[id], { locked: effLocked(id) }), allow = g.allow || [];
     const opts = us.filter((u) => !allow.some((a) => a.uid === u.uid)).map((u) => `<option value="${esc(u.uid)}">${esc(u.raw.name || '(geen naam)')} · ${esc(u.email)}</option>`).join('');
     return `<div class="lockrow"><div class="top"><b>${esc(nm)}</b><span class="lkchip ${g.locked ? 'on' : ''}">${g.locked ? '🔒 Op slot' : '🔓 Open'}</span><button class="${g.locked ? '' : 'red'}" data-lk="toggle" data-g="${id}">${g.locked ? 'Openen' : 'Op slot zetten'}</button></div>
       ${g.locked ? `<div class="allow">Toegelaten: ${allow.length ? allow.map((a) => `<span class="who">${esc(a.name || a.uid)} <button data-lk="rm" data-g="${id}" data-u="${esc(a.uid)}" title="Weghalen">✕</button></span>`).join('') : '<i>niemand (ook jij niet)</i>'}
@@ -493,13 +495,13 @@ async function saveLocks(txt) {
 }
 $('lockBox').addEventListener('click', (e) => {
   const b = e.target.closest('[data-lk]'); if (!b || b.tagName === 'SELECT') return;
-  const id = b.dataset.g, g = LOCKS.games[id] || (LOCKS.games[id] = { locked: false, allow: [] });
+  const id = b.dataset.g, g = LOCKS.games[id] || (LOCKS.games[id] = { locked: effLocked(id), allow: [] });
   if (b.dataset.lk === 'toggle') { g.locked = !g.locked; saveLocks(g.locked ? 'Op slot gezet. Spelers in de game krijgen 1 minuut om eruit te gaan.' : 'Weer open voor iedereen.'); }
   if (b.dataset.lk === 'rm') { g.allow = (g.allow || []).filter((a) => a.uid !== b.dataset.u); saveLocks('Speler weggehaald.'); }
 });
 $('lockBox').addEventListener('change', (e) => {
   const s = e.target.closest('select[data-lk=add]'); if (!s || !s.value) return;
-  const u = users.find((x) => x.uid === s.value), g = LOCKS.games[s.dataset.g]; if (!u || !g) return;
+  const u = users.find((x) => x.uid === s.value), g = LOCKS.games[s.dataset.g] || (LOCKS.games[s.dataset.g] = { locked: effLocked(s.dataset.g), allow: [] }); if (!u || !g) return;
   g.allow = (g.allow || []).concat([{ uid: u.uid, name: u.raw.name || u.email }]); saveLocks((u.raw.name || u.email) + ' is toegelaten.');
 });
 

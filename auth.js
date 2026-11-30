@@ -647,10 +647,14 @@ function adminTools() {
 // ---------- Games op slot (door de admin ingesteld: site/locks) ----------
 let LOCKS = null, authKnown = false, lockShown = false, lockFirst = true, lockWarnEnd = 0, lockTimer = 0;
 const gameIdNow = () => location.pathname.replace(/\/index\.html$/, '').replace(/\/$/, '').split('/').pop();
+// Games die er al waren staan open. Elke NIEUWE game staat standaard op slot, tot de admin hem opent (zet nieuwe games dus NIET in deze lijst).
+const OPEN_FROM_START = ['race', 'basket', 'penalty', 'dief', 'pool', 'voetbal', 'escape', 'tycoon', 'td', 'meteoren', 'runner', 'snake', '2048', 'stack', 'klimmer', 'schedule2'];
+const NOT_A_GAME = ['admin', 'lib', ''];
 function lockedFor(id) {
-  const g = LOCKS && LOCKS.games && LOCKS.games[id];
-  if (!g || !g.locked) return false;
-  if (user && (g.allow || []).some((a) => a.uid === user.uid)) return false;   // ook de admin moet zichzelf toelaten
+  if (!LOCKS || NOT_A_GAME.includes(id)) return false;
+  const g = LOCKS.games && LOCKS.games[id];
+  if (!g ? OPEN_FROM_START.includes(id) : !g.locked) return false;
+  if (user && ((g && g.allow) || []).some((a) => a.uid === user.uid)) return false;   // ook de admin moet zichzelf toelaten
   return true;
 }
 function lockCss() {
@@ -689,7 +693,7 @@ function hubLocks() {
   if (!IS_HUB || !LOCKS || hubBusy) return;
   hubBusy = true; lockCss();
   try {
-    document.querySelectorAll('a[href]').forEach((a) => {
+    document.querySelectorAll('a.card[href], a.slide[href], #recent a[href], #favs a[href]').forEach((a) => {
       const m = /^([\w-]+)\/$/.exec(a.getAttribute('href') || ''); if (!m) return;
       lockedFor(m[1]) ? lockEl(a) : unlockEl(a);
     });

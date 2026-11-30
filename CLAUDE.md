@@ -9,3 +9,6 @@ Praat Nederlands met de gebruiker, kort en simpel.
 - Pushen direct naar `main` (toestemming is gegeven), geen pull request.
 - Wordt een gesprek lang en is een onderwerp klaar: voorstellen een nieuw gesprek te starten.
 - Maakt de gebruiker een nieuwe afspraak: meteen in CLAUDE.md zetten en pushen.
+
+## Nieuwe games
+- Een nieuwe game staat altijd standaard **op slot** (tot de admin hem opent). Zet het id van een nieuwe game dus NIET in `OPEN_FROM_START` (in `auth.js` en `admin/index.html`), maar wel in de `GAMES`-lijst van `admin/index.html`.
