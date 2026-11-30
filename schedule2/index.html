@@ -237,7 +237,7 @@ input[type=range] { width: 100%; accent-color: var(--p); height: 24px; }
     </div>
   </div>
 
-  <div id="pause"><h2>⏸ Gepauzeerd</h2><button class="btn big" id="resumeBtn">Verder spelen</button><div class="mini">of druk op een toets / klik</div></div>
+  <div id="pause"><h2>⏸ Gepauzeerd</h2><button class="btn big" id="resumeBtn">Verder spelen</button><div class="mini" style="margin-top:4px">Muisgevoeligheid <input type="range" id="sens" min="5" max="100" style="width:200px;vertical-align:middle"></div><div class="mini">of klik om verder te gaan</div></div>
   <div id="fade"></div>
 
   <div id="title">
@@ -805,10 +805,9 @@ scene.fog = new THREE.Fog(0x080a16, 35, 230);
 scene.background = new THREE.Color(0x080a16);
 const camera = new THREE.PerspectiveCamera(72, 1, 0.2, 700);
 scene.add(camera);
-let dynScale = 1;   // past de resolutie automatisch aan als de computer het niet bijhoudt
 function fit() {
   const w = innerWidth, h = innerHeight;
-  renderer.setPixelRatio(Math.min(ArcadeCore.dprCap(), devicePixelRatio || 1, ArcadeCore.settings.quality === 'hoog' ? 2 : 1.25) * dynScale);
+  renderer.setPixelRatio(Math.min(ArcadeCore.dprCap(), devicePixelRatio || 1));
   renderer.setSize(w, h, false);
   camera.aspect = w / h; camera.updateProjectionMatrix();
 }
@@ -1345,12 +1344,11 @@ function lighting() {
   if (P.inside) {
     scene.background.copy(SKY.lab); scene.fog.color.copy(SKY.lab); scene.fog.near = 12; scene.fog.far = 70;
     hemi.intensity = 1.5; hemi.color.set(0xaab0d0); hemi.groundColor.set(0x1a1626); sun.intensity = 0; headL.intensity = headR.intensity = 0;
-    labLights.forEach((l) => { l.visible = true; }); headL.visible = headR.visible = false;
     labLights[0].intensity = 90; labLights[1].intensity = 80; labLights[2].intensity = 70;
     stars.material.opacity = 0; moon.material.opacity = 0;
     return;
   }
-  labLights.forEach((l) => { l.intensity = 0; l.visible = false; });
+  labLights.forEach((l) => { l.intensity = 0; });
   const d = dayF(), n = 1 - d, h = S.tm / 60;
   const dusk = Math.max(sstep(5, 6.4, h) * (1 - sstep(6.4, 8, h)), sstep(17.4, 19, h) * (1 - sstep(19, 20.6, h)));
   SKY.tmp.copy(SKY.night).lerp(SKY.day, d).lerp(SKY.dusk, dusk * 0.55);
@@ -1359,7 +1357,7 @@ function lighting() {
   roadMats.forEach((m) => { m.roughness = lerp(0.55, 0.12, rain); m.metalness = lerp(0.15, 0.55, rain); });
   hemi.intensity = lerp(1.15, 1.35, d); hemi.color.setHex(d > 0.5 ? 0xbdd8ff : 0x7080c8); hemi.groundColor.setHex(d > 0.5 ? 0x4a4438 : 0x1b1226);
   sun.intensity = lerp(0.45, 2.3, d); sun.color.setHex(d > 0.5 ? 0xfff0d0 : 0x9db6ff);
-  const lit = P.inCar && n > 0.35 ? 150 * n : 0; headL.intensity = headR.intensity = lit; headL.visible = headR.visible = lit > 0;
+  const lit = P.inCar && n > 0.35 ? 150 * n : 0; headL.intensity = headR.intensity = lit;
   winMats.forEach((m) => { m.emissiveIntensity = n * 1.25; });
   if (window.__pool) window.__pool.material.opacity = n * 0.5;
   if (window.__lampGlow) window.__lampGlow.material.opacity = n * 0.85;
@@ -1728,7 +1726,7 @@ $('panel').addEventListener('keydown', (e) => { if (e.target.tagName === 'INPUT'
 function relock() {
   if (IS_TOUCH || !playing) return;
   const plain = () => { try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => { if (!panelName && !phoneOpen) showPause(true); }); } catch (e) { /* */ } };
-  try { const r = canvas.requestPointerLock({ unadjustedMovement: true }); if (r && r.catch) r.catch(plain); } catch (e) { plain(); }
+  try { const r = canvas.requestPointerLock({ unadjustedMovement: true }); if (r && r.catch) r.catch(plain); } catch (e) { plain(); }   // ruwe muisinvoer, zonder vertraging of versnelling van Windows
 }
 function showPause(v) { pauseOv = v; $('pause').style.display = v ? 'flex' : 'none'; }
 
@@ -2169,7 +2167,6 @@ function rainFrame(dt) {
 }
 
 // ================= Hoofdlus =================
-let frameN = 0, dynAcc = 0, dynN = 0;
 let last = performance.now(), prevTm = S.tm, hudAcc = 0, saveAcc = 0, entTick = 0;
 function sim(dt, t) {
   rainT -= dt; if (rainT <= 0) { rainTarget = rainTarget ? 0 : 1; rainT = rainTarget ? rnd(50, 100) : rnd(100, 240); }
@@ -2185,14 +2182,13 @@ function sim(dt, t) {
 }
 function frame(now) {
   requestAnimationFrame(frame);
-  const raw = (now - last) / 1000, dt = Math.min(0.05, raw); last = now;
-  if (playing && !worldPaused() && raw < 0.5) { dynAcc += raw; dynN++; if (dynAcc >= 1.2) { const ms = dynAcc / dynN * 1000; if (ms > 26 && dynScale > 0.6) { dynScale = Math.max(0.6, dynScale - 0.15); fit(); } else if (ms < 15 && dynScale < 1) { dynScale = Math.min(1, dynScale + 0.1); fit(); } dynAcc = 0; dynN = 0; } } const t = now / 1000;
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; const t = now / 1000;
   if (playing) {
     if (!worldPaused()) sim(dt, t);
     mgFrame(dt);
     if (!panelName && !phoneOpen) interFrame();
     hudAcc += dt; if (hudAcc > 0.1) { hudAcc = 0; hudFrame(); }
-    if ((frameN++ & 1) === 0) drawMini(); if (phoneOpen && phoneTab === 'map') drawBig();
+    drawMini(); if (phoneOpen && phoneTab === 'map') drawBig();
     audioFrame(dt, carSpeed(), P.inCar && !P.inside, window.__chaseNear || 0, rain, P.inside);
   } else if (!playing) { entitiesFrame(dt, t); }
   // zichtbare wereld
@@ -2227,6 +2223,10 @@ function start(cont) {
 $('btnCont').style.display = hasSave() ? '' : 'none';
 $('btnCont').onclick = () => start(true);
 $('btnNew').onclick = () => { if (hasSave() && !confirm('Je opgeslagen spel wordt gewist. Zeker weten?')) return; start(false); };
+let SENS = 0.0034; try { const v = parseFloat(localStorage.getItem('s2_sens')); if (v > 0) SENS = v; } catch (e) { /* */ }
+{ const sl = $('sens'); sl.value = Math.round(SENS / 0.0001);
+  sl.addEventListener('input', () => { SENS = sl.value * 0.0001; try { localStorage.setItem('s2_sens', String(SENS)); } catch (e) { /* */ } });
+  sl.addEventListener('pointerdown', (e) => e.stopPropagation()); }
 $('resumeBtn').onclick = () => { relock(); setTimeout(() => { if (pauseOv && !document.pointerLockElement) showPause(false); }, 400); };
 $('pause').addEventListener('pointerdown', () => { if (!pauseOv) return; relock(); setTimeout(() => { if (pauseOv && !document.pointerLockElement) showPause(false); }, 400); });
 document.addEventListener('pointerlockchange', () => {
@@ -2235,7 +2235,7 @@ document.addEventListener('pointerlockchange', () => {
 });
 addEventListener('mousemove', (e) => {
   if (!playing || panelName || phoneOpen || pauseOv) return;
-  if (document.pointerLockElement === canvas || (e.buttons & 1)) { P.yaw -= e.movementX * 0.0023; P.pitch = clamp(P.pitch - e.movementY * 0.0023, -1.45, 1.45); }
+  if (document.pointerLockElement === canvas || (e.buttons & 1)) { P.yaw -= e.movementX * SENS; P.pitch = clamp(P.pitch - e.movementY * SENS, -1.45, 1.45); }
 });
 addEventListener('keydown', (e) => {
   if (!playing) return;
@@ -2278,13 +2278,6 @@ ArcadeCore.cheat('🚨 Politie weg', () => { heat = 0; });
 spawnTraffic(12); spawnPeds(20); spawnCops(2, 2);
 buildCar(); labVisual(); hudFrame();
 if (location.hash === '#debug') window.__s2 = { get S() { return S; }, P, C, orders, cops, footCops, traffic, actions, keys, openPanel, openDeal, newOrder, acceptOrder, start, bust, THREE, scene, camera, renderer, get heat() { return heat; }, set heat(v) { heat = v; }, get chase() { return chase; }, setRain(v) { rain = rainTarget = v; rainT = 999; }, buildCar, parkCar, enterLab, leaveLab, enterCar, exitCar, P_cook, cookUI, gain, addXP, saveState, orderList: () => orders, interactables };
-// shaders vooraf klaarzetten (geen haperingen bij het in- en uitgaan van het lab of bij de koplampen)
-try {
-  labLights.forEach((l) => { l.visible = false; }); headL.visible = headR.visible = false; renderer.compile(scene, camera);
-  headL.visible = headR.visible = true; renderer.compile(scene, camera);
-  headL.visible = headR.visible = false; labLights.forEach((l) => { l.visible = true; }); renderer.compile(scene, camera);
-  labLights.forEach((l) => { l.visible = false; });
-} catch (e) { /* niet erg */ }
 requestAnimationFrame(frame);
   </script>
   <script type="module" src="../auth.js?v=782cba71cf"></script>
