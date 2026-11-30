@@ -46,6 +46,15 @@ button { font-family: inherit; }
   background: var(--bg); border: 1px solid var(--g); box-shadow: 0 0 22px rgba(57,255,136,0.35); display: none; white-space: nowrap; }
 #prompt kbd { background: var(--g); color: #04140b; padding: 2px 8px; border-radius: 6px; font-weight: 900; margin-right: 8px; }
 #cross { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: rgba(255,255,255,0.7); box-shadow: 0 0 6px #000; }
+#hotbar { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 6px; }
+.hb { position: relative; width: 62px; height: 62px; border-radius: 12px; background: var(--bg); border: 2px solid rgba(255,255,255,0.16); display: flex; flex-direction: column; align-items: center; justify-content: center; backdrop-filter: blur(6px); }
+.hb.sel { border-color: var(--p); box-shadow: 0 0 16px rgba(255,43,214,0.55); transform: translateY(-4px); }
+.hb .n { position: absolute; top: 2px; left: 6px; font-size: 10px; font-weight: 900; color: #8d96a8; }
+.hb .e { font-size: 24px; line-height: 1; }
+.hb .s { font-size: 9px; color: var(--y); letter-spacing: 0; margin-top: 2px; height: 11px; }
+.hb .c { position: absolute; right: 5px; bottom: 2px; font-size: 12px; font-weight: 900; color: #fff; text-shadow: 0 0 4px #000; }
+.hb.empty { opacity: 0.45; }
+@media (max-width: 640px), (max-height: 520px) { .hb { width: 46px; height: 46px; } .hb .e { font-size: 18px; } #hotbar { bottom: 8px; gap: 4px; } }
 #speedo { position: absolute; left: 14px; bottom: 16px; display: none; align-items: baseline; gap: 6px; font-weight: 900; }
 #speedo b { font-size: 48px; color: #fff; text-shadow: 0 0 18px rgba(39,232,255,0.7); line-height: 1; }
 #speedo span { color: #9aa3b4; font-size: 14px; }
@@ -183,6 +192,7 @@ input[type=range] { width: 100%; accent-color: var(--p); height: 24px; }
       <div id="comp"></div>
     </div>
     <div id="prompt"><kbd>E</kbd><span id="promptT"></span></div>
+    <div id="hotbar"></div>
     <div id="speedo"><b id="spd">0</b><span>km/u</span></div>
     <div id="toasts"></div>
     <div id="chase"></div>
@@ -192,7 +202,7 @@ input[type=range] { width: 100%; accent-color: var(--p); height: 24px; }
   <div id="touch">
     <div id="stick"><i id="knob"></i></div>
     <div id="lookpad"></div>
-    <div id="tb"><button id="tbE">E</button><button id="tbP">📱</button><button id="tbS">Ren</button><button id="tbB">Rem</button></div>
+    <div id="tb"><button id="tbE">E</button><button id="tbP">📱</button><button id="tbI">🎒</button><button id="tbS">Ren</button><button id="tbB">Rem</button></div>
   </div>
 
   <div id="ov"><div id="panel"></div></div>
@@ -222,8 +232,8 @@ input[type=range] { width: 100%; accent-color: var(--p); height: 24px; }
       <div class="keys">
         <div><kbd>W A S D</kbd> lopen / rijden</div><div><kbd>Muis</kbd> rondkijken</div>
         <div><kbd>Shift</kbd> rennen</div><div><kbd>Spatie</kbd> springen / handrem</div>
-        <div><kbd>E</kbd> gebruiken / in-uitstappen</div><div><kbd>P</kbd> of <kbd>Tab</kbd> telefoon</div>
-        <div><kbd>Esc</kbd> pauze</div><div><kbd>M</kbd> geluid uit</div>
+        <div><kbd>E</kbd> gebruiken / in-uitstappen</div><div><kbd>P</kbd> telefoon · <kbd>Tab</kbd> inventory</div>
+        <div><kbd>1-5</kbd> hotbar · <kbd>Esc</kbd> pauze</div><div><kbd>M</kbd> geluid uit</div>
       </div>
       <div class="disc">Dit is een verzonnen spel. Alle producten, merken, wijken en personen zijn fictief en er zit geen echte informatie in. 18+ thema: speel alleen als je dat oké vindt.</div>
     </div>
@@ -1784,6 +1794,24 @@ function P_stash() {
 actions.sTake = (d) => { const room = bagCap() - totalOf(S.bag), n = Math.min(+d.n, S.stash[d.k] || 0, room); if (n <= 0) { toast('🎒 Je tas is vol (upgrade je kofferbak)', 'bad'); return; } addInv(S.stash, d.k, -n); addInv(S.bag, d.k, n); rerender(); };
 actions.sPut = (d) => { const n = Math.min(+d.n, S.bag[d.k] || 0); if (n <= 0) return; addInv(S.bag, d.k, -n); addInv(S.stash, d.k, n); rerender(); };
 
+// ---------- Inventory (Tab) ----------
+let hotSel = 0;
+function P_inv() {
+  const cap = bagCap(), bag = totalOf(S.bag), ks = sortedKeys(S.bag), st = sortedKeys(S.stash);
+  const slot = (k, n, i) => `<div class="card" style="margin:0;padding:10px;text-align:center;${i != null && i === hotSel ? 'border-color:var(--p)' : ''}"><div style="font-size:26px">${PRODUCTS[pk(k).p].e}</div><div class="mini" style="color:#fff;font-weight:800">${PRODUCTS[pk(k).p].n}</div><div class="stars">${'★'.repeat(pk(k).q)}</div><div class="mini">${fxOf(k).map((f) => FX[f][0] + ' ' + FX[f][1]).join(' · ') || 'Geen effect'}</div><div style="margin-top:4px"><b>×${n}</b> <span class="mini">· ${eur(unitValue(k))} p/st</span></div></div>`;
+  $('panel').innerHTML = `<h2>🎒 Inventory <button class="x" data-a="close">✕</button></h2><div class="sub">Tas ${bag}/${cap}. De eerste 5 soorten staan in je hotbar (toets 1-5).</div>
+    <div class="mini" style="margin-bottom:6px">TAS</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:14px">${ks.length ? ks.map((k, i) => slot(k, S.bag[k], i < 5 ? i : null)).join('') : '<div class="mini">Je tas is leeg. Pak spullen uit de kast in je lab.</div>'}</div>
+    <div class="mini" style="margin-bottom:6px">KAST THUIS (${totalOf(S.stash)})</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px">${st.length ? st.map((k) => slot(k, S.stash[k], null)).join('') : '<div class="mini">Leeg.</div>'}</div>`;
+}
+function toggleInv() { if (panelName === 'inv') closePanel(); else if (!panelName && !phoneOpen && !pauseOv) openPanel('inv', P_inv); }
+function hotbarFrame() {
+  const ks = sortedKeys(S.bag); let h = '';
+  for (let i = 0; i < 5; i++) {
+    const k = ks[i];
+    h += k ? `<div class="hb ${i === hotSel ? 'sel' : ''}" title="${PRODUCTS[pk(k).p].n}"><span class="n">${i + 1}</span><span class="e">${PRODUCTS[pk(k).p].e}</span><span class="s">${'★'.repeat(pk(k).q)}</span><span class="c">${S.bag[k]}</span></div>` : `<div class="hb empty ${i === hotSel ? 'sel' : ''}"><span class="n">${i + 1}</span></div>`;
+  }
+  if (h !== hotbarFrame.last) { $('hotbar').innerHTML = h; hotbarFrame.last = h; }
+}
 // ---------- Computer: upgrades ----------
 let shopTab = 'auto';
 function P_shop() {
@@ -1852,7 +1880,7 @@ function fairPrice(o, key) {
 const dealChance = (r, tol) => (r <= 1 ? 1 : clamp(1 - Math.pow((r - 1) / tol, 2), 0, 1));
 function openDeal(o) {
   const opts = Object.keys(S.bag).filter((k) => { const x = pk(k); return x.p === o.prod && x.q >= o.minQ; });
-  deal = { o, key: opts.sort((a, b) => fairPrice(o, b) - fairPrice(o, a))[0] || null, qty: 1, ratio: 1, tries: 3 };
+  const hk = sortedKeys(S.bag)[hotSel]; deal = { o, key: (hk && opts.includes(hk) ? hk : null) || opts.sort((a, b) => fairPrice(o, b) - fairPrice(o, a))[0] || null, qty: 1, ratio: 1, tries: 3 };
   if (deal.key) deal.qty = Math.min(o.qty, S.bag[deal.key]);
   openPanel('deal', P_deal);
 }
@@ -2014,7 +2042,7 @@ function objective() {
 }
 function hudFrame() {
   const L = lvl(), nxt = XPT[L + 1];
-  $('cash').innerHTML = eur(S.cash); if ($('biz').textContent !== (S.biz || '')) $('biz').textContent = S.biz || '';
+  hotbarFrame(); $('cash').innerHTML = eur(S.cash); if ($('biz').textContent !== (S.biz || '')) $('biz').textContent = S.biz || '';
   $('repName').textContent = `Lvl ${L} · ${LNAME[L]}`; $('repNext').textContent = nxt ? `${S.xp - XPT[L]}/${nxt - XPT[L]}` : 'MAX';
   $('repBar').style.width = (nxt ? (S.xp - XPT[L]) / (nxt - XPT[L]) * 100 : 100) + '%';
   $('clk').textContent = `Dag ${S.day} · ${clockTxt()}`; $('dn').textContent = dayF() > 0.5 ? '☀️' : '🌙';
@@ -2169,7 +2197,9 @@ addEventListener('keydown', (e) => {
   const rep = e.repeat; keys[e.code] = true; if (rep) return;
   if (panelName === 'cook' && cookUI.mode === 'game' && (e.code === 'Space' || e.code === 'KeyE')) return actions.mgStop();
   if (e.code === 'Escape') { if (panelName === 'deal') actions.dealBye(); else if (panelName) closePanel(); else if (phoneOpen) closePhone(); return; }
-  if (e.code === 'KeyP' || e.code === 'Tab') { if (phoneOpen) closePhone(); else if (!panelName && !pauseOv) openPhone(); return; }
+  if (e.code === 'Tab') return toggleInv();
+  if (e.code === 'KeyP') { if (phoneOpen) closePhone(); else if (!panelName && !pauseOv) openPhone(); return; }
+  if (/^Digit[1-5]$/.test(e.code) && !panelName && !phoneOpen) { hotSel = +e.code[5] - 1; sfx.click(); return; }
   if (e.code === 'KeyE') { if (panelName || phoneOpen || pauseOv) return; if (curInter) curInter.run(); }
 });
 addEventListener('keyup', (e) => { keys[e.code] = false; });
@@ -2188,6 +2218,7 @@ if (IS_TOUCH) {
   lp.addEventListener('pointermove', (e) => { if (e.pointerId !== lid || panelName || phoneOpen) return; P.yaw -= (e.clientX - lx) * 0.006; P.pitch = clamp(P.pitch - (e.clientY - ly) * 0.006, -1.4, 1.4); lx = e.clientX; ly = e.clientY; });
   lp.addEventListener('pointerup', () => { lid = null; });
   $('tbE').addEventListener('pointerdown', () => { if (!panelName && !phoneOpen && curInter) curInter.run(); });
+  $('tbI').addEventListener('pointerdown', () => toggleInv());
   $('tbP').addEventListener('pointerdown', () => { if (phoneOpen) closePhone(); else if (!panelName) openPhone(); });
   for (const [id, k] of [['tbS', 'sprint'], ['tbB', 'brake']]) { const b = $(id); b.addEventListener('pointerdown', () => { touchIn[k] = true; }); b.addEventListener('pointerup', () => { touchIn[k] = false; }); b.addEventListener('pointercancel', () => { touchIn[k] = false; }); }
 }
