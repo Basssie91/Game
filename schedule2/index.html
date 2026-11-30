@@ -47,14 +47,33 @@ button { font-family: inherit; }
 #prompt kbd { background: var(--g); color: #04140b; padding: 2px 8px; border-radius: 6px; font-weight: 900; margin-right: 8px; }
 #cross { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: rgba(255,255,255,0.7); box-shadow: 0 0 6px #000; }
 #hotbar { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 6px; }
-.hb { position: relative; width: 62px; height: 62px; border-radius: 12px; background: var(--bg); border: 2px solid rgba(255,255,255,0.16); display: flex; flex-direction: column; align-items: center; justify-content: center; backdrop-filter: blur(6px); }
+.hb { position: relative; width: 58px; height: 58px; border-radius: 10px; background: var(--bg); border: 2px solid rgba(255,255,255,0.16); display: flex; align-items: center; justify-content: center; backdrop-filter: blur(6px); }
 .hb.sel { border-color: var(--p); box-shadow: 0 0 16px rgba(255,43,214,0.55); transform: translateY(-4px); }
 .hb .n { position: absolute; top: 2px; left: 6px; font-size: 10px; font-weight: 900; color: #8d96a8; }
-.hb .e { font-size: 24px; line-height: 1; }
-.hb .s { font-size: 9px; color: var(--y); letter-spacing: 0; margin-top: 2px; height: 11px; }
-.hb .c { position: absolute; right: 5px; bottom: 2px; font-size: 12px; font-weight: 900; color: #fff; text-shadow: 0 0 4px #000; }
+.hb .e { font-size: 28px; line-height: 1; }
 .hb.empty { opacity: 0.45; }
-@media (max-width: 640px), (max-height: 520px) { .hb { width: 46px; height: 46px; } .hb .e { font-size: 18px; } #hotbar { bottom: 8px; gap: 4px; } }
+@media (max-width: 640px), (max-height: 520px) { .hb { width: 44px; height: 44px; } .hb .e { font-size: 20px; } #hotbar { bottom: 8px; gap: 4px; } }
+#panel.wide { width: min(1040px, 100%); }
+.invwrap { display: flex; gap: 14px; align-items: flex-start; }
+.invcol { flex: 1; min-width: 0; }
+.invmid { display: flex; flex-direction: column; gap: 8px; width: 74px; padding-top: 28px; text-align: center; }
+.invmid .btn { padding: 8px 4px; font-size: 13px; }
+.invh { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 6px; }
+.wbar { height: 5px; background: rgba(255,255,255,0.12); border-radius: 3px; overflow: hidden; margin-bottom: 10px; }
+.wbar > i { display: block; height: 100%; background: #e8a33a; }
+.igrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; max-height: 56vh; overflow: auto; padding: 2px; }
+.slot { position: relative; aspect-ratio: 1; background: #12141c; border: 1px solid #262b38; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.slot:hover { background: #1b1f2b; border-color: #4a5168; }
+.slot.has { background: #171a24; }
+.slot.hot { border-bottom: 3px solid var(--p); }
+.slot.pick { border-color: var(--g); box-shadow: 0 0 12px rgba(57,255,136,0.5); }
+.slot .si { font-size: 30px; line-height: 1; }
+.slot .sn { position: absolute; top: 3px; left: 5px; font-size: 10px; font-weight: 900; color: #8d96a8; }
+.slot .sc { position: absolute; top: 3px; right: 5px; font-size: 11px; font-weight: 900; color: #fff; }
+.slot .sst { position: absolute; bottom: 16px; font-size: 8px; color: var(--y); }
+.slot .sl { position: absolute; bottom: 2px; left: 0; right: 0; text-align: center; font-size: 8px; font-weight: 800; color: #c3cad8; text-transform: uppercase; white-space: nowrap; overflow: hidden; }
+.noinv { padding: 40px 12px; text-align: center; color: #7d8598; font-size: 13px; border: 1px dashed #2a2f3d; border-radius: 10px; }
+@media (max-width: 760px) { .invwrap { flex-direction: column; } .invmid { flex-direction: row; width: auto; padding-top: 0; align-items: center; } .slot .si { font-size: 22px; } }
 #speedo { position: absolute; left: 14px; bottom: 16px; display: none; align-items: baseline; gap: 6px; font-weight: 900; }
 #speedo b { font-size: 48px; color: #fff; text-shadow: 0 0 18px rgba(39,232,255,0.7); line-height: 1; }
 #speedo span { color: #9aa3b4; font-size: 14px; }
@@ -659,7 +678,7 @@ const UPG = {
 
 // ---------- Opslag ----------
 const SAVEKEY = 'arcade_schedule2_save';
-const newState = () => ({ v: 1, biz: '', cash: 300, earned: 0, xp: 0, day: 1, tm: 20 * 60 + 40, up: {}, stash: {}, bag: {}, pots: [], recipe: null, st: { deals: 0, sold: 0, busted: 0, cooked: 0 }, saved: Date.now() });
+const newState = () => ({ v: 1, biz: '', bs: [], ss: [], cash: 300, earned: 0, xp: 0, day: 1, tm: 20 * 60 + 40, up: {}, stash: {}, bag: {}, pots: [], recipe: null, st: { deals: 0, sold: 0, busted: 0, cooked: 0 }, saved: Date.now() });
 let S = newState();
 const hasSave = () => { try { const o = JSON.parse(localStorage.getItem(SAVEKEY)); return !!(o && o.v); } catch (e) { return false; } };
 function loadState() {
@@ -1642,7 +1661,7 @@ function labAct(k) {
   if (k === 'door') return leaveLab();
   if (k === 'cook') { cookUI.mode = 'list'; return openPanel('cook', P_cook); }
   if (k === 'shop') return openPanel('shop', P_shop);
-  if (k === 'stash') return openPanel('stash', P_stash);
+  if (k === 'stash') { selSlot = null; return openPanel('inv', P_inv); }
   if (k === 'bed') return openPanel('bed', P_bed);
 }
 
@@ -1687,7 +1706,7 @@ const actions = {};
 let panelFn = null;
 function openPanel(name, fn) {
   if (phoneOpen) closePhone(true);
-  panelName = name; panelFn = fn; $('ov').classList.add('open'); fn();
+  panelName = name; panelFn = fn; $('ov').classList.add('open'); $('panel').className = name === 'inv' ? 'wide' : ''; fn();
   if (document.pointerLockElement) document.exitPointerLock();
   for (const k in keys) keys[k] = false;
 }
@@ -1698,6 +1717,7 @@ function closePanel() {
 }
 function rerender() { if (panelFn) panelFn(); }
 $('panel').addEventListener('click', (e) => {
+  lastShift = e.shiftKey;
   const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
   const f = actions[b.dataset.a]; if (f) { sfx.click(); f(b.dataset, b); }
 });
@@ -1781,35 +1801,56 @@ function mgFinish() {
   mg = null; cookUI.mode = 'list';
 }
 
-// ---------- Voorraadkast ----------
-function P_stash() {
-  const cap = bagCap(), bag = totalOf(S.bag), st = totalOf(S.stash);
-  const row = (inv, k, side) => `<div class="sgrow"><span>${label(k)} <b>×${inv[k]}</b><br><span class="mini">${eur(unitValue(k))} p/st</span></span><span class="row">${side === 'st'
-    ? `<button class="btn alt" data-a="sTake" data-k="${k}" data-n="1">+1</button><button class="btn alt" data-a="sTake" data-k="${k}" data-n="5">+5</button><button class="btn" data-a="sTake" data-k="${k}" data-n="99">Alles</button>`
-    : `<button class="btn alt" data-a="sPut" data-k="${k}" data-n="1">−1</button><button class="btn" data-a="sPut" data-k="${k}" data-n="99">Alles</button>`}</span></div>`;
-  $('panel').innerHTML = `<h2>📦 Voorraadkast <button class="x" data-a="close">✕</button></h2><div class="sub">Wat in je kast ligt is veilig. Wat je in je tas hebt kan door de politie worden afgepakt.</div>
-    <div class="grid2"><div class="card"><h3>📦 Kast <span class="chip">${st}</span></h3>${st ? sortedKeys(S.stash).map((k) => row(S.stash, k, 'st')).join('') : '<p>Leeg. Kook eerst een batch.</p>'}</div>
-    <div class="card"><h3>🎒 Tas <span class="chip ${bag >= cap ? 'sel' : ''}">${bag}/${cap}</span></h3>${bag ? sortedKeys(S.bag).map((k) => row(S.bag, k, 'bag')).join('') : '<p>Je tas is leeg.</p>'}</div></div>`;
+// ---------- Inventory (ox-stijl): rugzak + kast, slepen en neerzetten ----------
+let hotSel = 0, moveN = 'all', selSlot = null, dragFrom = null, lastShift = false;
+function syncSlots(inv, arr, minLen) {
+  for (let i = 0; i < arr.length; i++) if (arr[i] && !inv[arr[i]]) arr[i] = null;
+  for (const k of sortedKeys(inv)) if (!arr.includes(k)) { let i = arr.findIndex((x) => !x); if (i < 0) i = arr.length; arr[i] = k; }
+  while (arr.length < minLen) arr.push(null);
 }
-actions.sTake = (d) => { const room = bagCap() - totalOf(S.bag), n = Math.min(+d.n, S.stash[d.k] || 0, room); if (n <= 0) { toast('🎒 Je tas is vol (upgrade je kofferbak)', 'bad'); return; } addInv(S.stash, d.k, -n); addInv(S.bag, d.k, n); rerender(); };
-actions.sPut = (d) => { const n = Math.min(+d.n, S.bag[d.k] || 0); if (n <= 0) return; addInv(S.bag, d.k, -n); addInv(S.stash, d.k, n); rerender(); };
-
-// ---------- Inventory (Tab) ----------
-let hotSel = 0;
+const bagSlotsN = () => Math.ceil(bagCap() / 5) * 5;
+function syncAll() { syncSlots(S.bag, S.bs, bagSlotsN()); syncSlots(S.stash, S.ss, Math.max(25, Math.ceil((Object.keys(S.stash).length + 5) / 5) * 5)); }
+function slotHTML(inv, i, k, n) {
+  const o = k ? pk(k) : null, hot = inv === 'bag' && i < 5;
+  const tip = k ? `${PRODUCTS[o.p].n} · ${QNAME[o.q]} (${'★'.repeat(o.q)}) · ${fxOf(k).map((f) => FX[f][1]).join(', ') || 'geen effect'} · ${eur(unitValue(k))} p/st` : '';
+  return `<div class="slot ${k ? 'has' : ''} ${hot ? 'hot' : ''} ${selSlot && selSlot.inv === inv && selSlot.i === i ? 'selSlot' : ''}" data-a="slot" data-inv="${inv}" data-i="${i}" draggable="${k ? 'true' : 'false'}" title="${tip}">${hot ? `<span class="sn">${i + 1}</span>` : ''}${k ? `<span class="sc">${n}x</span><span class="si">${PRODUCTS[o.p].e}</span><span class="sst">${'★'.repeat(o.q)}</span><span class="sl">${PRODUCTS[o.p].n}</span>` : ''}</div>`;
+}
 function P_inv() {
-  const cap = bagCap(), bag = totalOf(S.bag), ks = sortedKeys(S.bag), st = sortedKeys(S.stash);
-  const slot = (k, n, i) => `<div class="card" style="margin:0;padding:10px;text-align:center;${i != null && i === hotSel ? 'border-color:var(--p)' : ''}"><div style="font-size:26px">${PRODUCTS[pk(k).p].e}</div><div class="mini" style="color:#fff;font-weight:800">${PRODUCTS[pk(k).p].n}</div><div class="stars">${'★'.repeat(pk(k).q)}</div><div class="mini">${fxOf(k).map((f) => FX[f][0] + ' ' + FX[f][1]).join(' · ') || 'Geen effect'}</div><div style="margin-top:4px"><b>×${n}</b> <span class="mini">· ${eur(unitValue(k))} p/st</span></div></div>`;
-  $('panel').innerHTML = `<h2>🎒 Inventory <button class="x" data-a="close">✕</button></h2><div class="sub">Tas ${bag}/${cap}. De eerste 5 soorten staan in je hotbar (toets 1-5).</div>
-    <div class="mini" style="margin-bottom:6px">TAS</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:14px">${ks.length ? ks.map((k, i) => slot(k, S.bag[k], i < 5 ? i : null)).join('') : '<div class="mini">Je tas is leeg. Pak spullen uit de kast in je lab.</div>'}</div>
-    <div class="mini" style="margin-bottom:6px">KAST THUIS (${totalOf(S.stash)})</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px">${st.length ? st.map((k) => slot(k, S.stash[k], null)).join('') : '<div class="mini">Leeg.</div>'}</div>`;
+  syncAll();
+  const cap = bagCap(), bag = totalOf(S.bag), st = totalOf(S.stash), lab = P.inside;
+  $('panel').innerHTML = `<h2>🎒 Inventory <button class="x" data-a="close">✕</button></h2><div class="sub">Sleep items naar een ander vakje, of klik een item en dan een vakje. Shift+klik verplaatst snel. De eerste 5 vakjes zijn je hotbar (toets 1-5).</div>
+    <div class="invwrap"><div class="invcol"><div class="invh"><b>🎒 Rugzak</b><span class="${bag >= cap ? 'bad' : ''}">${bag}/${cap}</span></div><div class="wbar"><i style="width:${Math.min(100, bag / cap * 100)}%"></i></div>
+      <div class="igrid">${S.bs.map((k, i) => slotHTML('bag', i, k, k ? S.bag[k] : 0)).join('')}</div></div>
+    <div class="invmid"><div class="mini">AANTAL</div>${[['1', 1], ['5', 5], ['Alles', 'all']].map(([l, v]) => `<button class="btn ${moveN === v ? '' : 'alt'}" data-a="mvN" data-n="${v}">${l}</button>`).join('')}</div>
+    <div class="invcol">${lab ? `<div class="invh"><b>📦 Kast</b><span>${st} stuks</span></div><div class="wbar"><i style="width:100%;opacity:0.35"></i></div><div class="igrid">${S.ss.map((k, i) => slotHTML('st', i, k, k ? S.stash[k] : 0)).join('')}</div>` : `<div class="invh"><b>📦 Kast</b><span>–</span></div><div class="wbar"><i style="width:0"></i></div><div class="noinv">Je kast staat in je lab.<br>Ga naar binnen om spullen mee te nemen of weg te leggen.</div>`}</div></div>`;
 }
-function toggleInv() { if (panelName === 'inv') closePanel(); else if (!panelName && !phoneOpen && !pauseOv) openPanel('inv', P_inv); }
+function moveItem(f, t) {
+  const inv = (x) => (x === 'bag' ? S.bag : S.stash), arr = (x) => (x === 'bag' ? S.bs : S.ss);
+  if (t.inv === 'st' && !P.inside) return;
+  const key = arr(f.inv)[f.i]; if (!key || (f.inv === t.inv && f.i === t.i)) return;
+  if (f.inv === t.inv) { const a = arr(f.inv), o = a[t.i]; a[t.i] = key; a[f.i] = o || null; return; }
+  const have = inv(f.inv)[key]; let n = moveN === 'all' ? have : Math.min(+moveN, have);
+  if (t.inv === 'bag') { const room = bagCap() - totalOf(S.bag); if (room <= 0) { toast('🎒 Je rugzak is vol', 'bad'); return; } n = Math.min(n, room); }
+  addInv(inv(f.inv), key, -n); addInv(inv(t.inv), key, n);
+  const ta = arr(t.inv); if (!ta.includes(key) && !ta[t.i]) ta[t.i] = key;
+  sfx.click();
+}
+function slotMove(f, t) { moveItem(f, t); selSlot = null; syncAll(); rerender(); }
+actions.mvN = (d) => { moveN = d.n === 'all' ? 'all' : +d.n; rerender(); };
+actions.slot = (d) => {
+  const s = { inv: d.inv, i: +d.i }, a = s.inv === 'bag' ? S.bs : S.ss;
+  if (lastShift && a[s.i]) { slotMove(s, { inv: s.inv === 'bag' ? 'st' : 'bag', i: 99 }); return; }
+  if (!selSlot) { if (a[s.i]) { selSlot = s; rerender(); } return; }
+  slotMove(selSlot, s);
+};
+$('panel').addEventListener('dragstart', (e) => { const s = e.target.closest && e.target.closest('.slot.has'); if (!s) return; dragFrom = { inv: s.dataset.inv, i: +s.dataset.i }; selSlot = null; try { e.dataTransfer.setData('text', 'x'); e.dataTransfer.effectAllowed = 'move'; } catch (er) { /* */ } });
+$('panel').addEventListener('dragover', (e) => { if (dragFrom && e.target.closest('.slot')) e.preventDefault(); });
+$('panel').addEventListener('drop', (e) => { const s = e.target.closest('.slot'); if (!dragFrom || !s) return; e.preventDefault(); const f = dragFrom; dragFrom = null; slotMove(f, { inv: s.dataset.inv, i: +s.dataset.i }); });
+$('panel').addEventListener('dragend', () => { dragFrom = null; });
+function toggleInv() { if (panelName === 'inv') closePanel(); else if (!panelName && !phoneOpen && !pauseOv) { selSlot = null; openPanel('inv', P_inv); } }
 function hotbarFrame() {
-  const ks = sortedKeys(S.bag); let h = '';
-  for (let i = 0; i < 5; i++) {
-    const k = ks[i];
-    h += k ? `<div class="hb ${i === hotSel ? 'sel' : ''}" title="${PRODUCTS[pk(k).p].n}"><span class="n">${i + 1}</span><span class="e">${PRODUCTS[pk(k).p].e}</span><span class="s">${'★'.repeat(pk(k).q)}</span><span class="c">${S.bag[k]}</span></div>` : `<div class="hb empty ${i === hotSel ? 'sel' : ''}"><span class="n">${i + 1}</span></div>`;
-  }
+  syncSlots(S.bag, S.bs, bagSlotsN()); let h = '';
+  for (let i = 0; i < 5; i++) { const k = S.bs[i]; h += `<div class="hb ${k ? '' : 'empty'} ${i === hotSel ? 'sel' : ''}" ${k ? `title="${PRODUCTS[pk(k).p].n}"` : ''}><span class="n">${i + 1}</span>${k ? `<span class="e">${PRODUCTS[pk(k).p].e}</span>` : ''}</div>`; }
   if (h !== hotbarFrame.last) { $('hotbar').innerHTML = h; hotbarFrame.last = h; }
 }
 // ---------- Computer: upgrades ----------
@@ -1880,7 +1921,7 @@ function fairPrice(o, key) {
 const dealChance = (r, tol) => (r <= 1 ? 1 : clamp(1 - Math.pow((r - 1) / tol, 2), 0, 1));
 function openDeal(o) {
   const opts = Object.keys(S.bag).filter((k) => { const x = pk(k); return x.p === o.prod && x.q >= o.minQ; });
-  const hk = sortedKeys(S.bag)[hotSel]; deal = { o, key: (hk && opts.includes(hk) ? hk : null) || opts.sort((a, b) => fairPrice(o, b) - fairPrice(o, a))[0] || null, qty: 1, ratio: 1, tries: 3 };
+  syncSlots(S.bag, S.bs, bagSlotsN()); const hk = S.bs[hotSel]; deal = { o, key: (hk && opts.includes(hk) ? hk : null) || opts.sort((a, b) => fairPrice(o, b) - fairPrice(o, a))[0] || null, qty: 1, ratio: 1, tries: 3 };
   if (deal.key) deal.qty = Math.min(o.qty, S.bag[deal.key]);
   openPanel('deal', P_deal);
 }
