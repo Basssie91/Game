@@ -73,7 +73,13 @@ td .acts { display: flex; gap: 6px; justify-content: flex-end; } td button { pad
 .annprev.green { background: linear-gradient(90deg, rgba(61,220,132,0.2), rgba(61,220,132,0.06)); border-color: rgba(61,220,132,0.45); }
 .annprev.off { opacity: 0.45; }
 @media (max-width: 700px) { .hide-sm { display: none; } }
-  </style>
+  .lockrow { padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.08); } .lockrow:last-child { border-bottom: 0; }
+.lockrow .top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } .lockrow .top b { min-width: 160px; font-size: 15px; }
+.lkchip { font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 99px; background: rgba(57,255,136,0.15); color: #6dffa8; } .lkchip.on { background: rgba(232,40,47,0.2); color: #ff7b80; }
+.lockrow .allow { margin-top: 10px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; color: #aab; }
+.lockrow .who { background: rgba(255,255,255,0.1); border-radius: 99px; padding: 3px 4px 3px 10px; font-weight: 700; color: #fff; } .lockrow .who button { border: 0; background: transparent; color: #ff7b80; cursor: pointer; font-weight: 900; }
+.lockrow select { padding: 7px 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.16); background: #0b0c10; color: #fff; font: 600 13px system-ui, sans-serif; max-width: 260px; }
+</style>
 </head>
 <body>
   <div class="wrap">
@@ -116,6 +122,9 @@ td .acts { display: flex; gap: 6px; justify-content: flex-end; } td button { pad
         </div>
         <div class="msg" id="annMsg"></div>
       </div>
+
+      <h3>🔒 Games op slot</h3>
+      <div class="box" id="lockBox"><div class="msg" style="margin-bottom:8px">Zet een game op slot als je eraan werkt. Spelers zien de naam en het plaatje geblurd en kunnen er niet in. Toegelaten spelers (en jij) kunnen er wel in. Wie op dat moment aan het spelen is krijgt 1 minuut de tijd om eruit te gaan.</div><div id="lockList">Laden…</div><div class="msg" id="lockMsg"></div></div>
 
       <h3>Accounts</h3>
       <div class="bar">
@@ -229,7 +238,7 @@ fb.onAuthStateChanged(fb.auth, (u) => {
   if (!u) return gate('Niet ingelogd', 'Log eerst in op de startpagina met je admin-account.');
   if (u.uid !== ADMIN_UID) return gate('Geen toegang', 'Deze pagina is alleen voor de beheerder.');
   $('gate').classList.add('hidden'); $('panel').classList.remove('hidden');
-  load(); loadAnn();
+  load(); loadAnn(); loadLocks();
 });
 $('codeForm').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -265,7 +274,7 @@ async function load() {
     deleted = users.filter((u) => u.raw.deleted);
     users = users.filter((u) => !u.raw.deleted);
     users.sort((a, b) => b.t - a.t);
-    render();
+    render(); if (typeof renderLocks === 'function') renderLocks();
   } catch (e) {
     $('rows').innerHTML = `<tr><td colspan="6" class="err">${e.code === 'permission-denied' ? 'Geen toestemming: zet de nieuwe Firestore-regels erin (zie uitleg).' : 'Fout: ' + esc(e.message)}</td></tr>`;
   }
@@ -457,6 +466,41 @@ $('annSave').addEventListener('click', async () => {
     await fb.setDoc(fb.doc(fb.db, 'site', 'announcement'), { text, color: $('annColor').value, link: $('annLinkIn').value.trim(), on, updated: fb.serverTimestamp() });
     m.className = 'msg ok'; m.textContent = on ? 'Opgeslagen! De mededeling staat nu op de startpagina.' : 'Opgeslagen. De mededeling is uitgezet.';
   } catch (e) { m.className = 'msg err'; m.textContent = e.code === 'permission-denied' ? 'Geen toestemming: zet de nieuwe Firestore-regels erin (met het stuk voor "site").' : 'Lukt niet: ' + (e.code || e.message); }
+});
+
+// ---------- Games op slot ----------
+let LOCKS = { games: {} };
+async function loadLocks() {
+  try { const s = await fb.getDoc(fb.doc(fb.db, 'site', 'locks')); LOCKS = { games: (s.exists() && s.data().games) || {} }; } catch (e) { console.warn(e); }
+  renderLocks();
+}
+function renderLocks() {
+  const box = $('lockList'); if (!box) return;
+  const us = users.slice().sort((a, b) => ((a.raw.name || a.email) + '').localeCompare((b.raw.name || b.email) + ''));
+  box.innerHTML = GAMES.map(([id, nm]) => {
+    const g = LOCKS.games[id] || { locked: false, allow: [] }, allow = g.allow || [];
+    const opts = us.filter((u) => !allow.some((a) => a.uid === u.uid)).map((u) => `<option value="${esc(u.uid)}">${esc(u.raw.name || '(geen naam)')} · ${esc(u.email)}</option>`).join('');
+    return `<div class="lockrow"><div class="top"><b>${esc(nm)}</b><span class="lkchip ${g.locked ? 'on' : ''}">${g.locked ? '🔒 Op slot' : '🔓 Open'}</span><button class="${g.locked ? '' : 'red'}" data-lk="toggle" data-g="${id}">${g.locked ? 'Openen' : 'Op slot zetten'}</button></div>
+      ${g.locked ? `<div class="allow">Toegelaten: ${allow.length ? allow.map((a) => `<span class="who">${esc(a.name || a.uid)} <button data-lk="rm" data-g="${id}" data-u="${esc(a.uid)}" title="Weghalen">✕</button></span>`).join('') : '<i>niemand (alleen jij)</i>'}
+        <select data-lk="add" data-g="${id}"><option value="">+ Speler toelaten…</option>${opts}</select></div>` : ''}</div>`;
+  }).join('');
+}
+async function saveLocks(txt) {
+  const m = $('lockMsg');
+  try { await fb.setDoc(fb.doc(fb.db, 'site', 'locks'), { games: LOCKS.games, updated: fb.serverTimestamp() }); m.className = 'msg ok'; m.textContent = txt || 'Opgeslagen.'; }
+  catch (e) { m.className = 'msg err'; m.textContent = e.code === 'permission-denied' ? 'Geen toestemming: zet in de Firestore-regels ook het stuk voor "site" (het document "locks") erin.' : 'Lukt niet: ' + (e.code || e.message); }
+  renderLocks();
+}
+$('lockBox').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-lk]'); if (!b || b.tagName === 'SELECT') return;
+  const id = b.dataset.g, g = LOCKS.games[id] || (LOCKS.games[id] = { locked: false, allow: [] });
+  if (b.dataset.lk === 'toggle') { g.locked = !g.locked; saveLocks(g.locked ? 'Op slot gezet. Spelers in de game krijgen 1 minuut om eruit te gaan.' : 'Weer open voor iedereen.'); }
+  if (b.dataset.lk === 'rm') { g.allow = (g.allow || []).filter((a) => a.uid !== b.dataset.u); saveLocks('Speler weggehaald.'); }
+});
+$('lockBox').addEventListener('change', (e) => {
+  const s = e.target.closest('select[data-lk=add]'); if (!s || !s.value) return;
+  const u = users.find((x) => x.uid === s.value), g = LOCKS.games[s.dataset.g]; if (!u || !g) return;
+  g.allow = (g.allow || []).concat([{ uid: u.uid, name: u.raw.name || u.email }]); saveLocks((u.raw.name || u.email) + ' is toegelaten.');
 });
 
 // ---------- Reset iedereen ----------

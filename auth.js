@@ -643,6 +643,101 @@ function adminTools() {
   document.body.append(btn, box);
 }
 
+
+// ---------- Games op slot (door de admin ingesteld: site/locks) ----------
+let LOCKS = null, authKnown = false, lockShown = false, lockFirst = true, lockWarnEnd = 0, lockTimer = 0;
+const gameIdNow = () => location.pathname.replace(/\/index\.html$/, '').replace(/\/$/, '').split('/').pop();
+function lockedFor(id) {
+  const g = LOCKS && LOCKS.games && LOCKS.games[id];
+  if (!g || !g.locked) return false;
+  if (user && (user.uid === ADMIN_UID || (g.allow || []).some((a) => a.uid === user.uid))) return false;
+  return true;
+}
+function lockCss() {
+  if (document.getElementById('glCss')) return;
+  const s = document.createElement('style'); s.id = 'glCss';
+  s.textContent = `.glock{pointer-events:none!important;cursor:not-allowed;user-select:none}.glock:not(.slide){position:relative}.glock *{filter:blur(9px)}
+.glock .glbadge{filter:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:9;background:rgba(0,0,0,.78);border:1px solid rgba(255,255,255,.3);padding:8px 14px;border-radius:999px;font:800 13px system-ui,sans-serif;color:#fff;white-space:nowrap}
+#glOv{position:fixed;inset:0;z-index:2147483000;background:rgba(6,7,10,.96);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;text-align:center;padding:24px;color:#fff;font-family:system-ui,sans-serif}
+#glOv h2{margin:0;font-size:30px}#glOv p{margin:0;color:#aab0bd;max-width:420px;line-height:1.5}#glOv a{background:#fff;color:#111;text-decoration:none;font-weight:800;padding:12px 20px;border-radius:12px}
+#glBar{position:fixed;top:0;left:0;right:0;z-index:2147482000;background:#e8282f;color:#fff;font:800 15px system-ui,sans-serif;text-align:center;padding:12px 16px;box-shadow:0 4px 20px rgba(0,0,0,.5)}`;
+  document.head.appendChild(s);
+}
+const PH_IMG = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+const lockOrig = new WeakMap();
+const scramble = (s) => s.replace(/[A-Za-z0-9À-ÿ]/g, () => String.fromCharCode(97 + Math.floor(Math.random() * 26)));
+function lockEl(a) {
+  if (a.dataset.glock) return;
+  a.dataset.glock = '1'; a.classList.add('glock'); a.setAttribute('tabindex', '-1'); a.setAttribute('aria-disabled', 'true');
+  if (a.dataset.name != null) { a.dataset.glname = a.dataset.name; a.dataset.name = ''; }
+  const w = document.createTreeWalker(a, NodeFilter.SHOW_TEXT);
+  for (let n = w.nextNode(); n; n = w.nextNode()) if (n.nodeValue.trim()) { lockOrig.set(n, n.nodeValue); n.nodeValue = scramble(n.nodeValue); }
+  a.querySelectorAll('img').forEach((im) => { im.dataset.glsrc = im.getAttribute('src') || ''; im.src = PH_IMG; im.removeAttribute('srcset'); im.alt = ''; });
+  const b = document.createElement('span'); b.className = 'glbadge'; b.textContent = '🔒 Tijdelijk op slot'; a.appendChild(b);
+}
+function unlockEl(a) {
+  if (!a.dataset.glock) return;
+  const w = document.createTreeWalker(a, NodeFilter.SHOW_TEXT);
+  for (let n = w.nextNode(); n; n = w.nextNode()) if (lockOrig.has(n)) { n.nodeValue = lockOrig.get(n); lockOrig.delete(n); }
+  a.querySelectorAll('img').forEach((im) => { if (im.dataset.glsrc != null) { im.src = im.dataset.glsrc; delete im.dataset.glsrc; } });
+  const b = a.querySelector('.glbadge'); if (b) b.remove();
+  if (a.dataset.glname != null) { a.dataset.name = a.dataset.glname; delete a.dataset.glname; }
+  a.classList.remove('glock'); a.removeAttribute('tabindex'); a.removeAttribute('aria-disabled'); delete a.dataset.glock;
+}
+let hubBusy = false;
+function hubLocks() {
+  if (!IS_HUB || !LOCKS || hubBusy) return;
+  hubBusy = true; lockCss();
+  try {
+    document.querySelectorAll('a[href]').forEach((a) => {
+      const m = /^([\w-]+)\/$/.exec(a.getAttribute('href') || ''); if (!m) return;
+      lockedFor(m[1]) ? lockEl(a) : unlockEl(a);
+    });
+    document.querySelectorAll('#bGame option').forEach((o) => { const id = (o.value || '').split(':')[0]; const l = !!id && lockedFor(id); o.hidden = l; o.disabled = l; });
+    const sel = $('bGame'); if (sel && sel.selectedOptions[0] && sel.selectedOptions[0].disabled) { sel.value = ''; renderBoard(); }
+  } finally { setTimeout(() => { hubBusy = false; }, 0); }
+}
+function lockOverlay(title, text) {
+  lockCss();
+  try { document.exitPointerLock && document.exitPointerLock(); } catch (e) { /* */ }
+  const bar = document.getElementById('glBar'); if (bar) bar.remove();
+  let o = document.getElementById('glOv'); if (!o) { o = document.createElement('div'); o.id = 'glOv'; document.body.appendChild(o); }
+  o.innerHTML = `<div style="font-size:64px">🔒</div><h2>${title}</h2><p>${text}</p><a href="${new URL('./', import.meta.url).href}">← Terug naar de games</a>`;
+  ['keydown', 'keyup', 'pointerdown', 'mousedown', 'touchstart'].forEach((ev) => o.addEventListener(ev, (e) => e.stopPropagation()));
+}
+function lockClear() {
+  clearInterval(lockTimer); lockTimer = 0; lockShown = false;
+  const o = document.getElementById('glOv'); if (o) o.remove();
+  const b = document.getElementById('glBar'); if (b) b.remove();
+}
+function gameLock() {
+  if (IS_HUB || !authKnown || LOCKS === null) return;
+  const locked = lockedFor(gameIdNow());
+  if (!locked) { if (lockShown) lockClear(); lockFirst = false; return; }
+  if (lockShown) return;
+  lockShown = true;
+  if (lockFirst) { lockFirst = false; lockOverlay('Deze game is tijdelijk op slot', 'Er wordt aan gewerkt. Probeer het later nog eens!'); return; }
+  lockFirst = false; lockCss();
+  lockWarnEnd = Date.now() + 60000;
+  const bar = document.createElement('div'); bar.id = 'glBar'; document.body.appendChild(bar);
+  const tick = () => {
+    const left = Math.ceil((lockWarnEnd - Date.now()) / 1000);
+    if (left <= 0) { clearInterval(lockTimer); lockTimer = 0; try { push(true); } catch (e) { /* */ } lockOverlay('Je bent uit de game gezet', 'Deze game is op slot gezet. Je voortgang is opgeslagen.'); setTimeout(() => { if (document.getElementById('glOv')) location.href = new URL('./', import.meta.url).href; }, 2500); return; }
+    bar.textContent = `⚠️ Deze game gaat op slot! Rond af: je moet er over ${left} seconde${left === 1 ? '' : 'n'} uit zijn, anders word je eruit gezet.`;
+  };
+  tick(); lockTimer = setInterval(tick, 500);
+}
+function lockEval() { if (IS_HUB) hubLocks(); else gameLock(); }
+function watchLocks() {
+  try {
+    fb.onSnapshot(fb.doc(fb.db, 'site', 'locks'), (s) => { LOCKS = { games: (s.exists() && s.data().games) || {} }; lockEval(); }, () => { LOCKS = { games: {} }; lockEval(); });
+  } catch (e) { LOCKS = { games: {} }; }
+  if (IS_HUB) {
+    document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('.glock')) { e.preventDefault(); e.stopPropagation(); } }, true);
+    ['recent', 'favs'].forEach((id) => { const el = document.getElementById(id); if (el) new MutationObserver(() => requestAnimationFrame(hubLocks)).observe(el, { childList: true }); });
+  }
+}
+
 // ---------- Start ----------
 (async () => {
   if (IS_HUB) {
@@ -653,9 +748,9 @@ function adminTools() {
     addEventListener('keydown', (e) => { if (e.key === 'Escape') $('profModal').classList.remove('open'); });
     $('acctProfile').addEventListener('click', () => { $('acctMenu').classList.remove('open'); if (user) openProfile(user.uid); });
   }
-  try { await loadFb(); fbReadyRes(true); } catch (e) { fbReadyRes(false); console.warn('Firebase niet geladen (offline?)', e); return; }
+  try { await loadFb(); fbReadyRes(true); watchLocks(); } catch (e) { fbReadyRes(false); console.warn('Firebase niet geladen (offline?)', e); return; }
   fb.onAuthStateChanged(fb.auth, async (u) => {
-    user = u; ready = false; acctUI();
+    user = u; authKnown = true; ready = false; acctUI(); lockEval();
     if (IS_HUB) renderSug();
     if (!u) { if (IS_HUB) renderBoard(); if (IS_HUB && localStorage.getItem(GUEST_KEY) !== '1') gate(true); return; }
     localStorage.removeItem(GUEST_KEY);

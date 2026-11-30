@@ -37,7 +37,7 @@ Gratis browsergames die je meteen kunt spelen, op pc en op je telefoon.
 - **Suggestiebord:** iedereen kan de ideeën lezen, ingelogde spelers kunnen er zelf een insturen en met 👍 stemmen op andermans ideeën (sorteren op Nieuwste of Populairste).
 - **🎁 Nieuw-knop:** bovenaan het startscherm, met alle updates (de nieuwste bovenaan). Nieuwe updates zet je bovenaan het `log` in `version.json`.
 - **Updatemelding:** komt er een nieuwe versie online, dan krijg je een melding met wat er nieuw is.
-- **Admin** (`admin/`): mededelingen plaatsen en de ranglijst beheren. Suggesties beheert de admin op het startscherm.
+- **Admin** (`admin/`): mededelingen plaatsen, de ranglijst beheren en games **op slot zetten** (voor iedereen, of met toegelaten spelers). Een game op slot is geblurd op de startpagina en wie speelt krijgt 1 minuut om eruit te gaan. Suggesties beheert de admin op het startscherm.
 
 ## Techniek
 
