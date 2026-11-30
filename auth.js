@@ -79,6 +79,7 @@ function mergeVal(k, cur, v, ghosts, lt, rt) {
     const pa = (a.stats && a.stats.earned) || 0, pb = (b.stats && b.stats.earned) || 0;
     return pb > pa ? v : cur;
   }
+  if (k === 'arcade_schedule2_save' && a && b) return (b.earned || 0) > (a.earned || 0) ? v : cur;   // het spel waar je het verst mee bent
   if (k.startsWith('arcade_best_') && typeof a === 'number' && typeof b === 'number') return JSON.stringify(Math.max(a, b));
   if (/best$/.test(k) && typeof a === 'number' && typeof b === 'number') return JSON.stringify(Math.max(a, b));
   // al het andere (voortgang, toernooien, opgeslagen spellen): de nieuwste stand wint
@@ -200,7 +201,7 @@ async function push(force) {
 }
 
 // ---------- Openbare ranglijst (ook gelezen door de Discord-bot) ----------
-const BOARD = ['td', 'meteoren', 'runner', 'snake', '2048', 'stack', 'tycoon', 'basket', 'penalty', 'pool', 'klimmer'];
+const BOARD = ['td', 'meteoren', 'runner', 'snake', '2048', 'stack', 'tycoon', 'basket', 'penalty', 'pool', 'klimmer', 'schedule2'];
 function scoresOf(d) {
   const o = {};
   for (const g of BOARD) { const v = J(d['arcade_best_' + g]); if (typeof v === 'number' && v > 0) o[g] = Math.round(v); }
@@ -379,7 +380,7 @@ function hubUI() {
 }
 
 // ---------- Ranglijst op de startpagina ----------
-const SHOW = { race: (v) => v + '/20', tycoon: (v) => 'Lvl ' + v, vier: (v) => v + ' wins', basket: (v) => v + ' punten', penalty: (v) => v + ' op rij', pool: (v) => v + '/8 rondes' };
+const SHOW = { race: (v) => v + '/20', tycoon: (v) => 'Lvl ' + v, vier: (v) => v + ' wins', basket: (v) => v + ' punten', penalty: (v) => v + ' op rij', pool: (v) => v + '/8 rondes', schedule2: (v) => '€' + Number(v).toLocaleString('nl-NL') };
 let boardPlayers = null;
 const boardLvl = {};
 // ---------- Ranglijst ook in de games: wie heeft de snelste tijd? ----------
@@ -521,7 +522,7 @@ function renderBoard() {
 }
 
 // ---------- Profiel ----------
-const PGAMES = [['race', '🏎️', 'Turbo Tijdrit'], ['escape', '🔐', 'Escape Room'], ['dief', '🕵️', 'Nachtdief'], ['tycoon', '💻', 'PC Tycoon'], ['td', '🛡️', 'Robo Defense'], ['meteoren', '☄️', 'Meteorenregen'], ['runner', '🏃', 'Neon Runner'], ['snake', '🐍', 'Snake 2.0'], ['2048', '🔢', '2048'], ['stack', '🏗️', 'Stack Tower'], ['basket', '🏀', 'Basket Koning'], ['penalty', '⚽', 'Penalty Koning'], ['pool', '🎱', 'Pool'], ['klimmer', '🧗', 'Toren Klimmer']];
+const PGAMES = [['race', '🏎️', 'Turbo Tijdrit'], ['escape', '🔐', 'Escape Room'], ['dief', '🕵️', 'Nachtdief'], ['schedule2', '🌃', 'Schedule 2'], ['tycoon', '💻', 'PC Tycoon'], ['td', '🛡️', 'Robo Defense'], ['meteoren', '☄️', 'Meteorenregen'], ['runner', '🏃', 'Neon Runner'], ['snake', '🐍', 'Snake 2.0'], ['2048', '🔢', '2048'], ['stack', '🏗️', 'Stack Tower'], ['basket', '🏀', 'Basket Koning'], ['penalty', '⚽', 'Penalty Koning'], ['pool', '🎱', 'Pool'], ['klimmer', '🧗', 'Toren Klimmer']];
 // snelste tijden op één level
 function levelRanking(id, l) {
   return boardPlayers.filter((p) => p.times && p.times[id] && p.times[id][l] != null).map((p) => ({ p, v: p.times[id][l] })).sort((a, b) => a.v - b.v);
@@ -535,7 +536,7 @@ function gameRanking(id) {
   }
   return boardPlayers.filter((p) => p.scores && p.scores[id] > 0).map((p) => ({ p, v: p.scores[id] })).sort((a, b) => b.v - a.v);
 }
-const KL_GAMES = ['race', 'escape', 'dief', 'tycoon', 'td', 'meteoren', 'runner', 'snake', '2048', 'stack', 'basket', 'penalty', 'pool', 'klimmer'];
+const KL_GAMES = ['race', 'escape', 'dief', 'schedule2', 'tycoon', 'td', 'meteoren', 'runner', 'snake', '2048', 'stack', 'basket', 'penalty', 'pool', 'klimmer'];
 function klassement() {
   const pts = new Map();
   for (const id of KL_GAMES) gameRanking(id).slice(0, 3).forEach((r, i) => pts.set(r.p.uid, (pts.get(r.p.uid) || 0) + 3 - i));

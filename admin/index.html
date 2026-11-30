@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="nl">
 <head>
-<meta name="site-build" content="a30a7a3b73">
+<meta name="site-build" content="91e220b45f">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
@@ -197,7 +197,7 @@ const firebaseConfig = {
 };
 const ADMIN_UID = '31VKCKOiG2aeKpngX2R75Cv7YkY2';   // de beheerder (account-ID, geen e-mailadres)
 const ADMIN_HASH = '3caffc05c7f0e2906e518b7c96b1a3bab9ae1ed894b83d31ca651e93a0b19a15';
-const GAMES = [["race", "Turbo Tijdrit"], ["basket", "Basket Koning"], ["penalty", "Penalty Koning"], ["dief", "Nachtdief"], ["pool", "Pool"], ["voetbal", "Puck Voetbal"], ["escape", "Escape Room"], ["tycoon", "PC Tycoon"], ["td", "Robo Defense"], ["meteoren", "Meteorenregen 2.0"], ["runner", "Neon Runner"], ["snake", "Snake 2.0"], ["2048", "2048"], ["stack", "Stack Tower"], ["klimmer", "Toren Klimmer"]];   // [id, naam]
+const GAMES = [["race", "Turbo Tijdrit"], ["basket", "Basket Koning"], ["penalty", "Penalty Koning"], ["dief", "Nachtdief"], ["pool", "Pool"], ["voetbal", "Puck Voetbal"], ["escape", "Escape Room"], ["schedule2", "Schedule 2"], ["tycoon", "PC Tycoon"], ["td", "Robo Defense"], ["meteoren", "Meteorenregen 2.0"], ["runner", "Neon Runner"], ["snake", "Snake 2.0"], ["2048", "2048"], ["stack", "Stack Tower"], ["klimmer", "Toren Klimmer"]];   // [id, naam]
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 // namenfilter (zelfde als op de site): foute namen in het rood tonen
 const BAD_WORDS = /kanker|kanke|kankr|kenker|kanka|kkr|tyfus|tyfes|tiefus|tyfu|t[iy]?ering|pest|klere|kolere|cholera|pokke|aids|tbc|kut|lul|hoer|fuck|fuk|kech|jonker|jonkr|jonke|neger|negr|nigger|niger|nigga|niga|nigr|niggr|negro|nikker|nikkr|roetmop|hitler|nazi(?!r)/;
@@ -251,7 +251,7 @@ function recordsOf(d) {   // [[id, naam, waarde]]
   for (const [id, naam] of GAMES) {
     let v = null;
     if (id === 'race') { const r = J(d.tt2_bests2); v = r && Object.keys(r).length ? Object.keys(r).length + '/20 levels' : null; }
-    else { v = J(d['arcade_best_' + id]); if (id === 'tycoon' && v) v = 'Level ' + v; if (id === 'escape' && v) v = v + '/10 kamers'; if (id === 'dief' && v) v = v + '/12 levels'; }
+    else { v = J(d['arcade_best_' + id]); if (id === 'tycoon' && v) v = 'Level ' + v; if (id === 'escape' && v) v = v + '/10 kamers'; if (id === 'dief' && v) v = v + '/12 levels'; if (id === 'schedule2' && v) v = '€' + Number(v).toLocaleString('nl-NL'); }
     out.push([id, naam, v]);
   }
   return out;
