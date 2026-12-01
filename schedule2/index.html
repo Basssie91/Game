@@ -686,7 +686,7 @@ const UPG = {
   quality: { g: 'lab', n: 'Kwaliteitsapparatuur', e: '🔬', costs: [700, 2500, 8000, 26000], d: 'Grotere groene zone en betere kwaliteit.' },
   mix: { g: 'lab', n: 'Mengtafel', e: '🧪', costs: [1200, 6000], d: 'Een extra additief-plek per batch.' },
   phone: { g: 'zaak', n: 'Contacten & netwerk', e: '📱', costs: [500, 2000, 7000, 24000], d: 'Meer bestellingen tegelijk en sneller nieuwe klanten.' },
-  dealer: { g: 'staff', n: 'Straatdealer', e: '🕴️', costs: [3000, 10000, 35000], req: 3, d: 'Verkoopt elke avond voorraad uit je kast (75% van de prijs). Kleine kans dat hij gepakt wordt. Hij stopt als je naar een nieuw lab verhuist.' },
+  dealer: { g: 'staff', n: 'Straatdealer', e: '🕴️', costs: [3000, 10000, 35000], req: 3, d: 'Loopt de hele dag heen en weer: pakt spullen uit je kast in je lab, verkoopt ze aan klanten in de stad (72% van de prijs) en komt terug. Per niveau neemt hij 1 stuk meer mee. Kleine kans dat hij gepakt wordt. Hij stopt als je naar een nieuw lab verhuist.' },
   cook: { g: 'staff', n: 'Kok', e: '👨‍🍳', costs: [1500, 4000, 10000, 25000], req: 2, d: 'Een kok beheert een pot: haalt klare batches op en start zelf hetzelfde recept opnieuw. Loon: €60 per dag + €60 per lab-niveau. Hij stopt als je naar een nieuw lab verhuist.' },
 };
 
@@ -715,7 +715,9 @@ function loadState() {
 function saveState() {
   S.saved = Date.now();
   try {
-    localStorage.setItem(SAVEKEY, JSON.stringify(S));
+    const held = Object.assign({}, S.stash);   // wat je dealer onderweg heeft, staat in het opslagbestand nog gewoon in je kast
+    if (typeof dealerNPCs !== 'undefined') for (const d of dealerNPCs) for (const c of d.carry) held[c.key] = (held[c.key] || 0) + c.n;
+    localStorage.setItem(SAVEKEY, JSON.stringify(Object.assign({}, S, { stash: held })));
     const b = Math.round(S.earned);
     if (b > 0) { const cur = Number(JSON.parse(localStorage.getItem('arcade_best_schedule2') || '0')) || 0; if (b > cur) localStorage.setItem('arcade_best_schedule2', JSON.stringify(b)); }
   } catch (e) { /* vol */ }
@@ -2368,12 +2370,76 @@ function makeStaff(kind) {
   return g;
 }
 function clearCooks() { while (cookNPCs.length) scene.remove(cookNPCs.pop().g); }
+// ---------- De dealer: pakt spullen uit je kast, loopt naar klanten en verkoopt ----------
+const dealerCarry = () => 1 + U('dealer');
+function dealerPath(w, tx, tz) {
+  // route over het straatnet: van het dichtstbijzijnde kruispunt naar dat van het doel, dan rechtdoor
+  const a = nearestNode(w.x, w.z), b = nearestNode(tx, tz), prev = {}, q = [a], seen = new Set([a.join()]);
+  while (q.length) { const c = q.shift(); if (c[0] === b[0] && c[1] === b[1]) break; for (const n of nbrs(c[0], c[1])) { const k = n.join(); if (!seen.has(k)) { seen.add(k); prev[k] = c; q.push(n); } } }
+  const nodes = []; let c = b; while (c) { nodes.unshift(c); c = prev[c.join()]; if (c && c[0] === a[0] && c[1] === a[1]) { nodes.unshift(c); break; } }
+  const wps = [];
+  for (let k = 1; k < nodes.length; k++) wps.push(laneTarget(nodes[k - 1][0], nodes[k - 1][1], nodes[k][0], nodes[k][1], 7.6));
+  wps.push({ x: tx, z: tz }); w.wps = wps;
+}
+function dealerWalk(w, dt) {
+  const t = w.wps[0]; if (!t) return true;
+  const dx = t.x - w.x, dz = t.z - w.z, d = Math.hypot(dx, dz); w.spd = 2.3;
+  w.hd += clamp(angDiff(w.hd, Math.atan2(dx, dz)), -6 * dt, 6 * dt);
+  w.x += Math.sin(w.hd) * w.spd * dt; w.z += Math.cos(w.hd) * w.spd * dt;
+  if (d < 1.4) w.wps.shift();
+  return !w.wps.length;
+}
+function dealerFrame(w, dt, t) {
+  let walking = false;
+  if (w.ph === 'cells') { w.timer -= dt; w.mesh.visible = false; if (w.timer <= 0) { w.ph = 'toHome'; w.x = HOME_DOOR.x; w.z = HOME_DOOR.z + 2; w.wps = []; } return; }
+  if (w.ph === 'toHome') {
+    if (!w.wps.length) dealerPath(w, HOME_DOOR.x, HOME_DOOR.z + 1.2);
+    walking = true; if (dealerWalk(w, dt)) {
+      if (totalOf(S.stash) > 0) { w.ph = 'inLab'; w.inLab = true; w.lt = 0; w.took = false; w.x = HOME_DOOR.x; w.z = HOME_DOOR.z + 1.2; }
+      else { w.ph = 'wait'; w.timer = 8; }
+    }
+  } else if (w.ph === 'wait') {
+    w.spd = 0; w.timer -= dt; if (w.timer <= 0) w.ph = 'toHome';
+  } else if (w.ph === 'inLab') {
+    w.lt += dt;
+    const door = { x: IX, z: LABGEO.D - 1.9 }, st = LABSPOT.stash ? { x: LABSPOT.stash.x - 0.9, z: LABSPOT.stash.z } : door;
+    let f = 0; // 0 = deur, 1 = kast
+    if (w.lt < 2.2) f = w.lt / 2.2; else if (w.lt < 3.4) f = 1; else f = Math.max(0, 1 - (w.lt - 3.4) / 2.2);
+    w.lx = door.x + (st.x - door.x) * f; w.lz = door.z + (st.z - door.z) * f;
+    w.spd = (w.lt < 2.2 || w.lt > 3.4) ? 2.3 : 0; w.lhd = Math.atan2(st.x - door.x, st.z - door.z) + ((w.lt > 3.4) ? Math.PI : 0);
+    if (!w.took && w.lt >= 2.8) {      // pakt echt spullen uit je kast
+      w.took = true; let room = dealerCarry();
+      for (const key of sortedKeys(S.stash).reverse()) { if (room <= 0) break; const n = Math.min(room, S.stash[key]); if (n > 0) { addInv(S.stash, key, -n); w.carry.push({ key, n }); room -= n; } }
+    }
+    if (w.lt >= 5.6) {
+      w.inLab = false; w.x = HOME_DOOR.x; w.z = HOME_DOOR.z + 1.5; w.wps = [];
+      if (w.carry.length) { w.ph = 'toCustomer'; const ds = DKEYS.filter((d) => DIST[d].lvl <= lvl()); w.dest = randomSpot(pick(ds)) || { x: 0, z: 0 }; dealerPath(w, w.dest.x, w.dest.z); }
+      else { w.ph = 'wait'; w.timer = 10; }
+    }
+  } else if (w.ph === 'toCustomer') {
+    walking = true; if (dealerWalk(w, dt)) { w.ph = 'sell'; w.timer = 3.2; }
+  } else if (w.ph === 'sell') {
+    w.spd = 0; w.timer -= dt;
+    if (w.timer <= 0) {
+      let money = 0, sold = 0; for (const c of w.carry) { money += unitValue(c.key) * 0.72 * c.n; sold += c.n; } w.carry = [];
+      if (Math.random() < 0.04) { toast(`🕴️ Je dealer is gepakt door de politie! Je verliest ${sold} stuks. Hij is over een minuut terug.`, 'bad'); sfx.bad(); w.ph = 'cells'; w.timer = 60; return; }
+      gain(money); S.st.sold += sold; toast(`🕴️ Je dealer verkocht ${sold} stuks: <b>+${eur(money)}</b>`, 'good'); sfx.cash();
+      w.ph = 'toHome'; w.wps = [];
+    }
+  }
+  if (!walking && w.ph !== 'inLab') w.spd = 0;
+  const inL = w.ph === 'inLab';
+  if (inL) { w.mesh.position.set(w.lx, 0, w.lz); w.mesh.rotation.y = w.lhd || 0; w.mesh.visible = P.inside; }
+  else { w.mesh.position.set(w.x, 0, w.z); w.mesh.rotation.y = w.hd; w.mesh.visible = !P.inside && dist2(w.x, w.z, here().x, here().z) < 170 * 170; }
+  animHuman(w.mesh, t, w.spd);
+}
 function staffFrame(dt, t) {
   const nc = Math.min(U('cook'), potCount()), nd = U('dealer');
   while (cookNPCs.length > nc) scene.remove(cookNPCs.pop().g);
   while (cookNPCs.length < nc) { const i = cookNPCs.length, g = makeStaff('cook'); cookNPCs.push({ g, i, st: 'work', timer: rnd(3, 8), x: LABGEO.cookX, z: LABGEO.potZ[i] || 0, hd: -Math.PI / 2 }); }
-  while (dealerNPCs.length > nd) { const w = dealerNPCs.pop(); scene.remove(w.mesh); const k = peds.indexOf(w); if (k >= 0) peds.splice(k, 1); }
-  while (dealerNPCs.length < nd) { const w = { kind: 'ped', lane: 7.6, spd: 1.4, staff: true, mesh: makeStaff('dealer') }, [ni, nj] = nearestNode(HOME_DOOR.x, HOME_DOOR.z), n = pick(nbrs(ni, nj)); placeOnEdge(w, ni, nj, n[0], n[1]); peds.push(w); dealerNPCs.push(w); }
+  while (dealerNPCs.length > nd) { const w = dealerNPCs.pop(); scene.remove(w.mesh); }
+  while (dealerNPCs.length < nd) { const w = { kind: 'dealer', mesh: makeStaff('dealer'), x: HOME_DOOR.x, z: HOME_DOOR.z + 2, hd: 0, spd: 0, ph: 'toHome', wps: [], carry: [], timer: 0, lt: 0, lx: 0, lz: 0, inLab: false, cuffs: 0 }; dealerNPCs.push(w); }
+  for (const w of dealerNPCs) dealerFrame(w, worldPaused() ? 0 : dt, t);
   for (const c of cookNPCs) {
     c.g.visible = P.inside; c.g.rotation.order = 'YXZ';
     if (S.cookRest && c.st !== 'toBed' && c.st !== 'sleep') c.st = 'toBed';
@@ -2469,7 +2535,6 @@ function sim(dt, t) {
   prevTm = S.tm; S.tm += dt * MINPS;
   for (const p of PROPS) if (S.props[p.id] != null) S.props[p.id] = Math.min(p.rent * 3, S.props[p.id] + p.rent * dt * MINPS / 1440);
   if (S.tm >= 1440) { S.tm -= 1440; S.day++; payWages(); }
-  if (prevTm < 1200 && S.tm >= 1200) dealerRun();
   if (P.inCar) driveCar(dt); else moveFoot(dt);
   if (!P.inside) entitiesFrame(dt, t);
   drugFrame(dt); policeLogic(dt); ordersFrame(dt); potsFrame(dt); interFrame();
