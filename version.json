@@ -1,10 +1,14 @@
 {
  "build": "18c5f78f68",
- "note": "Schedule 2: drugs gebruiken met F",
+ "note": "Schedule 2: ingrediënten voor je kok",
  "log": [
   {
    "d": "2026-12-01",
    "items": [
+    {
+     "t": "🧪 Schedule 2: kies de ingrediënten die je kok gebruikt (honing, menthol, enz.)! Praat met je kok of gebruik je telefoon bij Aanbod. Meer ingrediënten tegelijk koop je bij de computer",
+     "g": "schedule2"
+    },
     {
      "t": "💊 Schedule 2: gebruik je eigen drugs met F! Lotus maakt je kalm (politie ziet je minder), Gloed laat je sneller rennen en rijden, Pulse laat je hoger springen en beter zien in het donker, Nevel laat klanten 25% meer betalen. Pas op: te veel achter elkaar en je gaat dood",
      "g": "schedule2"

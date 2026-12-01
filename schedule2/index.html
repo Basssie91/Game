@@ -1938,22 +1938,33 @@ function P_cook() {
 // ---------- Praten met je kok ----------
 function setKokRecipe(prod) {
   if (!PRODUCTS[prod] || PRODUCTS[prod].lvl > lvl()) return;
-  S.recipe = { prod, adds: S.recipe && S.recipe.prod === prod ? S.recipe.adds.slice() : [] };
+  S.recipe = { prod, adds: (S.recipe ? S.recipe.adds : []).filter((k) => ADDS[k].lvl <= lvl()).slice(0, addSlots()) };
 }
+function toggleKokAdd(k) {
+  if (!ADDS[k] || ADDS[k].lvl > lvl()) return false;
+  if (!S.recipe) S.recipe = { prod: PIDS.find((p) => PRODUCTS[p].lvl <= lvl()) || 'lotus', adds: [] };
+  const i = S.recipe.adds.indexOf(k);
+  if (i >= 0) S.recipe.adds.splice(i, 1);
+  else if (S.recipe.adds.length < addSlots()) S.recipe.adds.push(k);
+  else { toast(`Je kok kan maar ${addSlots()} ingrediënt${addSlots() === 1 ? '' : 'en'} gebruiken (meer slots koop je bij de computer)`, 'bad'); return false; }
+  return true;
+}
+const kokAddsHTML = (attr, cls) => Object.keys(ADDS).map((k) => { const a = ADDS[k], lock = a.lvl > lvl(), on = !!(S.recipe && S.recipe.adds.includes(k)); return `<button class="${cls} ${on ? 'on' : lock ? 'lock' : ''}" ${lock ? 'disabled' : `${attr}="${k}"`}>${lock ? '🔒 Level ' + a.lvl : a.n}<small>${lock ? '' : eur(a.cost) + ' p/st · +' + Math.round((a.mult - 1) * 100) + '% waarde'}</small></button>`; }).join('');
 function kokPicker(act) {
   const L = lvl(), cur = S.recipe && PRODUCTS[S.recipe.prod].lvl <= L ? S.recipe.prod : null;
-  return PIDS.filter((p) => PRODUCTS[p].lvl <= L).map((p) => `<button class="opt ${cur === p ? 'on' : ''}" data-${act}="kokSet" data-p="${p}">${PRODUCTS[p].e} ${PRODUCTS[p].n}<small>${eur(recipeCost(p, S.recipe && S.recipe.prod === p ? S.recipe.adds : []))} per batch</small></button>`).join('');
+  return PIDS.filter((p) => PRODUCTS[p].lvl <= L).map((p) => `<button class="opt ${cur === p ? 'on' : ''}" data-${act}="kokSet" data-p="${p}">${PRODUCTS[p].e} ${PRODUCTS[p].n}<small>${eur(recipeCost(p, S.recipe ? S.recipe.adds : []))} per batch</small></button>`).join('');
 }
 function P_kok() {
   const n = Math.min(U('cook'), potCount());
   $('panel').innerHTML = `<h2>🗣️ Je kok <button class="x" data-a="close">✕</button></h2>
     <div class="sub">${n ? `"Wat moet ik koken, baas?" Je ${n === 1 ? 'kok kookt' : n + ' koks koken'} voortaan wat jij kiest. Een batch die al aan het koken is maakt hij eerst af.` : 'Je hebt nog geen kok. Huur er een bij de computer.'}</div>
-    ${n ? `<div class="row" style="margin-bottom:12px">${kokPicker('a')}</div><div class="mini">${S.recipe ? `Nu: ${PRODUCTS[S.recipe.prod].e} ${PRODUCTS[S.recipe.prod].n}${S.recipe.adds.length ? ' + ' + S.recipe.adds.map((k) => ADDS[k].n || k).join(', ') : ''}. Additieven kies je bij het kookstation (Nieuw recept).` : 'Kies hierboven wat hij moet koken.'}</div>` : ''}
+    ${n ? `<div class="row" style="margin-bottom:12px">${kokPicker('a')}</div><div class="mini"><div class="mini" style="margin:12px 0 6px">INGREDIËNTEN (${S.recipe ? S.recipe.adds.length : 0}/${addSlots()}): maakt het meer waard, maar kost extra per batch</div><div class="row">${kokAddsHTML('data-a="kokAdd" data-k', 'opt')}</div><div class="mini" style="margin-top:8px">${S.recipe ? `Nu: ${PRODUCTS[S.recipe.prod].e} ${PRODUCTS[S.recipe.prod].n}${S.recipe.adds.length ? ' + ' + S.recipe.adds.map((k) => ADDS[k].n).join(', ') : ' (zonder ingrediënten)'} · ${eur(recipeCost(S.recipe.prod, S.recipe.adds))} per batch` : 'Kies hierboven wat hij moet koken.'}</div>` : ''}
     ${n ? `<div class="row" style="margin-top:12px"><button class="btn ${S.cookRest ? '' : 'alt'}" data-a="kokRest">${S.cookRest ? '☀️ Wakker maken: weer aan het werk' : '😴 Laat je kok rusten'}</button></div><div class="mini">${S.cookRest ? 'Je kok ligt op bed en start niets nieuws. Een batch die al kookt wordt nog wel klaar.' : 'Rusten = hij start geen nieuwe batches meer en gaat op bed liggen. Zijn loon loopt wel door.'}</div>` : ''}
     <div class="row" style="margin-top:12px"><button class="btn alt" data-a="close">Klaar</button></div>`;
 }
 actions.kokRest = () => { S.cookRest = !S.cookRest; sfx.click(); toast(S.cookRest ? '😴 Je kok gaat even rusten' : '☀️ Je kok gaat weer aan het werk', 'good'); saveState(); rerender(); };
 actions.kokSet = (d) => { setKokRecipe(d.p); sfx.click(); toast(`👨‍🍳 Kok gaat nu ${PRODUCTS[d.p].n} koken`, 'good'); saveState(); rerender(); };
+actions.kokAdd = (d) => { if (toggleKokAdd(d.k)) { sfx.click(); saveState(); } rerender(); };
 actions.kokTalk = () => openPanel('kok', P_kok);
 actions.cNew = (d) => { cookUI.pot = +d.i; cookUI.prod = (S.recipe && PRODUCTS[S.recipe.prod].lvl <= lvl()) ? S.recipe.prod : 'lotus'; cookUI.adds = []; cookUI.mode = 'recipe'; rerender(); };
 actions.cSame = (d) => { cookUI.pot = +d.i; cookUI.prod = S.recipe.prod; cookUI.adds = S.recipe.adds.slice(); startMG(); };
@@ -2205,7 +2216,7 @@ function renderPhone() {
     b.innerHTML = h;
   } else if (phoneTab === 'menu') {
     const L = lvl();
-    const kok = U('cook') > 0 ? `<div class="card"><h3>👨‍🍳 Wat moet je kok koken?</h3><div class="row" style="margin-top:6px">${PIDS.filter((p) => PRODUCTS[p].lvl <= L).map((p) => `<button class="btn ${S.recipe && S.recipe.prod === p ? '' : 'alt'}" style="padding:6px 10px;font-size:12px" data-pa="kok" data-p="${p}">${PRODUCTS[p].e} ${PRODUCTS[p].n}</button>`).join('')}</div><div class="row" style="margin-top:8px"><button class="btn ${S.cookRest ? '' : 'alt'}" style="padding:6px 10px;font-size:12px" data-pa="rest">${S.cookRest ? '☀️ Weer aan het werk' : '😴 Laat kok rusten'}</button></div><div class="mini" style="margin-top:6px">${S.recipe ? 'Nu: ' + PRODUCTS[S.recipe.prod].e + ' ' + PRODUCTS[S.recipe.prod].n : 'Kies wat hij moet koken.'}</div></div>` : '';
+    const kok = U('cook') > 0 ? `<div class="card"><h3>👨‍🍳 Wat moet je kok koken?</h3><div class="row" style="margin-top:6px">${PIDS.filter((p) => PRODUCTS[p].lvl <= L).map((p) => `<button class="btn ${S.recipe && S.recipe.prod === p ? '' : 'alt'}" style="padding:6px 10px;font-size:12px" data-pa="kok" data-p="${p}">${PRODUCTS[p].e} ${PRODUCTS[p].n}</button>`).join('')}</div><div class="mini" style="margin-top:8px">Ingrediënten (${S.recipe ? S.recipe.adds.length : 0}/${addSlots()})</div><div class="row" style="margin-top:4px">${Object.keys(ADDS).map((k) => { const a = ADDS[k], lock = a.lvl > L, on = !!(S.recipe && S.recipe.adds.includes(k)); return `<button class="btn ${on ? '' : 'alt'}" style="padding:5px 9px;font-size:11px" ${lock ? 'disabled' : `data-pa="kokadd" data-p="${k}"`}>${lock ? '🔒' : on ? '✅' : '➕'} ${a.n}</button>`; }).join('')}</div><div class="row" style="margin-top:8px"><button class="btn ${S.cookRest ? '' : 'alt'}" style="padding:6px 10px;font-size:12px" data-pa="rest">${S.cookRest ? '☀️ Weer aan het werk' : '😴 Laat kok rusten'}</button></div><div class="mini" style="margin-top:6px">${S.recipe ? 'Nu: ' + PRODUCTS[S.recipe.prod].e + ' ' + PRODUCTS[S.recipe.prod].n : 'Kies wat hij moet koken.'}</div></div>` : '';
     b.innerHTML = kok + `<div class="mini" style="margin:8px 0">Zet een product <b>UIT</b> als je het niet maakt: klanten sturen je dan geen bestelling ervoor.</div>` + PIDS.map((p) => {
       const P0 = PRODUCTS[p], open = P0.lvl <= L, on = !S.unl[p];
       return `<div class="card" style="display:flex;align-items:center;gap:8px;padding:8px 10px;${open ? '' : 'opacity:.45'}"><span style="font-size:22px">${open ? P0.e : '🔒'}</span><div style="flex:1"><b>${open ? P0.n : 'Level ' + P0.lvl}</b><div class="mini">${open ? (on ? 'Te koop · klanten mogen bestellen' : 'Niet te koop') : 'Nog niet ontgrendeld'}</div></div>${open ? `<button class="btn ${on ? '' : 'alt'}" style="padding:6px 12px;font-size:12px" data-pa="list" data-p="${p}">${on ? '✅ Aan' : '⛔ Uit'}</button>` : ''}</div>`;
@@ -2224,6 +2235,7 @@ phoneEl.addEventListener('click', (e) => {
   const t = e.target.closest('[data-t]');
   if (t) { sfx.click(); if (t.dataset.t === 'x') return closePhone(); phoneTab = t.dataset.t; return renderPhone(); }
   const a = e.target.closest('[data-pa]'); if (!a) return;
+  if (a.dataset.pa === 'kokadd') { if (toggleKokAdd(a.dataset.p)) { sfx.click(); saveState(); } return renderPhone(); }
   if (a.dataset.pa === 'rest') { S.cookRest = !S.cookRest; sfx.click(); toast(S.cookRest ? '😴 Je kok gaat even rusten' : '☀️ Je kok gaat weer aan het werk', 'good'); saveState(); return renderPhone(); }
   if (a.dataset.pa === 'kok') { setKokRecipe(a.dataset.p); sfx.click(); toast(`👨‍🍳 Kok gaat nu ${PRODUCTS[a.dataset.p].n} koken`, 'good'); saveState(); return renderPhone(); }
   if (a.dataset.pa === 'list') {
