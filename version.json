@@ -1,10 +1,14 @@
 {
  "build": "18c5f78f68",
- "note": "Schedule 2: aanbod en telefoon-toets",
+ "note": "Schedule 2: sterren bepalen de prijs",
  "log": [
   {
    "d": "2026-12-01",
    "items": [
+    {
+     "t": "⭐ Schedule 2: klanten nemen je spullen nu altijd aan, ook met 1 of 2 sterren. Hoe minder sterren, hoe minder ze betalen",
+     "g": "schedule2"
+    },
     {
      "t": "🏷️ Schedule 2: nieuw tabblad Aanbod in je telefoon! Zet drugs aan of uit, zodat klanten alleen bestellen wat jij maakt",
      "g": "schedule2"

@@ -2049,16 +2049,16 @@ function fairPrice(o, key) {
 }
 const dealChance = (r, tol) => (r <= 1 ? 1 : clamp(1 - Math.pow((r - 1) / tol, 2), 0, 1));
 function openDeal(o) {
-  const opts = Object.keys(S.bag).filter((k) => { const x = pk(k); return x.p === o.prod && x.q >= o.minQ; });
+  const opts = Object.keys(S.bag).filter((k) => { const x = pk(k); return x.p === o.prod; });
   syncSlots(S.bag, S.bs, bagSlotsN()); const hk = S.bs[hotSel]; deal = { o, key: (hk && opts.includes(hk) ? hk : null) || opts.sort((a, b) => fairPrice(o, b) - fairPrice(o, a))[0] || null, qty: 1, ratio: 1, tries: 3 };
   if (deal.key) deal.qty = Math.min(o.qty, S.bag[deal.key]);
   openPanel('deal', P_deal);
 }
 function P_deal() {
-  const o = deal.o, c = o.cust, opts = Object.keys(S.bag).filter((k) => { const x = pk(k); return x.p === o.prod && x.q >= o.minQ; });
+  const o = deal.o, c = o.cust, opts = Object.keys(S.bag).filter((k) => { const x = pk(k); return x.p === o.prod; });
   let body;
   if (!opts.length) {
-    body = `<div class="card"><p class="bad"><b>Je hebt niks wat deze klant wil.</b><br>Hij wil ${o.qty}× ${PRODUCTS[o.prod].e} ${PRODUCTS[o.prod].n} met minstens kwaliteit ${'★'.repeat(o.minQ)}. Pak het uit je kast (in je lab) en kom terug voor de tijd om is.</p></div><button class="btn alt" data-a="dealBye">Terug</button>`;
+    body = `<div class="card"><p class="bad"><b>Je hebt niks wat deze klant wil.</b><br>Hij wil ${o.qty}× ${PRODUCTS[o.prod].e} ${PRODUCTS[o.prod].n}. Pak het uit je kast (in je lab) en kom terug voor de tijd om is.</p></div><button class="btn alt" data-a="dealBye">Terug</button>`;
   } else {
     const key = deal.key, have = S.bag[key], fair = fairPrice(o, key), price = fair * deal.ratio, chance = dealChance(deal.ratio, c.tol);
     deal.qty = clamp(deal.qty, 1, Math.min(o.qty, have));
@@ -2071,7 +2071,7 @@ function P_deal() {
       <div class="row"><button class="btn big" data-a="dealGo">🤝 Verkoop</button><button class="btn alt" data-a="dealBye">Weglopen</button><span class="mini" style="margin-left:auto">Pogingen: ${'●'.repeat(deal.tries)}${'○'.repeat(3 - deal.tries)}</span></div>`;
   }
   $('panel').innerHTML = `<h2>${c.face} ${c.name} <span class="chip">${c.trait}</span> <button class="x" data-a="dealBye">✕</button></h2>
-    <div class="sub">Wil <b>${o.qty}× ${PRODUCTS[o.prod].e} ${PRODUCTS[o.prod].n}</b>, minstens ${'★'.repeat(o.minQ)}.${c.like ? ` Houdt van <b>${FX[c.like][0]} ${FX[c.like][1]}</b>.` : ''}${c.hate ? ` Moet niks hebben van <b>${FX[c.hate][0]} ${FX[c.hate][1]}</b>.` : ''}</div>${body}`;
+    <div class="sub">Wil <b>${o.qty}× ${PRODUCTS[o.prod].e} ${PRODUCTS[o.prod].n}</b>, het liefst ${'★'.repeat(o.minQ)}, maar minder sterren mag ook (dan betaalt hij minder).${c.like ? ` Houdt van <b>${FX[c.like][0]} ${FX[c.like][1]}</b>.` : ''}${c.hate ? ` Moet niks hebben van <b>${FX[c.hate][0]} ${FX[c.hate][1]}</b>.` : ''}</div>${body}`;
   const r = $('dealR');
   if (r) r.addEventListener('input', () => { deal.ratio = r.value / 100; const key = deal.key, fair = fairPrice(o, key), ch = dealChance(deal.ratio, c.tol); $('dealP').textContent = Math.round(ch * 100) + '%'; $('dealP').className = ch > 0.6 ? 'good' : ch > 0.3 ? 'warn' : 'bad'; $('dealM').style.width = ch * 100 + '%'; $('dealT').textContent = eur(fair * deal.ratio * deal.qty); r.parentElement.querySelector('.row.sp.mini span:nth-child(2)').textContent = Math.round(deal.ratio * 100) + '% van richtprijs'; r.parentElement.querySelector('.row.sp b').textContent = eur(fair * deal.ratio); });
 }
@@ -2111,8 +2111,8 @@ function renderPhone() {
   if (phoneTab === 'msg') {
     const act = orders.filter((o) => o.state === 'active'), off = orders.filter((o) => o.state === 'offer');
     let h = '';
-    for (const o of act) h += `<div class="msgc act"><div class="who"><span>${o.cust.face} ${o.cust.name}</span><span class="warn">⏱ ${fmtT(o.t)}</span></div>Ik sta bij <b>${DIST[o.dist].n}</b>. ${o.qty}× ${PRODUCTS[o.prod].e} ${PRODUCTS[o.prod].n} (min. ${'★'.repeat(o.minQ)})${o.cust.like ? ` · ${FX[o.cust.like][0]} favoriet` : ''}<div class="row" style="margin-top:8px"><button class="btn" style="padding:6px 10px;font-size:12px" data-pa="wp" data-i="${o.id}">${wpId === o.id ? '📍 Gevolgd' : '📍 Volgen'}</button></div></div>`;
-    for (const o of off) h += `<div class="msgc"><div class="who"><span>${o.cust.face} ${o.cust.name} <span class="mini">· ${o.cust.trait}</span></span><span class="mini">${Math.ceil(o.t)}s</span></div>Yo, heb je ${o.qty}× <b>${PRODUCTS[o.prod].e} ${PRODUCTS[o.prod].n}</b>? Minstens ${'★'.repeat(o.minQ)}.${o.cust.like ? ` Het liefst met ${FX[o.cust.like][0]} ${FX[o.cust.like][1]}.` : ''} Ik zit in <b>${DIST[o.dist].n}</b>.<div class="row" style="margin-top:8px"><button class="btn" style="padding:6px 12px;font-size:12px" data-pa="acc" data-i="${o.id}">Accepteer</button><button class="btn alt" style="padding:6px 12px;font-size:12px" data-pa="dec" data-i="${o.id}">Negeer</button></div></div>`;
+    for (const o of act) h += `<div class="msgc act"><div class="who"><span>${o.cust.face} ${o.cust.name}</span><span class="warn">⏱ ${fmtT(o.t)}</span></div>Ik sta bij <b>${DIST[o.dist].n}</b>. ${o.qty}× ${PRODUCTS[o.prod].e} ${PRODUCTS[o.prod].n} (liefst ${'★'.repeat(o.minQ)})${o.cust.like ? ` · ${FX[o.cust.like][0]} favoriet` : ''}<div class="row" style="margin-top:8px"><button class="btn" style="padding:6px 10px;font-size:12px" data-pa="wp" data-i="${o.id}">${wpId === o.id ? '📍 Gevolgd' : '📍 Volgen'}</button></div></div>`;
+    for (const o of off) h += `<div class="msgc"><div class="who"><span>${o.cust.face} ${o.cust.name} <span class="mini">· ${o.cust.trait}</span></span><span class="mini">${Math.ceil(o.t)}s</span></div>Yo, heb je ${o.qty}× <b>${PRODUCTS[o.prod].e} ${PRODUCTS[o.prod].n}</b>? Het liefst ${'★'.repeat(o.minQ)}, minder mag ook.${o.cust.like ? ` Het liefst met ${FX[o.cust.like][0]} ${FX[o.cust.like][1]}.` : ''} Ik zit in <b>${DIST[o.dist].n}</b>.<div class="row" style="margin-top:8px"><button class="btn" style="padding:6px 12px;font-size:12px" data-pa="acc" data-i="${o.id}">Accepteer</button><button class="btn alt" style="padding:6px 12px;font-size:12px" data-pa="dec" data-i="${o.id}">Negeer</button></div></div>`;
     if (!h) h = `<div class="mini" style="text-align:center;margin-top:40px">Geen berichten.<br>Klanten sturen je een bericht zodra je spullen hebt.</div>`;
     b.innerHTML = h;
   } else if (phoneTab === 'menu') {
