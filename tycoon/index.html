@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="nl">
 <head>
-<meta name="site-build" content="18c5f78f68">
+<meta name="site-build" content="f23fe81926">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>PC Tycoon · Game Arcade</title>
@@ -1464,6 +1464,15 @@ function load() {
   SV = d && d.v === 2 ? Object.assign(freshSave(), d) : freshSave(1);
 }
 addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+// Geld van de admin (komt via je account binnen)
+setInterval(() => {
+  if (!SV || !window.ArcadeGifts) return;
+  for (const g of ArcadeGifts.pending('tycoon')) {
+    const before = SV.money; SV.money = Math.max(0, g.op === 'set' ? g.amount : SV.money + g.amount);
+    ArcadeGifts.done(g.id); save();
+    const diff = SV.money - before; toast(`🎁 De admin heeft je geld aangepast: ${diff >= 0 ? '+' : '-'}${fmt(Math.abs(diff))}`);
+  }
+}, 4000);
 addEventListener('beforeunload', save);
 
 function startLevel() {
@@ -1534,6 +1543,6 @@ requestAnimationFrame(loop);
 window.__shop = { get SV() { return SV; }, get PL() { return PL; }, E, get LV() { return LV; }, unlock, keys, joy };
 
   </script>
-  <script type="module" src="../auth.js?v=18c5f78f68"></script>
+  <script type="module" src="../auth.js?v=f23fe81926"></script>
 </body>
 </html>

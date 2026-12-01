@@ -1,10 +1,13 @@
 {
- "build": "18c5f78f68",
- "note": "Schedule 2: dealer bekijken in je telefoon",
+ "build": "f23fe81926",
+ "note": "Admin kan geld geven",
  "log": [
   {
    "d": "2026-12-01",
    "items": [
+    {
+     "t": "💰 De beheerder kan nu geld geven aan een speler (Schedule 2 en PC Tycoon): erbij, eraf of op een vast bedrag zetten. Je krijgt het zodra je de game open hebt"
+    },
     {
      "t": "📱 Schedule 2: bekijk je dealer op afstand in je telefoon (tabblad Aanbod): wat hij doet, wat hij bij zich heeft en ongeveer wanneer hij terug is bij je lab",
      "g": "schedule2"

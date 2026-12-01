@@ -124,7 +124,7 @@ function applyIn(imp) {
 window.ArcadeStore = { collect, merge: applyIn };
 
 // ---------- Firebase ----------
-let myNotes = [];
+let myNotes = [], myGifts = [];
 let fb = null, user = null, remote = {}, lastSent = '', ready = false, myName = '', pendingName = '', lastBoard = '';
 async function loadFb() {
   const [app, auth, fs] = await Promise.all([import(FB + 'firebase-app.js'), import(FB + 'firebase-auth.js'), import(FB + 'firebase-firestore.js')]);
@@ -152,6 +152,7 @@ async function pull() {
   killed = false;
   remote = d.data || {};
   myNotes = Array.isArray(d.notes) ? d.notes : [];   // persoonlijke meldingen van de admin
+  myGifts = Array.isArray(d.gifts) ? d.gifts : [];   // geld van de admin (wordt door de game zelf verwerkt)
   myName = d.name || '';
   // foute naam (namenfilter): automatisch weghalen en de speler vragen een nieuwe te kiezen
   if (myName && nameBad(myName)) {
@@ -199,6 +200,18 @@ async function push(force) {
     await pushBoard(data);
   } catch (e) { if (!killed) setStatus('error', e); }
 }
+
+// ---------- Geld van de admin: games halen dit zelf op en verwerken het in hun eigen stand ----------
+const GDONE = 'arcade_gifts_done';
+function giftsDone() {
+  const s = new Set();
+  for (const src of [localStorage.getItem(GDONE), remote && remote[GDONE]]) { try { for (const x of JSON.parse(src || '[]')) s.add(x); } catch (e) { /* */ } }
+  return s;
+}
+window.ArcadeGifts = {
+  pending: (game) => { if (!user || killed) return []; const d = giftsDone(); return myGifts.filter((g) => g && g.id && g.game === game && typeof g.amount === 'number' && !d.has(g.id)); },
+  done: (id) => { try { localStorage.setItem(GDONE, JSON.stringify([...giftsDone(), id].slice(-80))); } catch (e) { /* */ } },
+};
 
 // ---------- Openbare ranglijst (ook gelezen door de Discord-bot) ----------
 const BOARD = ['td', 'meteoren', 'runner', 'snake', '2048', 'stack', 'tycoon', 'basket', 'penalty', 'pool', 'klimmer', 'schedule2', 'motorstunt'];

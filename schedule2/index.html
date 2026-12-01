@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="nl">
 <head>
-<meta name="site-build" content="18c5f78f68">
+<meta name="site-build" content="f23fe81926">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>Schedule 2 · Game Arcade</title>
@@ -2331,6 +2331,16 @@ function objective() {
   if (orders.some((o) => o.state === 'offer')) return 'Nieuwe bestelling in je telefoon (<b>${phoneKeyName()}</b>)';
   return 'Wacht op klanten, of upgrade je zaak bij de computer';
 }
+// Geld van de admin (komt via je account binnen; telt niet mee voor je record)
+function giftPoll() {
+  if (!playing || !window.ArcadeGifts) return;
+  for (const g of ArcadeGifts.pending('schedule2')) {
+    const before = S.cash; S.cash = Math.max(0, g.op === 'set' ? g.amount : S.cash + g.amount);
+    ArcadeGifts.done(g.id); saveState();
+    const diff = S.cash - before; toast(`🎁 De admin heeft je geld aangepast: ${diff >= 0 ? '+' : '-'}${eur(Math.abs(diff))}`, diff >= 0 ? 'good' : 'bad'); sfx.cash();
+  }
+}
+setInterval(giftPoll, 4000);
 function hudFrame() {
   const L = lvl(), nxt = XPT[L + 1];
   hotbarFrame(); $('cash').innerHTML = eur(S.cash); if ($('biz').textContent !== (S.biz || '')) $('biz').textContent = S.biz || '';
@@ -2685,6 +2695,6 @@ buildCar(); setLabTier(0); hudFrame();
 if (location.hash === '#debug') window.__s2 = { dealerNPCs, peds, drug, useDrug, cookNPCs, labItems, IXv: () => IX, get S() { return S; }, P, C, orders, cops, footCops, traffic, actions, keys, openPanel, openDeal, newOrder, acceptOrder, start, bust, THREE, scene, camera, renderer, get heat() { return heat; }, set heat(v) { heat = v; }, get chase() { return chase; }, setRain(v) { rain = rainTarget = v; rainT = 999; }, buildCar, parkCar, labItemsRefresh, setLabTier, enterLab, leaveLab, enterCar, exitCar, P_cook, cookUI, gain, addXP, saveState, orderList: () => orders, interactables };
 requestAnimationFrame(frame);
   </script>
-  <script type="module" src="../auth.js?v=18c5f78f68"></script>
+  <script type="module" src="../auth.js?v=f23fe81926"></script>
 </body>
 </html>

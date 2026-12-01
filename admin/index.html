@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="nl">
 <head>
-<meta name="site-build" content="18c5f78f68">
+<meta name="site-build" content="f23fe81926">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
@@ -165,6 +165,7 @@ td .acts { display: flex; gap: 6px; justify-content: flex-end; } td button { pad
     <div class="sub" id="mSub"></div>
     <div class="rename"><input id="mName" maxlength="16" placeholder="Spelersnaam"><button class="ghost" id="mNameSave">Naam opslaan</button></div>
     <div class="rows" id="mRows"></div>
+    <div id="mMoney" style="margin-top:14px"><div style="font-weight:800;margin-bottom:6px">💰 Geld geven of aanpassen</div><div class="rows" id="mMoneyRows"></div><div class="msg" id="mMoneyMsg"></div></div>
     <input id="mReason" class="reason" maxlength="140" placeholder="Reden voor de speler bij wissen (optioneel)">
     <div class="mbtns">
       <button class="red" id="mWipe">🗑️ Alles wissen</button>
@@ -342,11 +343,38 @@ $('rows').addEventListener('click', (e) => {
   $('mTitle').textContent = open.email;
   $('mName').value = open.raw.name || '';
   $('mSub').textContent = 'Laatst actief: ' + ago(open.t);
-  showRows();
+  showRows(); showMoney();
   $('mReason').value = '';
   $('mWipe').textContent = '🗑️ Alles wissen'; $('mWipe').dataset.sure = ''; $('mWipe').disabled = false; $('mMsg').textContent = '';
   $('mDel').textContent = '❌ Account verwijderen'; $('mDel').dataset.sure = ''; $('mDel').disabled = !!(me && open.uid === me.uid); $('mDel').title = me && open.uid === me.uid ? 'Je eigen account kun je niet verwijderen' : '';
   $('modal').classList.add('open');
+});
+// Games waar echt geld in zit (opgeslagen spel): [id, naam, sleutel, veld]
+const MONEY_GAMES = [['schedule2', 'Schedule 2', 'arcade_schedule2_save', 'cash'], ['tycoon', 'PC Tycoon', 'tycoon2_save', 'money']];
+const eurA = (n) => '€' + Math.round(n).toLocaleString('nl-NL');
+function showMoney() {
+  $('mMoneyMsg').textContent = '';
+  $('mMoneyRows').innerHTML = MONEY_GAMES.map(([id, naam, key, field]) => {
+    const sv = J(open.data[key]), cur = sv && typeof sv[field] === 'number' ? eurA(sv[field]) : '–';
+    return `<div data-mg="${id}"><span>${esc(naam)} <small style="opacity:.6">nu ${cur}</small></span><input type="number" step="1" placeholder="Bedrag" style="width:110px;margin-left:auto;padding:5px 8px;font-size:13px;text-align:right;letter-spacing:0"><button data-mop="add" title="Dit bedrag erbij (negatief = eraf)">Erbij/eraf</button><button data-mop="set" title="Geld direct op dit bedrag zetten">Zetten op</button></div>`;
+  }).join('');
+}
+$('mMoneyRows').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-mop]'); if (!b || !open) return;
+  const row = b.closest('[data-mg]'), id = row.dataset.mg, op = b.dataset.mop, amount = Math.round(Number(row.querySelector('input').value));
+  const msg = $('mMoneyMsg'), naam = (MONEY_GAMES.find((g) => g[0] === id) || [, id])[1];
+  if (!Number.isFinite(amount) || (op === 'set' ? amount < 0 : amount === 0) || Math.abs(amount) > 1e12) { msg.className = 'msg'; msg.textContent = 'Vul een geldig bedrag in.'; return; }
+  b.disabled = true;
+  try {
+    const raw = open.raw || {}, now = Date.now();
+    const list = (Array.isArray(raw.gifts) ? raw.gifts : []).filter((x) => x && now - x.t < 30 * 864e5).slice(-19);
+    list.push({ id: 'g' + now.toString(36) + Math.random().toString(36).slice(2, 6), game: id, op, amount, t: now });
+    await fb.setDoc(fb.doc(fb.db, 'users', open.uid), { gifts: list, updated: fb.serverTimestamp() }, { merge: true });
+    open.raw = Object.assign({}, raw, { gifts: list });
+    msg.className = 'msg ok'; msg.textContent = `Klaar: ${naam} ${op === 'set' ? 'op ' + eurA(amount) + ' gezet' : (amount > 0 ? '+' : '-') + eurA(Math.abs(amount))} voor ${open.email}. De speler krijgt het binnen een minuut zodra die ${naam} open heeft.`;
+    row.querySelector('input').value = '';
+  } catch (er) { msg.className = 'msg err'; msg.textContent = 'Mislukt: ' + (er && er.message || er); }
+  b.disabled = false;
 });
 function showRows() {
   $('mRows').innerHTML = recordsOf(open.data).map(([id, naam, v]) => `<div><span>${esc(naam)}</span><b>${v == null ? '–' : esc(v)}</b>${v == null ? '<button style="visibility:hidden">Reset</button>' : `<button data-g="${id}" title="Alleen deze game resetten">Reset</button>`}</div>`).join('');
