@@ -32,6 +32,9 @@ button { font-family: inherit; }
 .bar { height: 7px; border-radius: 6px; background: rgba(255,255,255,0.12); overflow: hidden; margin-top: 4px; }
 .bar > i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--g), var(--c)); border-radius: 6px; }
 #clock { margin-top: 8px; font-size: 13px; font-weight: 800; color: #cfd4de; display: flex; justify-content: space-between; }
+#hi { margin-top: 8px; font-size: 12px; font-weight: 800; }
+#hi .hbar { height: 6px; border-radius: 4px; background: rgba(255,255,255,0.12); margin-top: 3px; overflow: hidden; }
+#hi .hbar i { display: block; height: 100%; }
 #obj { margin-top: 8px; font-size: 13px; line-height: 1.35; color: #fff; border-left: 3px solid var(--p); padding-left: 9px; }
 #obj b { color: var(--y); }
 #bagbar { margin-top: 8px; font-size: 13px; font-weight: 800; color: #cfd4de; display: flex; justify-content: space-between; }
@@ -203,6 +206,7 @@ input[type=range] { width: 100%; accent-color: var(--p); height: 24px; }
         <div id="clock"><span id="clk">Dag 1 · 16:00</span><span id="dn">🌙</span></div>
         <div id="bagbar"><span id="bagTxt">🎒 0/12</span><span id="stashTxt">📦 0</span></div>
         <div id="obj"></div>
+        <div id="hi" style="display:none"></div>
       </div>
     </div>
     <div id="hudR">
@@ -221,7 +225,7 @@ input[type=range] { width: 100%; accent-color: var(--p); height: 24px; }
   <div id="touch">
     <div id="stick"><i id="knob"></i></div>
     <div id="lookpad"></div>
-    <div id="tb"><button id="tbE">E</button><button id="tbP">📱</button><button id="tbI">🎒</button><button id="tbS">Ren</button><button id="tbB">Rem</button></div>
+    <div id="tb"><button id="tbE">E</button><button id="tbF">💊</button><button id="tbP">📱</button><button id="tbI">🎒</button><button id="tbS">Ren</button><button id="tbB">Rem</button></div>
   </div>
 
   <div id="ov"><div id="panel"></div></div>
@@ -253,7 +257,7 @@ input[type=range] { width: 100%; accent-color: var(--p); height: 24px; }
         <div><kbd>W A S D</kbd> lopen / rijden</div><div><kbd>Muis</kbd> rondkijken</div>
         <div><kbd>Shift</kbd> rennen</div><div><kbd>Spatie</kbd> springen / handrem</div>
         <div><kbd>E</kbd> gebruiken / in-uitstappen</div><div><kbd id="kP">P</kbd> telefoon · <kbd>Tab</kbd> inventory</div>
-        <div><kbd>1-5</kbd> hotbar · <kbd>Esc</kbd> pauze</div><div><kbd>M</kbd> geluid uit</div>
+        <div><kbd>1-5</kbd> hotbar · <kbd>Esc</kbd> pauze</div><div><kbd>F</kbd> drugs gebruiken · <kbd>M</kbd> geluid uit</div>
       </div>
       <div class="disc">Dit is een verzonnen spel. Alle producten, merken, wijken en personen zijn fictief en er zit geen echte informatie in. 18+ thema: speel alleen als je dat oké vindt.</div>
     </div>
@@ -719,7 +723,7 @@ function saveState() {
 const U = (k) => S.up[k] || 0;
 const lvl = () => { let l = 0; for (let i = 0; i < XPT.length; i++) if (S.xp >= XPT[i]) l = i; return l; };
 const veh = () => VEH[U('veh')];
-const carTop = () => veh().top * (1 + 0.08 * U('motor'));
+const carTop = () => veh().top * (1 + 0.08 * U('motor')) * dfx('car');
 const carAcc = () => veh().acc * (1 + 0.08 * U('motor'));
 const bagCap = () => veh().cap + 6 * U('trunk');
 const labTier = () => S.lab.tier;
@@ -728,7 +732,7 @@ const batchUnits = () => 3 + 2 * U('batch') + labTier();
 const cookTime = () => 28 * (1 - 0.13 * U('speed')) * (1 - 0.06 * labTier());
 const addSlots = () => 1 + U('mix');
 const maxOrders = () => 2 + U('phone');
-const stealthF = () => 1 - 0.12 * U('stealth');
+const stealthF = () => (1 - 0.12 * U('stealth')) * dfx('stealth');
 
 // ---------- Voorraad ----------
 const mkKey = (p, q, adds) => p + '|' + q + '|' + adds.slice().sort().join(',');
@@ -1523,7 +1527,7 @@ function setPatrol(c) {
 function policeLogic(dt) {
   const pp = here();
   if (P.inside) {
-    heat = Math.max(0, heat - 16 * dt); susp = 0; caughtT = 0;
+    heat = Math.max(0, heat - 16 * dt * dfx('cool')); susp = 0; caughtT = 0;
     for (const c of cops.concat(footCops)) if (c.mode === 'chase') setPatrol(c);
     chase = false; return;
   }
@@ -1537,7 +1541,7 @@ function policeLogic(dt) {
   if (heat > 0) {
     let dec = heat >= 40 ? (nearChaser > 75 ? 8 : nearChaser > 38 ? 3 : 0.5) : 5;
     if (seen && heat < 40) dec = 1.2;
-    heat = Math.max(0, heat - dec * dt);
+    heat = Math.max(0, heat - dec * dt * dfx('cool'));
   }
   const was = chase; chase = heat >= 40;
   if (chase && !was) { toast('🚨 <b>De politie zit achter je aan!</b> Ren, rij of verstop je in je lab.', 'bad'); sfx.bad(); }
@@ -1583,6 +1587,67 @@ function bust() {
         <button class="btn big" data-a="close">Verder</button>`;
     });
   }, 420);
+}
+
+// ================= Drugs gebruiken (F) =================
+// Per drug: effect (duur in seconden), hoeveel dosis erbij komt, hoe snel die zakt, en waarom je dood kan gaan.
+const DRUGS = {
+  lotus: { dur: 50, add: 0.20, decay: 0.010, e: '🌿', eff: 'Kalm: de politie let minder op je en je bent ze sneller kwijt', cool: 2.4, stealth: 0.7, death: 'Je ademhaling werd te traag en je viel niet meer wakker.' },
+  gloed: { dur: 45, add: 0.34, decay: 0.008, e: '💎', eff: 'Turbo: je rent en rijdt veel sneller', foot: 1.35, car: 1.14, death: 'Je hart ging te hard en hield ermee op.' },
+  pulse: { dur: 45, add: 0.30, decay: 0.009, e: '💊', eff: 'Veerkracht: je springt veel hoger en ziet beter in het donker', jump: 1.5, night: true, death: 'Je lichaam raakte oververhit en gaf het op.' },
+  nevel: { dur: 40, add: 0.45, decay: 0.006, e: '✨', eff: 'Gouden touch: klanten betalen 25% meer', price: 1.25, death: 'Je viel plots neer. Dit spul is veel te sterk.' },
+};
+const drug = { act: null, t: 0, dur: 0, dose: {} };
+const dfx = (k) => { const d = drug.act && drug.t > 0 ? DRUGS[drug.act] : null; return d && d[k] ? d[k] : 1; };
+function useDrug() {
+  if (!playing || busting || worldPaused()) return;
+  const hk = S.bs[hotSel], keys2 = sortedKeys(S.bag).filter((k) => S.bag[k] > 0);
+  const key = hk && S.bag[hk] > 0 ? hk : keys2[0];
+  if (!key) { toast('🎒 Je hebt niks bij je om te gebruiken', 'bad'); return; }
+  const o = pk(key), D = DRUGS[o.p]; if (!D) return;
+  addInv(S.bag, key, -1); syncSlots(S.bag, S.bs, bagSlotsN());
+  const dose = (drug.dose[o.p] || 0) + D.add; drug.dose[o.p] = dose;
+  drug.act = o.p; drug.dur = D.dur * (0.8 + 0.1 * o.q); drug.t = drug.dur;
+  sfx.good(); toast(`${D.e} Je gebruikt <b>${PRODUCTS[o.p].n}</b>: ${D.eff}`, 'good');
+  if (dose > 1) {
+    const chance = Math.min(1, 0.5 + (dose - 1) * 2);
+    if (Math.random() < chance) return dieOverdose(o.p);
+    toast('😵 Dat ging bijna fout! Stop nu!', 'bad'); shake = 1;
+  } else if (dose > 0.7) { toast('⚠️ Je hart gaat tekeer. Nog een keer is levensgevaarlijk!', 'bad'); shake = 0.6; sfx.bad(); }
+}
+function drugFrame(dt) {
+  if (drug.act && drug.t > 0) { drug.t -= dt; if (drug.t <= 0) { toast('Je effect is uitgewerkt.', 'msg'); } }
+  for (const k in drug.dose) drug.dose[k] = Math.max(0, drug.dose[k] - DRUGS[k].decay * dt);
+  const night = drug.act && drug.t > 0 && DRUGS[drug.act].night;
+  renderer.domElement.style.filter = night ? 'brightness(1.35) saturate(1.3)' : '';
+}
+function drugHud() {
+  const el = $('hi'), act = drug.act && drug.t > 0 ? drug.act : null;
+  const hot = Object.keys(drug.dose).filter((k) => drug.dose[k] > 0.05).sort((a, b) => drug.dose[b] - drug.dose[a])[0];
+  if (!act && !hot) { if (el.style.display !== 'none') el.style.display = 'none'; return; }
+  el.style.display = 'block';
+  const dk = act || hot, d = drug.dose[dk] || 0, col = d > 0.9 ? '#ff5560' : d > 0.6 ? '#ffd23f' : '#5dff9a';
+  el.innerHTML = `${act ? `${DRUGS[act].e} ${PRODUCTS[act].n} <span style="float:right">${Math.ceil(drug.t)}s</span>` : '<span class="mini">Dosis</span>'}<div class="hbar"><i style="width:${Math.min(100, d * 100)}%;background:${col}"></i></div><div class="mini" style="margin-top:2px">Dosis ${DRUGS[dk].e} ${Math.round(d * 100)}%${d > 0.7 ? ' ⚠️' : ''}</div>`;
+}
+function dieOverdose(prod) {
+  if (busting) return; busting = true; sfx.bad();
+  const fine = Math.round(Math.min(S.cash * 0.2, 90000)), had = totalOf(S.bag), why = DRUGS[prod].death;
+  $('fade').style.opacity = 1;
+  setTimeout(() => {
+    S.cash -= fine; S.bag = {}; S.bs = []; S.st.died = (S.st.died || 0) + 1; heat = 0; susp = 0; caughtT = 0; chase = false;
+    drug.act = null; drug.t = 0; drug.dose = {};
+    for (const c of cops.concat(footCops)) setPatrol(c);
+    P.inCar = false; P.inside = false; P.x = HOME_DOOR.x; P.z = HOME_DOOR.z + 2.7; P.yaw = Math.PI; P.pitch = 0; P.vx = P.vz = 0; parkCar();
+    S.tm += 240; for (const o of orders.slice()) if (o.state === 'active') dropOrder(o);
+    saveState(); busting = false; $('fade').style.opacity = 0;
+    openPanel('busted', () => {
+      $('panel').innerHTML = `<h2>💀 Overdosis</h2><div class="sub">${why} Je wordt wakker in je eigen huis.</div>
+        <div class="card"><div class="sgrow"><span>Ziekenhuiskosten</span><b class="bad">-${eur(fine)}</b></div><div class="sgrow"><span>Kwijt uit je tas</span><b class="bad">${had} stuks</b></div>
+        <div class="sgrow"><span>Voorraad in je kast</span><b class="good">Veilig ✓</b></div></div>
+        <div class="mini" style="margin-bottom:12px">Tip: wacht tot je effect is uitgewerkt voor je nog een keer gebruikt. Let op de dosis-balk links.</div>
+        <button class="btn big" data-a="close">Verder</button>`;
+    });
+  }, 700);
 }
 
 // ================= Verkeer en agenten bijwerken =================
@@ -1635,13 +1700,13 @@ function inputAxes() {
   return { x: clamp(x, -1, 1), z: clamp(z, -1, 1), sprint: !!(keys.ShiftLeft || keys.ShiftRight || touchIn.sprint), hand: !!(keys.Space || touchIn.brake) };
 }
 function moveFoot(dt) {
-  const i = inputAxes(), sp = i.sprint ? 7.6 : 4.4;
+  const i = inputAxes(), sp = (i.sprint ? 7.6 : 4.4) * dfx('foot');
   const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw), rx = Math.cos(P.yaw), rz = -Math.sin(P.yaw);
   let vx = fx * i.z + rx * i.x, vz = fz * i.z + rz * i.x; const l = Math.hypot(vx, vz); if (l > 1) { vx /= l; vz /= l; }
   const k = Math.min(1, dt * 11);
   P.vx += (vx * sp - P.vx) * k; P.vz += (vz * sp - P.vz) * k;
   P.x += P.vx * dt; P.z += P.vz * dt;
-  if (i.hand && P.y <= 0.001) { P.vy = 6.2; sfx.step(); }
+  if (i.hand && P.y <= 0.001) { P.vy = 6.2 * dfx('jump'); sfx.step(); }
   P.vy -= 20 * dt; P.y += P.vy * dt; if (P.y < 0) { P.y = 0; P.vy = 0; }
   if (P.inside) { pushOut(P, 0.45, labBoxes); P.x = clamp(P.x, IX - LABGEO.W + 0.5, IX + LABGEO.W - 0.5); P.z = clamp(P.z, -LABGEO.D + 0.5, LABGEO.D - 0.5); }
   else { pushOut(P, 0.45, colliders); P.x = clamp(P.x, -EDGE, EDGE); P.z = clamp(P.z, -EDGE, EDGE); }
@@ -2065,7 +2130,7 @@ actions.sleep = () => {
 // ---------- Deal ----------
 let deal = null;
 function fairPrice(o, key) {
-  const fx = fxOf(key); let v = unitValue(key) * DIST[o.dist].m * (1 + 0.08 * labTier());
+  const fx = fxOf(key); let v = unitValue(key) * DIST[o.dist].m * (1 + 0.08 * labTier()) * dfx('price');
   if (o.cust.like) v *= fx.includes(o.cust.like) ? 1.28 : 0.97;
   if (o.cust.hate && fx.includes(o.cust.hate)) v *= 0.78;
   return v;
@@ -2257,6 +2322,7 @@ function hudFrame() {
   $('repBar').style.width = (nxt ? (S.xp - XPT[L]) / (nxt - XPT[L]) * 100 : 100) + '%';
   $('clk').textContent = `Dag ${S.day} · ${clockTxt()}`; $('dn').textContent = dayF() > 0.5 ? '☀️' : '🌙';
   $('bagTxt').textContent = `🎒 ${totalOf(S.bag)}/${bagCap()}`; $('stashTxt').textContent = `📦 ${totalOf(S.stash)}`;
+  drugHud();
   const ob = objective(); if (ob !== lastObj) { $('obj').innerHTML = ob; lastObj = ob; }
   const stars = Math.ceil(heat / 20);
   if (stars !== lastHeat) { lastHeat = stars; $('heat').innerHTML = [1, 2, 3, 4, 5].map((i) => `<span class="${i <= stars ? 'on' : 'off'}">★</span>`).join(''); }
@@ -2393,7 +2459,7 @@ function sim(dt, t) {
   if (prevTm < 1200 && S.tm >= 1200) dealerRun();
   if (P.inCar) driveCar(dt); else moveFoot(dt);
   if (!P.inside) entitiesFrame(dt, t);
-  policeLogic(dt); ordersFrame(dt); potsFrame(dt); interFrame();
+  drugFrame(dt); policeLogic(dt); ordersFrame(dt); potsFrame(dt); interFrame();
   entTick += dt; if (entTick > 5) { entTick = 0; const L = lvl(); spawnCops(Math.min(6, 2 + Math.floor(L / 2)), Math.min(6, 2 + Math.floor(L / 2))); }
   saveAcc += dt; if (saveAcc > 20) { saveAcc = 0; saveState(); }
 }
@@ -2423,7 +2489,7 @@ function frame(now) {
 function applyState() {
   buildCar(); setLabTier(S.lab.tier);
   P.x = HOME_DOOR.x; P.z = HOME_DOOR.z + 2.7; P.yaw = Math.PI; P.pitch = 0; P.vx = P.vz = 0; P.inCar = false; P.inside = false;
-  for (const o of orders.slice()) dropOrder(o); heat = 0; chase = false; susp = 0; caughtT = 0; orderTimer = 5; wpId = 0; lastObj = '';
+  drug.act = null; drug.t = 0; drug.dose = {}; for (const o of orders.slice()) dropOrder(o); heat = 0; chase = false; susp = 0; caughtT = 0; orderTimer = 5; wpId = 0; lastObj = '';
   for (const c of cops.concat(footCops)) setPatrol(c);
   const L = lvl(); spawnCops(Math.min(6, 2 + Math.floor(L / 2)), Math.min(6, 2 + Math.floor(L / 2)));
   renderPhoneDot(); hudFrame();
@@ -2443,7 +2509,7 @@ $('btnNew').onclick = () => { if (hasSave() && !confirm('Je opgeslagen spel word
 let PHONE_KEY = 'KeyP', PHONE_NAME = 'P', rebinding = false;
 try { const v = JSON.parse(localStorage.getItem('s2_phonekey')); if (v && v.code) { PHONE_KEY = v.code; PHONE_NAME = v.name; } } catch (e) { /* */ }
 function phoneKeyName() { return PHONE_NAME; }
-const RESERVED = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyE', 'KeyM', 'Tab', 'Space', 'ShiftLeft', 'ShiftRight', 'Escape', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter'];
+const RESERVED = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyE', 'KeyM', 'Tab', 'Space', 'ShiftLeft', 'ShiftRight', 'KeyF', 'Escape', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter'];
 function showPhoneKey() { $('phKeyBtn').textContent = rebinding ? 'Druk op een toets…' : PHONE_NAME; $('kP').textContent = PHONE_NAME; }
 showPhoneKey();
 $('phKeyBtn').addEventListener('pointerdown', (e) => { e.stopPropagation(); });
@@ -2480,6 +2546,7 @@ addEventListener('keydown', (e) => {
   if (e.code === PHONE_KEY) { if (phoneOpen) closePhone(); else if (!panelName && !pauseOv) openPhone(); return; }
   if (/^Digit[1-5]$/.test(e.code) && !panelName && !phoneOpen) { hotSel = +e.code[5] - 1; sfx.click(); return; }
   if (e.code === 'KeyE') { if (panelName || phoneOpen || pauseOv) return; if (curInter) curInter.run(); }
+  if (e.code === 'KeyF') { if (panelName || phoneOpen || pauseOv) return; useDrug(); }
 });
 addEventListener('keyup', (e) => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
@@ -2496,6 +2563,7 @@ if (IS_TOUCH) {
   lp.addEventListener('pointerdown', (e) => { lid = e.pointerId; lp.setPointerCapture(lid); lx = e.clientX; ly = e.clientY; });
   lp.addEventListener('pointermove', (e) => { if (e.pointerId !== lid || panelName || phoneOpen) return; P.yaw -= (e.clientX - lx) * 0.006; P.pitch = clamp(P.pitch - (e.clientY - ly) * 0.006, -1.4, 1.4); lx = e.clientX; ly = e.clientY; });
   lp.addEventListener('pointerup', () => { lid = null; });
+  $('tbF').addEventListener('pointerdown', () => { if (!panelName && !phoneOpen) useDrug(); });
   $('tbE').addEventListener('pointerdown', () => { if (!panelName && !phoneOpen && curInter) curInter.run(); });
   $('tbI').addEventListener('pointerdown', () => toggleInv());
   $('tbP').addEventListener('pointerdown', () => { if (phoneOpen) closePhone(); else if (!panelName) openPhone(); });
@@ -2510,7 +2578,7 @@ ArcadeCore.cheat('🚨 Politie weg', () => { heat = 0; });
 // begin: stad bevolken en de titelscène laten draaien
 spawnTraffic(12); spawnPeds(20); spawnCops(2, 2);
 buildCar(); setLabTier(0); hudFrame();
-if (location.hash === '#debug') window.__s2 = { cookNPCs, labItems, IXv: () => IX, get S() { return S; }, P, C, orders, cops, footCops, traffic, actions, keys, openPanel, openDeal, newOrder, acceptOrder, start, bust, THREE, scene, camera, renderer, get heat() { return heat; }, set heat(v) { heat = v; }, get chase() { return chase; }, setRain(v) { rain = rainTarget = v; rainT = 999; }, buildCar, parkCar, labItemsRefresh, setLabTier, enterLab, leaveLab, enterCar, exitCar, P_cook, cookUI, gain, addXP, saveState, orderList: () => orders, interactables };
+if (location.hash === '#debug') window.__s2 = { drug, useDrug, cookNPCs, labItems, IXv: () => IX, get S() { return S; }, P, C, orders, cops, footCops, traffic, actions, keys, openPanel, openDeal, newOrder, acceptOrder, start, bust, THREE, scene, camera, renderer, get heat() { return heat; }, set heat(v) { heat = v; }, get chase() { return chase; }, setRain(v) { rain = rainTarget = v; rainT = 999; }, buildCar, parkCar, labItemsRefresh, setLabTier, enterLab, leaveLab, enterCar, exitCar, P_cook, cookUI, gain, addXP, saveState, orderList: () => orders, interactables };
 requestAnimationFrame(frame);
   </script>
   <script type="module" src="../auth.js?v=18c5f78f68"></script>
