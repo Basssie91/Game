@@ -1,10 +1,14 @@
 {
  "build": "18c5f78f68",
- "note": "Schedule 2: ingrediënten voor je kok",
+ "note": "Schedule 2: dealer op de kaart",
  "log": [
   {
    "d": "2026-12-01",
    "items": [
+    {
+     "t": "🕴️ Schedule 2: je straatdealer staat nu als paars bolletje op je minimap en op de grote kaart, en zijn DEALER-label is groter zodat je hem op straat makkelijker ziet lopen",
+     "g": "schedule2"
+    },
     {
      "t": "🧪 Schedule 2: kies de ingrediënten die je kok gebruikt (honing, menthol, enz.)! Praat met je kok of gebruik je telefoon bij Aanbod. Meer ingrediënten tegelijk koop je bij de computer",
      "g": "schedule2"

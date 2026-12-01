@@ -2222,7 +2222,7 @@ function renderPhone() {
       return `<div class="card" style="display:flex;align-items:center;gap:8px;padding:8px 10px;${open ? '' : 'opacity:.45'}"><span style="font-size:22px">${open ? P0.e : '🔒'}</span><div style="flex:1"><b>${open ? P0.n : 'Level ' + P0.lvl}</b><div class="mini">${open ? (on ? 'Te koop · klanten mogen bestellen' : 'Niet te koop') : 'Nog niet ontgrendeld'}</div></div>${open ? `<button class="btn ${on ? '' : 'alt'}" style="padding:6px 12px;font-size:12px" data-pa="list" data-p="${p}">${on ? '✅ Aan' : '⛔ Uit'}</button>` : ''}</div>`;
     }).join('') + (listedProds().length ? '' : '<div class="mini bad" style="margin-top:8px">Je hebt alles uit staan: er komen geen nieuwe bestellingen.</div>');
   } else if (phoneTab === 'map') {
-    b.innerHTML = `<canvas id="bigmap" width="600" height="600"></canvas><div class="mini" style="margin-top:8px">🏠 = je lab · 🟡 = klant · 🟢 = jouw pand · 🚓 = politie in de buurt</div>`;
+    b.innerHTML = `<canvas id="bigmap" width="600" height="600"></canvas><div class="mini" style="margin-top:8px">🏠 = je lab · 🟡 = klant · 🟢 = jouw pand · 🟣 = je dealer · 🚓 = politie in de buurt</div>`;
   } else {
     const L = lvl(), nxt = XPT[L + 1];
     b.innerHTML = `<div class="card"><h3>${LNAME[L]} <span class="chip">Level ${L}</span></h3><div class="bar"><i style="width:${nxt ? (S.xp - XPT[L]) / (nxt - XPT[L]) * 100 : 100}%"></i></div><div class="mini" style="margin-top:4px">${nxt ? `${S.xp - XPT[L]}/${nxt - XPT[L]} XP tot level ${L + 1}` : 'Maximaal level!'}</div></div>
@@ -2286,6 +2286,7 @@ function drawMini() {
     pin(HOME_DOOR.x, HOME_DOOR.z, '#ff2bd6', 7, true);
     for (const o of activeOrders()) pin(o.spot.x, o.spot.z, '#ffd23c', o.id === wpId ? 9 : 6.5, true);
     for (const p of PROPS) if (S.props[p.id] != null) pin(p.x, p.z, '#39ff88', 6, true);
+    for (const w of dealerNPCs) pin(w.x, w.z, '#b05cff', 6, true);
     if (!P.inCar) pin(C.x, C.z, '#27e8ff', 4.5, false);
   }
   ctx.restore();
@@ -2302,7 +2303,7 @@ function drawBig() {
   dot(HOME_DOOR.x, HOME_DOOR.z, '#ff2bd6', 5); ctx.fillStyle = '#fff'; ctx.fillText('🏠', HOME_DOOR.x, HOME_DOOR.z - 7);
   for (const o of activeOrders()) { dot(o.spot.x, o.spot.z, '#ffd23c', o.id === wpId ? 7 : 5); }
   for (const p of PROPS) if (S.props[p.id] != null) dot(p.x, p.z, '#39ff88', 5);
-  if (!P.inside) { for (const c of cops) dot(c.x, c.z, c.mode === 'chase' ? '#ff3050' : '#4a70ff', 3.5); dot(C.x, C.z, '#27e8ff', 3.5); }
+  if (!P.inside) { for (const c of cops) dot(c.x, c.z, c.mode === 'chase' ? '#ff3050' : '#4a70ff', 3.5); dot(C.x, C.z, '#27e8ff', 3.5); for (const w of dealerNPCs) { dot(w.x, w.z, '#b05cff', 4.5); ctx.fillStyle = '#fff'; ctx.fillText('🕴️', w.x, w.z - 6); } }
   const pp = here(); dot(pp.x, pp.z, '#fff', 5);
 }
 
@@ -2363,7 +2364,7 @@ function makeStaff(kind) {
   if (kind === 'cook') { const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.18, 0.3, 12), plain(0xffffff, 0.8)); hat.position.y = 1.92; g.add(hat); }
   else { const gl = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.07, 0.05), plain(0x050505, 0.3)); gl.position.set(0, 1.68, 0.16); g.add(gl); box(0.34, 0.05, 0.3, plain(0x111111), 0, 1.88, 0, g); }
   const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: neonTex(kind === 'cook' ? 'KOK' : 'DEALER', kind === 'cook' ? '#27e8ff' : '#ff2bd6', 384, 96), transparent: true, depthWrite: false, fog: false }));
-  tag.scale.set(1.5, 0.38, 1); tag.position.y = 2.35; g.add(tag);
+  tag.scale.set(kind === 'cook' ? 1.5 : 2.4, kind === 'cook' ? 0.38 : 0.6, 1); tag.position.y = kind === 'cook' ? 2.35 : 2.5; g.add(tag);
   return g;
 }
 function clearCooks() { while (cookNPCs.length) scene.remove(cookNPCs.pop().g); }
@@ -2590,7 +2591,7 @@ ArcadeCore.cheat('🚨 Politie weg', () => { heat = 0; });
 // begin: stad bevolken en de titelscène laten draaien
 spawnTraffic(12); spawnPeds(20); spawnCops(2, 2);
 buildCar(); setLabTier(0); hudFrame();
-if (location.hash === '#debug') window.__s2 = { drug, useDrug, cookNPCs, labItems, IXv: () => IX, get S() { return S; }, P, C, orders, cops, footCops, traffic, actions, keys, openPanel, openDeal, newOrder, acceptOrder, start, bust, THREE, scene, camera, renderer, get heat() { return heat; }, set heat(v) { heat = v; }, get chase() { return chase; }, setRain(v) { rain = rainTarget = v; rainT = 999; }, buildCar, parkCar, labItemsRefresh, setLabTier, enterLab, leaveLab, enterCar, exitCar, P_cook, cookUI, gain, addXP, saveState, orderList: () => orders, interactables };
+if (location.hash === '#debug') window.__s2 = { dealerNPCs, peds, drug, useDrug, cookNPCs, labItems, IXv: () => IX, get S() { return S; }, P, C, orders, cops, footCops, traffic, actions, keys, openPanel, openDeal, newOrder, acceptOrder, start, bust, THREE, scene, camera, renderer, get heat() { return heat; }, set heat(v) { heat = v; }, get chase() { return chase; }, setRain(v) { rain = rainTarget = v; rainT = 999; }, buildCar, parkCar, labItemsRefresh, setLabTier, enterLab, leaveLab, enterCar, exitCar, P_cook, cookUI, gain, addXP, saveState, orderList: () => orders, interactables };
 requestAnimationFrame(frame);
   </script>
   <script type="module" src="../auth.js?v=18c5f78f68"></script>
