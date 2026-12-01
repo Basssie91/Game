@@ -231,13 +231,14 @@ input[type=range] { width: 100%; accent-color: var(--p); height: 24px; }
     <div class="bd" id="phBody"></div>
     <div class="nav">
       <button data-t="msg"><b>💬</b>Berichten<span class="dot hidden" id="phDot"></span></button>
+      <button data-t="menu"><b>🏷️</b>Aanbod</button>
       <button data-t="map"><b>🗺️</b>Kaart</button>
       <button data-t="me"><b>📈</b>Profiel</button>
       <button data-t="x"><b>✕</b>Sluiten</button>
     </div>
   </div>
 
-  <div id="pause"><h2>⏸ Gepauzeerd</h2><button class="btn big" id="resumeBtn">Verder spelen</button><div class="mini" style="margin-top:4px">Muisgevoeligheid <input type="range" id="sens" min="5" max="100" style="width:200px;vertical-align:middle"></div><div class="mini">of klik om verder te gaan</div></div>
+  <div id="pause"><h2>⏸ Gepauzeerd</h2><button class="btn big" id="resumeBtn">Verder spelen</button><div class="mini" style="margin-top:4px">Muisgevoeligheid <input type="range" id="sens" min="5" max="100" style="width:200px;vertical-align:middle"></div><div class="mini">Telefoon-toets <button class="btn" id="phKeyBtn" style="padding:4px 12px;font-size:13px">P</button></div><div class="mini">of klik om verder te gaan</div></div>
   <div id="fade"></div>
 
   <div id="title">
@@ -251,7 +252,7 @@ input[type=range] { width: 100%; accent-color: var(--p); height: 24px; }
       <div class="keys">
         <div><kbd>W A S D</kbd> lopen / rijden</div><div><kbd>Muis</kbd> rondkijken</div>
         <div><kbd>Shift</kbd> rennen</div><div><kbd>Spatie</kbd> springen / handrem</div>
-        <div><kbd>E</kbd> gebruiken / in-uitstappen</div><div><kbd>P</kbd> telefoon · <kbd>Tab</kbd> inventory</div>
+        <div><kbd>E</kbd> gebruiken / in-uitstappen</div><div><kbd id="kP">P</kbd> telefoon · <kbd>Tab</kbd> inventory</div>
         <div><kbd>1-5</kbd> hotbar · <kbd>Esc</kbd> pauze</div><div><kbd>M</kbd> geluid uit</div>
       </div>
       <div class="disc">Dit is een verzonnen spel. Alle producten, merken, wijken en personen zijn fictief en er zit geen echte informatie in. 18+ thema: speel alleen als je dat oké vindt.</div>
@@ -687,7 +688,7 @@ const UPG = {
 
 // ---------- Opslag ----------
 const SAVEKEY = 'arcade_schedule2_save';
-const newState = () => ({ v: 1, props: {}, biz: '', bs: [], ss: [], lab: { tier: 0, has: { pot: false, stash: false, bed: false, comp: false } }, cash: 450, earned: 0, xp: 0, day: 1, tm: 20 * 60 + 40, up: {}, stash: {}, bag: {}, pots: [], recipe: null, st: { deals: 0, sold: 0, busted: 0, cooked: 0 }, saved: Date.now() });
+const newState = () => ({ v: 1, props: {}, biz: '', bs: [], ss: [], lab: { tier: 0, has: { pot: false, stash: false, bed: false, comp: false } }, cash: 450, earned: 0, xp: 0, day: 1, tm: 20 * 60 + 40, up: {}, stash: {}, bag: {}, pots: [], recipe: null, unl: {}, st: { deals: 0, sold: 0, busted: 0, cooked: 0 }, saved: Date.now() });
 let S = newState();
 const hasSave = () => { try { const o = JSON.parse(localStorage.getItem(SAVEKEY)); return !!(o && o.v); } catch (e) { return false; } };
 function loadState() {
@@ -1438,8 +1439,9 @@ const NAMES = ['Mo', 'Sanne', 'Bram', 'Fatima', 'Dennis', 'Yara', 'Kees', 'Noor'
 const FACES = ['🧑', '👩', '👨', '🧔', '👱‍♀️', '👩‍🦰', '🧑‍🎤', '👨‍🦱', '👩‍🦱', '🧑‍🦰'];
 const TRAITS = [{ n: 'Vriendelijk', tol: 0.34 }, { n: 'Gierig', tol: 0.16 }, { n: 'Rijk', tol: 0.55 }, { n: 'Zenuwachtig', tol: 0.28, nerv: true }, { n: 'Stamgast', tol: 0.42 }];
 function wpick(items, w) { let t = w.reduce((a, b) => a + b, 0), r = Math.random() * t; for (let i = 0; i < items.length; i++) { r -= w[i]; if (r <= 0) return items[i]; } return items[items.length - 1]; }
+const listedProds = () => PIDS.filter((p) => PRODUCTS[p].lvl <= lvl() && !S.unl[p]);
 function newOrder(first = false) {
-  const L = lvl(), prods = PIDS.filter((p) => PRODUCTS[p].lvl <= L), ds = DKEYS.filter((d) => DIST[d].lvl <= L);
+  const L = lvl(), prods = listedProds(), ds = DKEYS.filter((d) => DIST[d].lvl <= L);
   const tr = first ? TRAITS[0] : pick(TRAITS);
   const like = first ? null : (Math.random() < 0.6 ? pick(Object.keys(FX)) : null);
   const hate = !first && Math.random() < 0.22 ? pick(Object.keys(FX).filter((x) => x !== like)) : null;
@@ -1492,11 +1494,11 @@ function dropOrder(o, why) {
 }
 function ordersFrame(dt) {
   const noStock = S.st.deals === 0 && !totalOf(S.bag);
-  if (orders.length < maxOrders() && !noStock) {
+  if (orders.length < maxOrders() && !noStock && listedProds().length) {
     orderTimer -= dt;
     if (orderTimer <= 0) {
       const o = newOrder(S.st.deals === 0 && !orders.length); orders.push(o); orderTimer = rnd(16, 32) / (1 + 0.12 * U('phone'));
-      sfx.msg(); toast(`📱 Nieuw bericht van <b>${o.cust.name}</b> <span class="mini">(P = telefoon)</span>`, 'msg'); renderPhoneDot();
+      sfx.msg(); toast(`📱 Nieuw bericht van <b>${o.cust.name}</b> <span class="mini">(${phoneKeyName()} = telefoon)</span>`, 'msg'); renderPhoneDot();
     }
   }
   for (const o of orders.slice()) {
@@ -2113,6 +2115,12 @@ function renderPhone() {
     for (const o of off) h += `<div class="msgc"><div class="who"><span>${o.cust.face} ${o.cust.name} <span class="mini">· ${o.cust.trait}</span></span><span class="mini">${Math.ceil(o.t)}s</span></div>Yo, heb je ${o.qty}× <b>${PRODUCTS[o.prod].e} ${PRODUCTS[o.prod].n}</b>? Minstens ${'★'.repeat(o.minQ)}.${o.cust.like ? ` Het liefst met ${FX[o.cust.like][0]} ${FX[o.cust.like][1]}.` : ''} Ik zit in <b>${DIST[o.dist].n}</b>.<div class="row" style="margin-top:8px"><button class="btn" style="padding:6px 12px;font-size:12px" data-pa="acc" data-i="${o.id}">Accepteer</button><button class="btn alt" style="padding:6px 12px;font-size:12px" data-pa="dec" data-i="${o.id}">Negeer</button></div></div>`;
     if (!h) h = `<div class="mini" style="text-align:center;margin-top:40px">Geen berichten.<br>Klanten sturen je een bericht zodra je spullen hebt.</div>`;
     b.innerHTML = h;
+  } else if (phoneTab === 'menu') {
+    const L = lvl();
+    b.innerHTML = `<div class="mini" style="margin-bottom:8px">Zet een product <b>UIT</b> als je het niet maakt: klanten sturen je dan geen bestelling ervoor.</div>` + PIDS.map((p) => {
+      const P0 = PRODUCTS[p], open = P0.lvl <= L, on = !S.unl[p];
+      return `<div class="card" style="display:flex;align-items:center;gap:8px;padding:8px 10px;${open ? '' : 'opacity:.45'}"><span style="font-size:22px">${open ? P0.e : '🔒'}</span><div style="flex:1"><b>${open ? P0.n : 'Level ' + P0.lvl}</b><div class="mini">${open ? (on ? 'Te koop · klanten mogen bestellen' : 'Niet te koop') : 'Nog niet ontgrendeld'}</div></div>${open ? `<button class="btn ${on ? '' : 'alt'}" style="padding:6px 12px;font-size:12px" data-pa="list" data-p="${p}">${on ? '✅ Aan' : '⛔ Uit'}</button>` : ''}</div>`;
+    }).join('') + (listedProds().length ? '' : '<div class="mini bad" style="margin-top:8px">Je hebt alles uit staan: er komen geen nieuwe bestellingen.</div>');
   } else if (phoneTab === 'map') {
     b.innerHTML = `<canvas id="bigmap" width="600" height="600"></canvas><div class="mini" style="margin-top:8px">🏠 = je lab · 🟡 = klant · 🟢 = jouw pand · 🚓 = politie in de buurt</div>`;
   } else {
@@ -2127,6 +2135,11 @@ phoneEl.addEventListener('click', (e) => {
   const t = e.target.closest('[data-t]');
   if (t) { sfx.click(); if (t.dataset.t === 'x') return closePhone(); phoneTab = t.dataset.t; return renderPhone(); }
   const a = e.target.closest('[data-pa]'); if (!a) return;
+  if (a.dataset.pa === 'list') {
+    const p = a.dataset.p; sfx.click(); S.unl[p] = !S.unl[p];
+    if (S.unl[p]) for (const o of orders.slice()) if (o.state === 'offer' && o.prod === p) dropOrder(o);
+    return renderPhone();
+  }
   const o = orders.find((x) => x.id === +a.dataset.i); sfx.click();
   if (a.dataset.pa === 'acc' && o) { if (activeOrders().length >= 3) toast('Je hebt al 3 afspraken', 'bad'); else acceptOrder(o); }
   if (a.dataset.pa === 'dec' && o) dropOrder(o);
@@ -2202,13 +2215,13 @@ function objective() {
     if (cooking) return 'Je batch kookt. Wacht even…';
     if (!st && !inv) return P.inside ? 'Ga naar de <b>kookstation</b> en start een batch' : 'Loop naar je <b>lab</b> (roze deur) en druk <b>E</b>';
     if (st && !inv) return P.inside ? 'Pak spullen mee uit de <b>voorraadkast</b>' : 'Ga je lab in en pak spullen uit de kast';
-    if (orders.some((o) => o.state === 'offer')) return 'Open je telefoon (<b>P</b>) en accepteer de bestelling';
+    if (orders.some((o) => o.state === 'offer')) return 'Open je telefoon (<b>${phoneKeyName()}</b>) en accepteer de bestelling';
     return 'Wacht op een bericht van een klant…';
   }
   if (ready) return 'Een batch is klaar in je lab';
   if (!inv && !st && !cooking) return 'Geen voorraad meer. Kook een nieuwe batch.';
   if (st && !inv) return 'Pak spullen uit je kast voor de volgende klant';
-  if (orders.some((o) => o.state === 'offer')) return 'Nieuwe bestelling in je telefoon (<b>P</b>)';
+  if (orders.some((o) => o.state === 'offer')) return 'Nieuwe bestelling in je telefoon (<b>${phoneKeyName()}</b>)';
   return 'Wacht op klanten, of upgrade je zaak bij de computer';
 }
 function hudFrame() {
@@ -2388,6 +2401,14 @@ function start(cont) {
 $('btnCont').style.display = hasSave() ? '' : 'none';
 $('btnCont').onclick = () => start(true);
 $('btnNew').onclick = () => { if (hasSave() && !confirm('Je opgeslagen spel wordt gewist. Zeker weten?')) return; start(false); };
+let PHONE_KEY = 'KeyP', PHONE_NAME = 'P', rebinding = false;
+try { const v = JSON.parse(localStorage.getItem('s2_phonekey')); if (v && v.code) { PHONE_KEY = v.code; PHONE_NAME = v.name; } } catch (e) { /* */ }
+function phoneKeyName() { return PHONE_NAME; }
+const RESERVED = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyE', 'KeyM', 'Tab', 'Space', 'ShiftLeft', 'ShiftRight', 'Escape', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter'];
+function showPhoneKey() { $('phKeyBtn').textContent = rebinding ? 'Druk op een toets…' : PHONE_NAME; $('kP').textContent = PHONE_NAME; }
+showPhoneKey();
+$('phKeyBtn').addEventListener('pointerdown', (e) => { e.stopPropagation(); });
+$('phKeyBtn').addEventListener('click', (e) => { e.stopPropagation(); rebinding = !rebinding; showPhoneKey(); });
 let SENS = 0.0034; try { const v = parseFloat(localStorage.getItem('s2_sens')); if (v > 0) SENS = v; } catch (e) { /* */ }
 { const sl = $('sens'); sl.value = Math.round(SENS / 0.0001);
   sl.addEventListener('input', () => { SENS = sl.value * 0.0001; try { localStorage.setItem('s2_sens', String(SENS)); } catch (e) { /* */ } });
@@ -2403,13 +2424,21 @@ addEventListener('mousemove', (e) => {
   if (document.pointerLockElement === canvas || (e.buttons & 1)) { P.yaw -= e.movementX * SENS; P.pitch = clamp(P.pitch - e.movementY * SENS, -1.45, 1.45); }
 });
 addEventListener('keydown', (e) => {
+  if (rebinding) {
+    e.preventDefault(); e.stopPropagation();
+    if (e.code === 'Escape') { rebinding = false; showPhoneKey(); return; }
+    if (RESERVED.includes(e.code)) { toast('Die toets wordt al gebruikt. Kies een andere.', 'bad'); return; }
+    PHONE_KEY = e.code; PHONE_NAME = (e.key && e.key.length === 1 ? e.key.toUpperCase() : e.code.replace(/^Key|^Digit/, ''));
+    try { localStorage.setItem('s2_phonekey', JSON.stringify({ code: PHONE_KEY, name: PHONE_NAME })); } catch (er) { /* */ }
+    rebinding = false; showPhoneKey(); return;
+  }
   if (!playing) return;
   if (['Tab', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
   const rep = e.repeat; keys[e.code] = true; if (rep) return;
   if (panelName === 'cook' && cookUI.mode === 'game' && (e.code === 'Space' || e.code === 'KeyE')) return actions.mgStop();
   if (e.code === 'Escape') { if (panelName === 'deal') actions.dealBye(); else if (panelName) closePanel(); else if (phoneOpen) closePhone(); return; }
   if (e.code === 'Tab') return toggleInv();
-  if (e.code === 'KeyP') { if (phoneOpen) closePhone(); else if (!panelName && !pauseOv) openPhone(); return; }
+  if (e.code === PHONE_KEY) { if (phoneOpen) closePhone(); else if (!panelName && !pauseOv) openPhone(); return; }
   if (/^Digit[1-5]$/.test(e.code) && !panelName && !phoneOpen) { hotSel = +e.code[5] - 1; sfx.click(); return; }
   if (e.code === 'KeyE') { if (panelName || phoneOpen || pauseOv) return; if (curInter) curInter.run(); }
 });

@@ -1,10 +1,18 @@
 {
  "build": "18c5f78f68",
- "note": "Nieuw spel: Motor Stunt",
+ "note": "Schedule 2: aanbod en telefoon-toets",
  "log": [
   {
    "d": "2026-12-01",
    "items": [
+    {
+     "t": "🏷️ Schedule 2: nieuw tabblad Aanbod in je telefoon! Zet drugs aan of uit, zodat klanten alleen bestellen wat jij maakt",
+     "g": "schedule2"
+    },
+    {
+     "t": "⌨️ Schedule 2: je kunt de telefoon-toets nu zelf kiezen in het pauzescherm (Esc)",
+     "g": "schedule2"
+    },
     {
      "t": "🏍️ Nieuw spel: Motor Stunt! Rij over heuvels en schansen, doe salto's en wheelies, ontwijk vaten en pak benzine",
      "g": "motorstunt",
