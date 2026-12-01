@@ -101,8 +101,8 @@ button { font-family: inherit; }
 #panel h2 { margin: 0 0 4px; font-size: 22px; font-weight: 900; display: flex; align-items: center; gap: 10px; }
 #panel h2 .x { margin-left: auto; background: rgba(255,255,255,0.1); border: 0; color: #fff; width: 34px; height: 34px; border-radius: 10px; cursor: pointer; font-size: 16px; }
 #panel .sub { color: #8d96a8; font-size: 13px; margin-bottom: 12px; }
-.tabs { display: flex; gap: 6px; margin: 10px 0 12px; background: #06070b; padding: 4px; border-radius: 12px; }
-.tabs button { flex: 1; border: 0; background: transparent; color: #aab2c2; padding: 9px 4px; border-radius: 9px; font-weight: 800; font-size: 13px; cursor: pointer; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 12px; background: #06070b; padding: 4px; border-radius: 12px; }
+.tabs button { flex: 1 1 auto; border: 0; background: transparent; color: #aab2c2; padding: 9px 4px; border-radius: 9px; font-weight: 800; font-size: 13px; cursor: pointer; }
 .tabs button.on { background: #fff; color: #0b0d15; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 @media (max-width: 640px) { .grid2 { grid-template-columns: 1fr; } #hudL { width: 190px; } #cash { font-size: 24px; } #hudR { width: 130px; } #mm { width: 130px; height: 130px; } }
@@ -681,13 +681,13 @@ const UPG = {
   quality: { g: 'lab', n: 'Kwaliteitsapparatuur', e: '🔬', costs: [700, 2500, 8000, 26000], d: 'Grotere groene zone en betere kwaliteit.' },
   mix: { g: 'lab', n: 'Mengtafel', e: '🧪', costs: [1200, 6000], d: 'Een extra additief-plek per batch.' },
   phone: { g: 'zaak', n: 'Contacten & netwerk', e: '📱', costs: [500, 2000, 7000, 24000], d: 'Meer bestellingen tegelijk en sneller nieuwe klanten.' },
-  dealer: { g: 'zaak', n: 'Straatdealer', e: '🕴️', costs: [3000, 10000, 35000], req: 3, d: 'Verkoopt elke avond voorraad uit je kast (75% van de prijs). Kleine kans dat hij gepakt wordt.' },
-  cook: { g: 'zaak', n: 'Kok inhuren', e: '👨‍🍳', costs: [8000], req: 4, d: 'Haalt klare batches op en start automatisch hetzelfde recept opnieuw.' },
+  dealer: { g: 'staff', n: 'Straatdealer', e: '🕴️', costs: [3000, 10000, 35000], req: 3, d: 'Verkoopt elke avond voorraad uit je kast (75% van de prijs). Kleine kans dat hij gepakt wordt. Hij stopt als je naar een nieuw lab verhuist.' },
+  cook: { g: 'staff', n: 'Kok', e: '👨‍🍳', costs: [1500, 4000, 10000, 25000], req: 2, d: 'Een kok beheert een pot: haalt klare batches op en start zelf hetzelfde recept opnieuw. Loon: €60 per dag + €60 per lab-niveau. Hij stopt als je naar een nieuw lab verhuist.' },
 };
 
 // ---------- Opslag ----------
 const SAVEKEY = 'arcade_schedule2_save';
-const newState = () => ({ v: 1, props: {}, biz: '', bs: [], ss: [], cash: 300, earned: 0, xp: 0, day: 1, tm: 20 * 60 + 40, up: {}, stash: {}, bag: {}, pots: [], recipe: null, st: { deals: 0, sold: 0, busted: 0, cooked: 0 }, saved: Date.now() });
+const newState = () => ({ v: 1, props: {}, biz: '', bs: [], ss: [], lab: { tier: 0, has: { pot: false, stash: false, bed: false, comp: false } }, cash: 450, earned: 0, xp: 0, day: 1, tm: 20 * 60 + 40, up: {}, stash: {}, bag: {}, pots: [], recipe: null, st: { deals: 0, sold: 0, busted: 0, cooked: 0 }, saved: Date.now() });
 let S = newState();
 const hasSave = () => { try { const o = JSON.parse(localStorage.getItem(SAVEKEY)); return !!(o && o.v); } catch (e) { return false; } };
 function loadState() {
@@ -696,6 +696,12 @@ function loadState() {
     if (!o || !o.v) return false;
     S = Object.assign(newState(), o);
     S.st = Object.assign({ deals: 0, sold: 0, busted: 0, cooked: 0 }, o.st || {});
+    if (!o.lab) {   // oud spel: meteen een ingericht lab dat bij je level en potten past
+      let tr = 0; for (let i = 0; i < LABS.length; i++) if (LABS[i].lvl <= lvl()) tr = i;
+      while (LABS[tr].pots < 1 + ((S.up && S.up.pots) || 0)) tr++;
+      S.lab = { tier: tr, has: { pot: true, stash: true, bed: true, comp: true } };
+    }
+    S.lab.has = Object.assign({ pot: false, stash: false, bed: false, comp: false }, S.lab.has);
     const el = Math.max(0, Math.min(3600 * 6, (Date.now() - (o.saved || Date.now())) / 1000));   // potten koken door terwijl je weg bent
     S.pots = (S.pots || []).map((p) => (p ? Object.assign(p, { left: Math.max(0, p.left - el) }) : null));
     return true;
@@ -715,9 +721,10 @@ const veh = () => VEH[U('veh')];
 const carTop = () => veh().top * (1 + 0.08 * U('motor'));
 const carAcc = () => veh().acc * (1 + 0.08 * U('motor'));
 const bagCap = () => veh().cap + 6 * U('trunk');
-const potCount = () => 1 + U('pots');
-const batchUnits = () => 3 + 2 * U('batch');
-const cookTime = () => 28 * (1 - 0.13 * U('speed'));
+const labTier = () => S.lab.tier;
+const potCount = () => Math.min(1 + U('pots'), LABS[labTier()].pots);
+const batchUnits = () => 3 + 2 * U('batch') + labTier();
+const cookTime = () => 28 * (1 - 0.13 * U('speed')) * (1 - 0.06 * labTier());
 const addSlots = () => 1 + U('mix');
 const maxOrders = () => 2 + U('phone');
 const stealthF = () => 1 - 0.12 * U('stealth');
@@ -970,12 +977,19 @@ const roadMats = [];
 // blokken: stoep + gebouwen per wijk
 const sidewalkMat = plain(0x3a3e4b, 0.9);
 const lampPts = [], poolPos = [], treePos = [], contPos = [];
-const HOME = { bx: -24, bz: -72 };
+const LABS = [
+  { n: 'Kelder', price: 0, lvl: 0, W: 3.6, D: 3.2, pots: 1, bx: -24, bz: -72 },
+  { n: 'Garage', price: 5000, lvl: 2, W: 5, D: 4.4, pots: 2, bx: 24, bz: -72 },
+  { n: 'Pakhuis', price: 40000, lvl: 4, W: 6.5, D: 5.4, pots: 3, bx: -72, bz: -24 },
+  { n: 'Loods', price: 250000, lvl: 6, W: 8, D: 6.4, pots: 4, bx: 24, bz: 72 },
+  { n: 'Mega-lab', price: 1500000, lvl: 8, W: 9.5, D: 7.4, pots: 4, bx: 72, bz: -24 },
+];
+const HOME_DOOR = { x: LABS[0].bx, z: LABS[0].bz + 16.8 };
 function genBlock(cx, cz) {
   const di = districtAt(cx, cz);
   const sw = new THREE.Mesh(new THREE.BoxGeometry(36, 0.16, 36), sidewalkMat); sw.position.set(cx, 0.0, cz); scene.add(sw);
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) { lampPts.push([cx + sx * 16.8, cz + sz * 16.8]); }
-  if (cx === HOME.bx && cz === HOME.bz) return;
+  if (LABS.some((l) => l.bx === cx && l.bz === cz)) return;
   const r = rng;
   const lots = [[-8, -8], [8, -8], [-8, 8], [8, 8]];
   if (di === 'centrum') {
@@ -1001,20 +1015,40 @@ function genBlock(cx, cz) {
 }
 for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) genBlock(nodeC(i) + 24, nodeC(j) + 24);
 
-// thuis-gebouw (het lab)
-(function home() {
-  const di = 'oude';
-  const hx = HOME.bx, hz = -64.5;
-  const m = addBuilding(hx, hz, 22, 15, 9, di, 1);
-  const door = box(3.2, 3.4, 0.5, plain(0x0c0d14, 0.5), hx, 1.8, -56.8);
-  box(3.8, 0.25, 0.3, emis(0xff2bd6, 2), hx, 3.65, -56.7); box(0.25, 3.5, 0.3, emis(0xff2bd6, 2), hx - 1.9, 1.85, -56.7); box(0.25, 3.5, 0.3, emis(0xff2bd6, 2), hx + 1.9, 1.85, -56.7);
-  neonSign('SCHEDULE 2', '#39ff88', hx, 6.6, -56.8, 0, 14, 3.2);
-  neonSign('GARAGE', '#ff2bd6', hx - 8.8, 3.2, -56.8, 0, 3.2, 0.9);
-  addBuilding(hx, -82, 28, 14, 17, di, 0);
+// de lab-huizen: elk lab is een eigen huis in de stad
+const labHouses = [];
+function labSign(x, y, z, w, h) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ transparent: true, toneMapped: false, depthWrite: false, side: THREE.DoubleSide }));
+  m.position.set(x, y, z); scene.add(m);
+  return { m, g: glowPoints([x, y, z + 0.3], 0x39ff88, w * 1.7, 0.4), txt: '' };
+}
+function setLabSign(s, text, col) {
+  if (s.txt === text + col) return; s.txt = text + col;
+  if (s.m.material.map) s.m.material.map.dispose();
+  s.m.material.map = neonTex(text, col, 1024, 256); s.m.material.needsUpdate = true; s.g.material.color.set(col);
+}
+LABS.forEach((LB, t) => {
+  const hx = LB.bx, bz = LB.bz, di = districtAt(hx, bz);
+  addBuilding(hx, bz + 7.5, 22, 15, 8 + t * 2.4, di, t === 0 ? 1 : t % 3);
+  box(3.2, 3.4, 0.5, plain(0x0c0d14, 0.5), hx, 1.8, bz + 15.2);
+  const fm = new THREE.MeshBasicMaterial({ color: 0xff2bd6, toneMapped: false });
+  box(3.8, 0.25, 0.3, fm, hx, 3.65, bz + 15.3); box(0.25, 3.5, 0.3, fm, hx - 1.9, 1.85, bz + 15.3); box(0.25, 3.5, 0.3, fm, hx + 1.9, 1.85, bz + 15.3);
+  const sign = labSign(hx, 6.6, bz + 15.2, 14, 3.2), small = labSign(hx - 8.8, 3.2, bz + 15.2, 3.4, 0.9);
+  addBuilding(hx, bz - 10, 28, 14, 17, di, 0);
   const ring = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.5, 32), new THREE.MeshBasicMaterial({ color: 0xff2bd6, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
-  ring.rotation.x = -Math.PI / 2; ring.position.set(hx, 0.14, -54.6); scene.add(ring); HOME.ring = ring;
-})();
-const HOME_DOOR = { x: HOME.bx, z: -55.2 };
+  ring.rotation.x = -Math.PI / 2; ring.position.set(hx, 0.14, bz + 17.4); scene.add(ring);
+  labHouses.push({ sign, small, fm, ring });
+});
+const priceTxt = (p) => (p >= 1e6 ? '€' + (p / 1e6) + 'M' : '€' + p / 1e3 + 'K');
+function labDoorVisuals() {
+  const cur = S.lab.tier;
+  labHouses.forEach((h, t) => {
+    const LB = LABS[t];
+    if (t === cur) { setLabSign(h.sign, 'SCHEDULE 2', '#39ff88'); setLabSign(h.small, LB.n.toUpperCase(), '#ff2bd6'); h.fm.color.setHex(0xff2bd6); h.ring.visible = true; }
+    else if (t > cur) { setLabSign(h.sign, 'TE KOOP', '#ffd23c'); setLabSign(h.small, priceTxt(LB.price), '#ffd23c'); h.fm.color.setHex(0xffd23c); h.ring.visible = false; }
+    else { setLabSign(h.sign, 'OUD LAB', '#8a93a6'); setLabSign(h.small, LB.n.toUpperCase(), '#8a93a6'); h.fm.color.setHex(0x4a4f5c); h.ring.visible = false; }
+  });
+}
 
 // lampen, bomen, containers
 (function props() {
@@ -1069,7 +1103,7 @@ const HOME_DOOR = { x: HOME.bx, z: -55.2 };
   for (let k = 0; k < 40 && n < 16; k++) {
     const i = Math.floor(r() * 6), j = Math.floor(r() * 6), cx = nodeC(i) + 24, cz = nodeC(j) + 24;
     if (districtAt(cx, cz) !== 'centrum' && districtAt(cx, cz) !== 'oude') continue;
-    if (cx === HOME.bx && cz === HOME.bz) continue;
+    if (LABS.some((l) => l.bx === cx && l.bz === cz)) continue;
     const [t, c] = words[n % words.length]; const side = r() < 0.5 ? 1 : -1;
     neonSign(t, c, cx + (r() < 0.5 ? -8 : 8), 4.2 + r() * 2.2, cz + side * 15.1, side > 0 ? 0 : Math.PI, 5.5, 1.4); n++;
   }
@@ -1235,74 +1269,98 @@ function stepWalker(w, dt) {
 // ---------- Het lab (binnenkant) ----------
 const lab = new THREE.Group(); scene.add(lab);
 const labMeshes = { pots: [], stash: [], steam: null, screen: null };
-(function buildLab() {
-  const W = 9, D = 7, H = 4;
+const ITEMS = { pot: { n: 'Kookpot', p: 100, e: '🍲' }, stash: { n: 'Voorraadkast', p: 60, e: '📦' }, bed: { n: 'Bed', p: 40, e: '🛏️' }, comp: { n: 'Computer', p: 80, e: '💻' } };
+const labItems = {};
+let LABGEO = { W: 3.6, D: 3.2, H: 4, f: 0.5 };
+let LABSPOT = {};
+function buildLab(tier) {
+  const LB = LABS[tier], W = LB.W, D = LB.D, H = 4;
+  while (lab.children.length) lab.remove(lab.children[0]);
+  if (labMeshes.steam) { scene.remove(labMeshes.steam); labMeshes.steam = null; }
+  labMeshes.pots = []; labMeshes.stash = []; for (const k in labItems) delete labItems[k];
+  LABGEO = { W, D, H, f: clamp((W * D) / 63, 0.4, 1) };
+  labLights[0].position.set(IX - W * 0.55, 3.2, -D * 0.55); labLights[1].position.set(IX + W * 0.55, 3.2, D * 0.4); labLights[2].position.set(IX, 3.3, 0);
   const wallMat = new THREE.MeshStandardMaterial({ color: 0x4a4f66, roughness: 0.9 }), floorMat = new THREE.MeshStandardMaterial({ color: 0x17181f, roughness: 0.55, metalness: 0.25 });
-  const L = (x, y, z, w, h, d, m) => box(w, h, d, m, IX + x, y, z, lab);
-  L(0, -0.1, 0, W * 2 + 1, 0.2, D * 2 + 1, floorMat);
-  L(0, H + 0.1, 0, W * 2 + 1, 0.2, D * 2 + 1, plain(0x15161d));
+  const L = (x, y, z, w, h, d, m, par = lab) => box(w, h, d, m, IX + x, y, z, par);
+  const spr = (txt, x, z) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: neonTex(txt, '#ffd23c', 512, 128), transparent: true, depthWrite: false, fog: false })); s.scale.set(2.2, 0.55, 1); s.position.set(IX + x, 1.5, z); return s; };
+  const mkItem = (k, px, pz, rad) => {
+    const built = new THREE.Group(), ph = new THREE.Group();
+    const ring = new THREE.Mesh(new THREE.RingGeometry(rad * 0.75, rad, 36), new THREE.MeshBasicMaterial({ color: 0xffd23c, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); ring.rotation.x = -Math.PI / 2; ring.position.set(IX + px, 0.05, pz); ph.add(ring);
+    ph.add(spr(`${ITEMS[k].n.toUpperCase()} · €${ITEMS[k].p}`, px, pz)); lab.add(built, ph);
+    labItems[k] = { built, ph, ring, box: null, px, pz }; return built;
+  };
+  // vloer, wanden, plafond
+  L(0, -0.1, 0, W * 2 + 1, 0.2, D * 2 + 1, floorMat); L(0, H + 0.1, 0, W * 2 + 1, 0.2, D * 2 + 1, plain(0x15161d));
   L(0, H / 2, -D - 0.25, W * 2 + 1, H, 0.5, wallMat); L(0, H / 2, D + 0.25, W * 2 + 1, H, 0.5, wallMat);
   L(-W - 0.25, H / 2, 0, 0.5, H, D * 2 + 1, wallMat); L(W + 0.25, H / 2, 0, 0.5, H, D * 2 + 1, wallMat);
-  // vloer-strepen & plinten
-  for (let i = -8; i <= 8; i += 4) L(i, 0.01, 0, 0.12, 0.02, D * 2, emis(0x27e8ff, 0.5));
+  for (let x = -Math.floor(W / 2) * 2; x <= W; x += 4) if (Math.abs(x) < W - 0.5) L(x, 0.01, 0, 0.12, 0.02, D * 2, emis(0x27e8ff, 0.5));
   L(0, 0.25, -D + 0.02, W * 2, 0.5, 0.1, plain(0x0f1017)); L(0, 0.25, D - 0.02, W * 2, 0.5, 0.1, plain(0x0f1017));
-  // sfeer: vloerkleed, wandstrepen, schap met gloeiende potten
-  const rug = new THREE.Mesh(new THREE.PlaneGeometry(7, 4.4), plain(0x34204a, 1)); rug.rotation.x = -Math.PI / 2; rug.position.set(IX + 0.5, 0.02, 0.3); lab.add(rug);
-  for (const [w, d, z] of [[7.2, 0.12, -1.95], [7.2, 0.12, 2.55]]) L(0.5, 0.03, z + 0, w, 0.02, d, emis(0xff2bd6, 1.2));
+  const rw = Math.min(7, W * 1.2), rd = Math.min(4.4, D * 0.9), rug = new THREE.Mesh(new THREE.PlaneGeometry(rw, rd), plain(0x34204a, 1)); rug.rotation.x = -Math.PI / 2; rug.position.set(IX + 0.3, 0.02, 0.2); lab.add(rug);
+  L(0.3, 0.03, -rd / 2, rw, 0.02, 0.12, emis(0xff2bd6, 1.2)); L(0.3, 0.03, rd / 2, rw, 0.02, 0.12, emis(0xff2bd6, 1.2));
   L(0, 1.35, -D + 0.04, W * 2, 0.08, 0.05, emis(0xff2bd6, 1.3)); L(-W + 0.04, 1.35, 0, 0.05, 0.08, D * 2, emis(0x27e8ff, 1.3)); L(W - 0.04, 1.35, 0, 0.05, 0.08, D * 2, emis(0x27e8ff, 1.3));
-  L(-W + 0.05, 2.4, -2, 0.1, 0.08, 7.4, plain(0x2a2d3a, 0.4, 0.6));
-  for (let i = 0; i < 7; i++) { const jr = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.36, 10), emis([0x39ff88, 0x27e8ff, 0xff2bd6, 0xffd23c][i % 4], 1.1)); jr.position.set(IX - W + 0.35, 2.6, -5.1 + i * 0.95); lab.add(jr); }
-  for (const [x, z, ry, t, c] of [[-6.9, -D + 0.05, 0, 'RECEPT', '#27e8ff'], [6.9, -D + 0.05, 0, 'NO COPS', '#ff3b4a']]) { const pn = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.72), new THREE.MeshBasicMaterial({ map: neonTex(t, c, 384, 128), transparent: true, toneMapped: false, depthWrite: false })); pn.position.set(IX + x, 2.7, z); lab.add(pn); }
-  // plafondlampen
-  for (const x of [-6, 0, 6]) for (const z of [-3.5, 3.5]) L(x, H - 0.05, z, 2.6, 0.08, 0.3, emis(0xdfe9ff, 1.6));
-  // neon aan de muur
-  const sg = new THREE.Mesh(new THREE.PlaneGeometry(9, 2.2), new THREE.MeshBasicMaterial({ map: neonTex('SCHEDULE 2', '#39ff88', 768, 192), transparent: true, toneMapped: false, depthWrite: false }));
-  sg.position.set(IX, 3.0, -D + 0.05); lab.add(sg);
-  const sg2 = new THREE.Mesh(new THREE.PlaneGeometry(4, 1), new THREE.MeshBasicMaterial({ map: neonTex('OPEN 24/7', '#ff2bd6', 512, 128), transparent: true, toneMapped: false, depthWrite: false }));
-  sg2.position.set(IX + 6, 2.6, D - 0.05); sg2.rotation.y = Math.PI; lab.add(sg2);
-  // kookstation: tafel langs de westmuur
-  L(-7.4, 0.5, -2, 2.4, 1.0, 7.6, plain(0x2b2e3a, 0.5, 0.5)); L(-7.4, 1.02, -2, 2.5, 0.06, 7.7, plain(0x9aa3b4, 0.3, 0.8));
-  labBoxes.push({ x0: IX - 8.7, x1: IX - 6.1, z0: -5.9, z1: 1.9 });
-  const steamPts = [];
-  for (let i = 0; i < 4; i++) {
-    const z = -4.6 + i * 1.7, grp = new THREE.Group(); grp.position.set(IX - 7.4, 1.05, z);
+  const xs = W > 5 ? [-W * 0.62, 0, W * 0.62] : [0], zs = D > 5 ? [-D * 0.5, D * 0.5] : [0];
+  for (const x of xs) for (const z of zs) L(x, H - 0.05, z, 2.4, 0.08, 0.3, emis(0xdfe9ff, 1.6));
+  const sgw = Math.min(9, W * 1.1), sg = new THREE.Mesh(new THREE.PlaneGeometry(sgw, sgw / 4), new THREE.MeshBasicMaterial({ map: neonTex('SCHEDULE 2', '#39ff88', 768, 192), transparent: true, toneMapped: false, depthWrite: false }));
+  sg.position.set(IX, H - 1.0, -D + 0.05); lab.add(sg);
+  if (W > 5) { const sg2 = new THREE.Mesh(new THREE.PlaneGeometry(4, 1), new THREE.MeshBasicMaterial({ map: neonTex('OPEN 24/7', '#ff2bd6', 512, 128), transparent: true, toneMapped: false, depthWrite: false })); sg2.position.set(IX + W * 0.65, 2.6, D - 0.05); sg2.rotation.y = Math.PI; lab.add(sg2); }
+  if (W > 7) for (const [x, tx, c] of [[-W + 2.3, 'RECEPT', '#27e8ff'], [W - 2.3, 'NO COPS', '#ff3b4a']]) { const pn = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.72), new THREE.MeshBasicMaterial({ map: neonTex(tx, c, 384, 128), transparent: true, toneMapped: false, depthWrite: false })); pn.position.set(IX + x, 2.7, -D + 0.05); lab.add(pn); }
+  // kookstation (west, noordkant): tafel voor het maximale aantal potten
+  const TL = LB.pots * 1.7 + 0.8, tx = -W + 1.3, tzc = -D + 0.6 + TL / 2, gp = mkItem('pot', tx, tzc, 1.2), steamPts = [];
+  L(tx, 0.5, tzc, 2.2, 1.0, TL, plain(0x2b2e3a, 0.5, 0.5), gp); L(tx, 1.02, tzc, 2.3, 0.06, TL + 0.1, plain(0x9aa3b4, 0.3, 0.8), gp);
+  labItems.pot.box = { x0: IX + tx - 1.1, x1: IX + tx + 1.1, z0: tzc - TL / 2, z1: tzc + TL / 2 };
+  for (let i = 0; i < LB.pots; i++) {
+    const z = tzc - TL / 2 + 0.8 + i * 1.7, grp = new THREE.Group(); grp.position.set(IX + tx, 1.05, z);
     const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.48, 0.7, 18), plain(0x8b93a4, 0.3, 0.9)); pot.position.y = 0.35; grp.add(pot);
     const liq = new THREE.Mesh(new THREE.CircleGeometry(0.46, 18), new THREE.MeshBasicMaterial({ color: 0x222833, toneMapped: false })); liq.rotation.x = -Math.PI / 2; liq.position.y = 0.66; grp.add(liq);
     const gl = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), new THREE.MeshBasicMaterial({ map: GLOW, color: 0xff9a2a, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); gl.rotation.x = -Math.PI / 2; gl.position.y = 0.1; grp.add(gl);
-    grp.visible = i === 0; lab.add(grp); labMeshes.pots.push({ grp, liq, gl }); steamPts.push(IX - 7.4, 1.9, z);
+    gp.add(grp); labMeshes.pots.push({ grp, liq, gl }); steamPts.push(IX + tx, 1.9, z);
   }
   labMeshes.steam = glowPoints(steamPts, 0xffffff, 0.2, 0);
-  // computerbureau
-  L(0, 0.45, -6.2, 5, 0.9, 1.3, plain(0x20232e, 0.5, 0.4)); labBoxes.push({ x0: IX - 2.5, x1: IX + 2.5, z0: -6.85, z1: -5.55 });
-  for (const x of [-1.6, 0, 1.6]) {
-    L(x, 1.6, -6.35, 1.4, 0.85, 0.08, plain(0x0a0b10)); const s = new THREE.Mesh(new THREE.PlaneGeometry(1.28, 0.74), new THREE.MeshBasicMaterial({ color: x === 0 ? 0x39ff88 : 0x27e8ff, toneMapped: false, transparent: true, opacity: 0.85 }));
-    s.position.set(IX + x, 1.6, -6.3); lab.add(s); if (x === 0) labMeshes.screen = s;
+  L(-W + 0.05, 2.4, tzc, 0.1, 0.08, TL, plain(0x2a2d3a, 0.4, 0.6));
+  for (let i = 0; i < Math.floor(TL / 0.95); i++) { const jr = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.36, 10), emis([0x39ff88, 0x27e8ff, 0xff2bd6, 0xffd23c][i % 4], 1.1)); jr.position.set(IX - W + 0.35, 2.6, tzc - TL / 2 + 0.5 + i * 0.95); lab.add(jr); }
+  // computer (noordmuur)
+  const dw = W < 5 ? 2.2 : W < 7 ? 3.4 : 5, gc = mkItem('comp', 0, -D + 0.65, 1.1);
+  L(0, 0.45, -D + 0.65, dw, 0.9, 1.3, plain(0x20232e, 0.5, 0.4), gc); labItems.comp.box = { x0: IX - dw / 2, x1: IX + dw / 2, z0: -D, z1: -D + 1.3 };
+  for (const x of (dw > 3 ? [-1.6, 0, 1.6] : [-0.55, 0.55])) {
+    L(x, 1.6, -D + 0.5, 1.4, 0.85, 0.08, plain(0x0a0b10), gc);
+    const s = new THREE.Mesh(new THREE.PlaneGeometry(1.28, 0.74), new THREE.MeshBasicMaterial({ color: x === 0 || dw <= 3 && x > 0 ? 0x39ff88 : 0x27e8ff, toneMapped: false, transparent: true, opacity: 0.85 })); s.position.set(IX + x, 1.6, -D + 0.55); gc.add(s); if (!labMeshes.screen) labMeshes.screen = s;
   }
-  // voorraadkast aan de oostmuur
-  L(8.0, 1.2, -3.3, 1.4, 2.4, 5.4, plain(0x24262f, 0.6, 0.4)); labBoxes.push({ x0: IX + 7.2, x1: IX + 8.8, z0: -6, z1: -0.6 });
-  for (let r = 0; r < 3; r++) for (let c = 0; c < 6; c++) {
-    const b = box(0.5, 0.4, 0.8, emis([0x39ff88, 0x27e8ff, 0xff2bd6, 0xffd23c][(r + c) % 4], 0.9), IX + 7.15, 0.55 + r * 0.7, -5.3 + c * 0.9, lab); b.visible = false; labMeshes.stash.push(b);
-  }
-  // bed
-  L(7.2, 0.35, 4.2, 2.6, 0.7, 4, plain(0x2a2d3a, 0.8)); L(7.2, 0.8, 4.2, 2.4, 0.3, 3.8, plain(0x6a2b7a, 0.9)); L(7.5, 1.0, 5.4, 1.2, 0.2, 0.9, plain(0xe8e8f0, 0.9));
-  labBoxes.push({ x0: IX + 5.9, x1: IX + 8.5, z0: 2.2, z1: 6.2 });
-  // decor: kratten, vaten, planten
-  for (const [x, z] of [[-8, 4.5], [-8, 5.5], [-7, 5.5]]) L(x, 0.4, z, 0.9, 0.8, 0.9, plain(0x6a4a2a, 0.9));
-  labBoxes.push({ x0: IX - 8.6, x1: IX - 6.4, z0: 4, z1: 6 });
-  for (const [x, z] of [[-3, 6], [3.2, 6.2]]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 1.0, 12), plain(0x2f6fd1, 0.5, 0.5)); b.position.set(IX + x, 0.5, z); lab.add(b); }
-  for (const [x, z] of [[-4, -6], [4, -6.2], [-8.3, 6.3]]) { const pl = new THREE.Mesh(new THREE.IcosahedronGeometry(0.55, 1), plain(0x1f9a4a, 0.9)); pl.position.set(IX + x, 1.1, z); lab.add(pl); const pt = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.25, 0.5, 8), plain(0x222222)); pt.position.set(IX + x, 0.25, z); lab.add(pt); }
-  // deur
+  // voorraadkast (oostmuur)
+  const SL = Math.min(5.4, D * 1.4), sz = -D + 1.3 + SL / 2, gs = mkItem('stash', W - 0.8, sz, 1.1);
+  L(W - 0.8, 1.2, sz, 1.4, 2.4, SL, plain(0x24262f, 0.6, 0.4), gs); labItems.stash.box = { x0: IX + W - 1.5, x1: IX + W, z0: sz - SL / 2, z1: sz + SL / 2 };
+  const cols = Math.max(2, Math.floor((SL - 0.4) / 0.9));
+  for (let r = 0; r < 3; r++) for (let c = 0; c < cols; c++) { const b = box(0.5, 0.4, 0.8, emis([0x39ff88, 0x27e8ff, 0xff2bd6, 0xffd23c][(r + c) % 4], 0.9), IX + W - 1.6, 0.55 + r * 0.7, sz - SL / 2 + 0.5 + c * 0.9, gs); b.visible = false; labMeshes.stash.push(b); }
+  // bed (west, zuidkant)
+  const bx = -W + 1.3, bz2 = D - 1.7, gb = mkItem('bed', bx, bz2, 1.2);
+  L(bx, 0.35, bz2, 2.0, 0.7, 3.0, plain(0x2a2d3a, 0.8), gb); L(bx, 0.8, bz2, 1.8, 0.3, 2.8, plain(0x6a2b7a, 0.9), gb); L(bx, 1.0, bz2 - 1.0, 1.2, 0.2, 0.8, plain(0xe8e8f0, 0.9), gb);
+  labItems.bed.box = { x0: IX + bx - 1.0, x1: IX + bx + 1.0, z0: bz2 - 1.5, z1: bz2 + 1.5 };
+  // decor
+  for (const [x, z] of [[W * 0.4, D - 0.8], [W * 0.4 + 1.0, D - 0.8]]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 1.0, 12), plain(0x2f6fd1, 0.5, 0.5)); b.position.set(IX + x, 0.5, z); lab.add(b); }
+  for (const [x, z] of [[W - 0.7, D - 0.7], [W - 0.7, -D + 0.5]]) { const pl = new THREE.Mesh(new THREE.IcosahedronGeometry(0.55, 1), plain(0x1f9a4a, 0.9)); pl.position.set(IX + x, 1.1, z); lab.add(pl); const pt = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.25, 0.5, 8), plain(0x222222)); pt.position.set(IX + x, 0.25, z); lab.add(pt); }
   L(0, 1.7, D - 0.02, 2.6, 3.4, 0.12, plain(0x0c0d14, 0.5)); L(0, 3.5, D - 0.1, 3.0, 0.2, 0.16, emis(0xff2bd6, 1.8));
-  // ventilatie/buizen
-  for (const z of [-5, 5]) L(0, H - 0.5, z, 17, 0.3, 0.3, plain(0x3a3e4c, 0.5, 0.6));
-})();
-const LABSPOT = {
-  cook: { x: IX - 5.6, z: -2, r: 3.3, t: 'Kookstation', k: 'cook' },
-  comp: { x: IX, z: -5.0, r: 3.0, t: 'Computer: upgrades', k: 'shop' },
-  stash: { x: IX + 6.2, z: -3.3, r: 3.0, t: 'Voorraadkast', k: 'stash' },
-  bed: { x: IX + 5.4, z: 4.2, r: 2.6, t: 'Slapen & opslaan', k: 'bed' },
-  door: { x: IX, z: 5.7, r: 2.2, t: 'Lab verlaten', k: 'door' },
-};
+  if (D > 4) for (const z of [-D * 0.7, D * 0.7]) L(0, H - 0.5, z, W * 2 - 1, 0.3, 0.3, plain(0x3a3e4c, 0.5, 0.6));
+  LABSPOT = {
+    cook: { x: IX + tx + 2.3, z: tzc, r: 3.0, t: 'Kookstation', k: 'cook', item: 'pot' },
+    comp: { x: IX, z: -D + 1.9, r: 2.8, t: 'Computer: upgrades en labs', k: 'shop', item: 'comp' },
+    stash: { x: IX + W - 2.2, z: sz, r: 2.8, t: 'Voorraadkast en inventory', k: 'stash', item: 'stash' },
+    bed: { x: IX - W + 3.1, z: bz2, r: 2.4, t: 'Slapen & opslaan', k: 'bed', item: 'bed' },
+    door: { x: IX, z: D - 1.2, r: 2.0, t: 'Lab verlaten', k: 'door' },
+  };
+  labItemsRefresh();
+}
+function labItemsRefresh() {
+  labBoxes.length = 0;
+  for (const k in labItems) { const it = labItems[k], has = S.lab.has[k]; it.built.visible = has; it.ph.visible = !has; if (has && it.box) labBoxes.push(it.box); }
+}
+function setLabTier(tier) {
+  S.lab.tier = tier; HOME_DOOR.x = LABS[tier].bx; HOME_DOOR.z = LABS[tier].bz + 16.8;
+  buildLab(tier); labVisual(); labDoorVisuals(); parkCar();
+}
+function buyItem(k) {
+  const it = ITEMS[k]; if (S.lab.has[k]) return;
+  if (S.cash < it.p) { toast(`Je hebt ${eur(it.p)} nodig voor een ${it.n.toLowerCase()}`, 'bad'); sfx.bad(); return; }
+  S.cash -= it.p; S.lab.has[k] = true; labItemsRefresh(); sfx.buy(); toast(`${it.e} ${it.n} geplaatst in je lab!`, 'good'); saveState();
+}
 
 // ================= Spelstatus =================
 const P = { y: 0, vy: 0, x: HOME_DOOR.x, z: -52.5, yaw: Math.PI, pitch: 0, vx: 0, vz: 0, inCar: false, inside: false, bob: 0, stepT: 0 };
@@ -1316,7 +1374,7 @@ const IS_TOUCH = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in win
 const DAYSEC = 480;   // een speeldag = 8 minuten
 const MINPS = 1440 / DAYSEC;
 const carSpeed = () => C.vx * Math.sin(C.hd) + C.vz * Math.cos(C.hd);
-const here = () => (P.inside ? { x: HOME_DOOR.x, z: -52 } : P.inCar ? C : P);
+const here = () => (P.inside ? { x: HOME_DOOR.x, z: HOME_DOOR.z + 3 } : P.inCar ? C : P);
 const worldPaused = () => !playing || pauseOv || phoneOpen || panelName === 'deal' || panelName === 'busted';
 const nightF = () => 1 - dayF();
 function dayF() { const h = S.tm / 60; return sstep(6, 8, h) * (1 - sstep(17.5, 19.5, h)); }
@@ -1345,7 +1403,7 @@ function buildCar() {
   if (carMesh) scene.remove(carMesh);
   carMesh = makeCar(veh().col, U('veh'));
 }
-function parkCar() { C.x = -33; C.z = -50.6; C.hd = Math.PI / 2; C.vx = C.vz = 0; }
+function parkCar() { C.x = HOME_DOOR.x - 9; C.z = HOME_DOOR.z + 4.6; C.hd = Math.PI / 2; C.vx = C.vz = 0; }
 
 // ================= Licht en tijd =================
 const SKY = { night: new THREE.Color(0x070918), day: new THREE.Color(0x86bdf0), dusk: new THREE.Color(0xff8a5c), tmp: new THREE.Color(), lab: new THREE.Color(0x07070c) };
@@ -1353,7 +1411,7 @@ function lighting() {
   if (P.inside) {
     scene.background.copy(SKY.lab); scene.fog.color.copy(SKY.lab); scene.fog.near = 12; scene.fog.far = 70;
     hemi.intensity = 1.5; hemi.color.set(0xaab0d0); hemi.groundColor.set(0x1a1626); sun.intensity = 0; headL.intensity = headR.intensity = 0;
-    labLights[0].intensity = 90; labLights[1].intensity = 80; labLights[2].intensity = 70;
+    labLights[0].intensity = 90 * LABGEO.f; labLights[1].intensity = 80 * LABGEO.f; labLights[2].intensity = 70 * LABGEO.f;
     stars.material.opacity = 0; moon.material.opacity = 0;
     return;
   }
@@ -1399,7 +1457,7 @@ function randomSpot(dk) {
     if (districtAt(x, z) !== dk) continue;
     const ox = ((x + 144) % BLK + BLK) % BLK, oz = ((z + 144) % BLK + BLK) % BLK;
     if ((ox < 12 || ox > BLK - 12) && (oz < 12 || oz > BLK - 12)) continue;
-    if (Math.hypot(x - HOME_DOOR.x, z - HOME_DOOR.z) < 14) continue;
+    if (LABS.some((l) => Math.hypot(x - l.bx, z - (l.bz + 16.8)) < 14)) continue;
     return { x, z };
   }
   return { x: 0, z: -40 };
@@ -1510,7 +1568,7 @@ function bust() {
   setTimeout(() => {
     S.cash -= fine; S.bag = {}; S.st.busted++; heat = 0; susp = 0; caughtT = 0; chase = false;
     for (const c of cops.concat(footCops)) setPatrol(c);
-    P.inCar = false; P.inside = false; P.x = HOME_DOOR.x; P.z = -52.5; P.yaw = Math.PI; P.pitch = 0; P.vx = P.vz = 0; parkCar();
+    P.inCar = false; P.inside = false; P.x = HOME_DOOR.x; P.z = HOME_DOOR.z + 2.7; P.yaw = Math.PI; P.pitch = 0; P.vx = P.vz = 0; parkCar();
     S.tm += 150; for (const o of orders.slice()) if (o.state === 'active') dropOrder(o);
     saveState(); busting = false; $('fade').style.opacity = 0;
     openPanel('busted', () => {
@@ -1581,7 +1639,7 @@ function moveFoot(dt) {
   P.x += P.vx * dt; P.z += P.vz * dt;
   if (i.hand && P.y <= 0.001) { P.vy = 6.2; sfx.step(); }
   P.vy -= 20 * dt; P.y += P.vy * dt; if (P.y < 0) { P.y = 0; P.vy = 0; }
-  if (P.inside) { pushOut(P, 0.45, labBoxes); P.x = clamp(P.x, IX - 8.3, IX + 8.3); P.z = clamp(P.z, -6.3, 6.3); }
+  if (P.inside) { pushOut(P, 0.45, labBoxes); P.x = clamp(P.x, IX - LABGEO.W + 0.5, IX + LABGEO.W - 0.5); P.z = clamp(P.z, -LABGEO.D + 0.5, LABGEO.D - 0.5); }
   else { pushOut(P, 0.45, colliders); P.x = clamp(P.x, -EDGE, EDGE); P.z = clamp(P.z, -EDGE, EDGE); }
   const spd = Math.hypot(P.vx, P.vz);
   P.bob += spd * dt * 1.9; P.stepT -= dt * spd;
@@ -1657,7 +1715,11 @@ function propMarkFrame() {
 function interactables() {
   const out = [];
   if (P.inside) {
-    for (const k in LABSPOT) { const s = LABSPOT[k], d = Math.hypot(P.x - s.x, P.z - s.z); if (d < s.r) out.push({ d, t: s.t, run: () => labAct(s.k) }); }
+    for (const k in LABSPOT) {
+      const s = LABSPOT[k], it = s.item && !S.lab.has[s.item] ? labItems[s.item] : null;
+      if (it) { const d = Math.hypot(P.x - (IX + it.px), P.z - it.pz); if (d < 2.6) out.push({ d, t: `🛒 ${ITEMS[s.item].n} kopen (${eur(ITEMS[s.item].p)})`, run: () => buyItem(s.item) }); }
+      else { const d = Math.hypot(P.x - s.x, P.z - s.z); if (d < s.r) out.push({ d, t: s.t, run: () => labAct(s.k) }); }
+    }
     return out;
   }
   if (P.inCar) { out.push({ d: 0, t: 'Uitstappen', run: exitCar }); return out; }
@@ -1678,10 +1740,10 @@ function interFrame() {
 function fadeDo(fn) { const f = $('fade'); f.style.opacity = 1; setTimeout(() => { fn(); f.style.opacity = 0; }, 360); }
 function enterLab() {
   if (chase) { toast('🚨 De politie ziet je! Raak ze eerst kwijt voordat je je lab in kan.', 'bad'); sfx.bad(); return; }
-  sfx.door(); fadeDo(() => { P.inside = true; P.x = IX; P.z = 5.0; P.yaw = 0; P.pitch = 0; P.vx = P.vz = 0; saveState(); });
+  sfx.door(); fadeDo(() => { P.inside = true; P.x = IX; P.z = LABGEO.D - 1.9; P.yaw = 0; P.pitch = 0; P.vx = P.vz = 0; saveState(); });
 }
 function leaveLab() {
-  sfx.door(); fadeDo(() => { P.inside = false; P.x = HOME_DOOR.x; P.z = -52.6; P.yaw = Math.PI; P.pitch = 0; P.vx = P.vz = 0; });
+  sfx.door(); fadeDo(() => { P.inside = false; P.x = HOME_DOOR.x; P.z = HOME_DOOR.z + 2.6; P.yaw = Math.PI; P.pitch = 0; P.vx = P.vz = 0; });
 }
 function enterCar() { P.inCar = true; C.vx = C.vz = 0; sfx.door(); closeTip(); }
 function exitCar() {
@@ -1701,9 +1763,10 @@ function labAct(k) {
 function potsFrame(dt) {
   for (let i = 0; i < potCount(); i++) {
     const p = S.pots[i]; if (!p) continue;
-    if (p.left > 0) { p.left -= dt; if (p.left <= 0) { p.left = 0; if (!p.ping) { p.ping = 1; if (!U('cook')) { toast(`🍲 Batch ${PRODUCTS[p.prod].n} is klaar!`, 'good'); sfx.ready(); } } } }
-    if (p.left <= 0 && U('cook')) { collectPot(i, true); if (S.recipe) autoStart(i); }
+    if (p.left > 0) { p.left -= dt; if (p.left <= 0) { p.left = 0; if (!p.ping) { p.ping = 1; if (i >= U('cook')) { toast(`🍲 Batch ${PRODUCTS[p.prod].n} is klaar!`, 'good'); sfx.ready(); } } } }
+    if (p.left <= 0 && i < U('cook')) { collectPot(i, true); if (S.recipe) autoStart(i); }
   }
+  for (let i = 0; i < Math.min(U('cook'), potCount()); i++) if (!S.pots[i] && S.recipe && S.lab.has.pot) autoStart(i);
 }
 function recipeCost(prod, adds) { return batchUnits() * (PRODUCTS[prod].cost + adds.reduce((a, k) => a + ADDS[k].cost, 0)); }
 function startPot(i, prod, adds, q) {
@@ -1713,7 +1776,7 @@ function startPot(i, prod, adds, q) {
 function autoStart(i) {
   const r = S.recipe; if (!r || S.pots[i]) return;
   const cost = recipeCost(r.prod, r.adds); if (S.cash < cost) return;
-  S.cash -= cost; startPot(i, r.prod, r.adds, Math.min(4, 2 + Math.ceil(U('quality') / 2)));
+  S.cash -= cost; startPot(i, r.prod, r.adds, Math.min(5, 2 + Math.ceil(U('quality') / 2) + Math.floor(labTier() / 2)));
 }
 function collectPot(i, silent) {
   const p = S.pots[i]; if (!p || p.left > 0) return;
@@ -1721,6 +1784,11 @@ function collectPot(i, silent) {
   if (!silent) { sfx.good(); toast(`📦 ${p.units}× ${PRODUCTS[p.prod].n} in je kast`, 'good'); }
 }
 let lastDealerDay = 0;
+function payWages() {
+  const n = Math.min(U('cook'), potCount()); if (!n) return;
+  const w = Math.min(S.cash, n * (60 + 60 * labTier())); if (w < 1) return;
+  S.cash -= w; toast(`👥 Loon betaald aan je ${n === 1 ? 'kok' : n + ' koks'}: <b>-${eur(w)}</b>`);
+}
 function dealerRun() {
   const n = U('dealer'); if (!n) return;
   const keys2 = sortedKeys(S.stash).reverse(); let sold = 0, money = 0;
@@ -1828,7 +1896,7 @@ actions.mgStop = () => {
 };
 function mgFinish() {
   mg.done = true;
-  const q = clamp(Math.round(1 + mg.hits + U('quality') * 0.34), 1, 5), cost = recipeCost(cookUI.prod, cookUI.adds);
+  const q = clamp(Math.round(1 + mg.hits + U('quality') * 0.34 + 0.5 * labTier()), 1, 5), cost = recipeCost(cookUI.prod, cookUI.adds);
   S.cash -= cost; startPot(cookUI.pot, cookUI.prod, cookUI.adds, q); saveState();
   $('panel').innerHTML = `<h2>✅ Batch gestart</h2><div class="card"><div style="font-size:42px;text-align:center" class="stars">${'★'.repeat(q)}<span style="opacity:0.25">${'★'.repeat(5 - q)}</span></div><div style="text-align:center;font-weight:900;font-size:18px">${QNAME[q]} kwaliteit</div><div class="mini" style="text-align:center;margin-top:6px">${batchUnits()}× ${PRODUCTS[cookUI.prod].n} kookt nu (${fmtT(cookTime())})</div></div><button class="btn big" data-a="cBack">Verder</button>`;
   mg = null; cookUI.mode = 'list';
@@ -1889,9 +1957,18 @@ function hotbarFrame() {
 // ---------- Computer: upgrades ----------
 let shopTab = 'auto';
 function P_shop() {
-  const tabs = [['auto', '🚗 Auto'], ['lab', '🧪 Lab'], ['zaak', '💼 Zaak'], ['vast', '🏠 Vastgoed'], ['stats', '📊 Stats']];
+  const tabs = [['auto', '🚗 Auto'], ['lab', '🧪 Lab'], ['labs', '🏠 Mijn lab'], ['staff', '👥 Personeel'], ['zaak', '💼 Zaak'], ['vast', '🏠 Vastgoed'], ['stats', '📊 Stats']];
   let body = '';
-  if (shopTab === 'vast') {
+  if (shopTab === 'labs') {
+    const cur = S.lab.tier;
+    body = `<div class="card"><p>Een groter lab geeft meer potten, grotere batches (+1 stuk per lab), sneller koken (-6% per lab), betere kwaliteit (+½ ster per lab) en je klanten betalen meer (+8% per lab). Je koopt een nieuw huis en verhuist erheen. Je voorraad en upgrades gaan mee, maar je <b>medewerkers vertrekken</b> en moet je opnieuw aannemen.</p></div>`;
+    LABS.forEach((l, t) => {
+      const here2 = t === cur, old = t < cur, lock = lvl() < l.lvl;
+      body += `<div class="card" ${here2 ? 'style="border-color:var(--g)"' : ''}><div class="row sp"><h3>🏠 ${l.n} <span class="chip">${Math.round(l.W * 2)}×${Math.round(l.D * 2)} m</span> <span class="chip">${l.pots} ${l.pots === 1 ? 'pot' : 'potten'}</span></h3>${here2 ? '<span class="chip" style="background:var(--g);color:#04140b">✅ Jouw lab</span>' : old ? '<span class="chip">Verlaten</span>' : ''}</div>
+        <p>Bonus: +${t} stuk per batch · -${t * 6}% kooktijd · +${t / 2}★ kwaliteit · +${t * 8}% verkoopprijs${t ? '' : ' (je beginlab)'}</p>
+        ${t > cur ? `<button class="btn" data-a="buyLab" data-t="${t}" ${lock || S.cash < l.price ? 'disabled' : ''}>${lock ? '🔒 Level ' + l.lvl : 'Koop en verhuis · ' + eur(l.price)}</button>` : ''}</div>`;
+    });
+  } else if (shopTab === 'vast') {
     const due = propDue();
     body = `<div class="card"><div class="row sp"><span>Huur om op te halen</span><b class="good" style="font-size:20px">${eur(due)}</b><button class="btn" data-a="rentAll" ${due < 1 ? 'disabled' : ''}>Alles ophalen</button></div><p style="margin-top:8px">Elk pand brengt elke speeldag huur op (max. 3 dagen blijft staan). Je kunt ze ook ophalen door er in de stad naartoe te lopen. In een wijk waar je een pand hebt, ziet de politie je minder snel.</p></div>`;
     for (const p of PROPS) {
@@ -1903,10 +1980,10 @@ function P_shop() {
   } else {
     for (const k in UPG) {
       const u = UPG[k]; if (u.g !== shopTab) continue;
-      const L = U(k), max = u.costs.length, cost = u.costs[L], req = k === 'veh' ? (VEH[L + 1] || {}).req || 0 : (u.req || 0), lock = L < max && lvl() < req;
+      const L = U(k), max = u.costs.length, cost = u.costs[L], req = k === 'veh' ? (VEH[L + 1] || {}).req || 0 : (u.req || 0), lock = L < max && lvl() < req, labCap = (k === 'pots' && L < max && 1 + L >= LABS[S.lab.tier].pots) || (k === 'cook' && L < max && L >= potCount());
       const nm = k === 'veh' ? (L < max ? `${VEH[L].n} → ${VEH[L + 1].n}` : VEH[L].n) : u.n;
       body += `<div class="card"><div class="row sp"><h3>${u.e} ${nm}</h3><span class="pips">${Array.from({ length: max }, (_, i) => `<i class="${i < L ? 'on' : ''}"></i>`).join('')}</span></div><p>${u.d}</p>
-        ${L >= max ? '<span class="chip">MAX</span>' : `<button class="btn" data-a="buy" data-k="${k}" ${lock || S.cash < cost ? 'disabled' : ''}>${lock ? '🔒 Level ' + req : 'Koop · ' + eur(cost)}</button>`}</div>`;
+        ${L >= max ? '<span class="chip">MAX</span>' : `<button class="btn" data-a="buy" data-k="${k}" ${lock || labCap || S.cash < cost ? 'disabled' : ''}>${lock ? '🔒 Level ' + req : labCap ? (k === 'cook' ? '🔒 Eerst een extra pot (groter lab)' : '🔒 Groter lab nodig') : 'Koop · ' + eur(cost)}</button>`}</div>`;
     }
   }
   $('panel').innerHTML = `<h2>💻 Computer <button class="x" data-a="close">✕</button></h2><div class="sub">Je hebt <b class="good">${eur(S.cash)}</b>. Alles wat je koopt blijft bewaard.</div>
@@ -1923,10 +2000,17 @@ actions.bizName = () => {
   S.cash -= 100; S.biz = n; sfx.buy(); toast(`🏷️ Je zaak heet nu <b>${n.replace(/</g, '&lt;')}</b>`, 'good'); saveState(); rerender();
 };
 actions.shopTab = (d) => { shopTab = d.t; rerender(); };
+actions.buyLab = (d) => {
+  const t = +d.t, l = LABS[t]; if (!l || t <= S.lab.tier || lvl() < l.lvl || S.cash < l.price) return;
+  S.cash -= l.price; const had = (S.up.cook || 0) + (S.up.dealer || 0); S.up.cook = 0; S.up.dealer = 0; setLabTier(t); P.x = IX; P.z = LABGEO.D - 1.9; P.yaw = 0; P.vx = P.vz = 0;
+  sfx.buy(); toast(`🏠 Je bent verhuisd naar je nieuwe lab: <b>${l.n}</b>!${had ? '<br><span class="mini">Je medewerkers zijn vertrokken: neem nieuwe aan bij de computer (Personeel).</span>' : ''}`, 'good'); saveState(); closePanel();
+};
 actions.buyProp = (d) => { const p = PROPS.find((x) => x.id === d.p); if (!p || S.props[p.id] != null || S.cash < p.price || lvl() < p.lvl) return; S.cash -= p.price; S.props[p.id] = 0; sfx.buy(); toast(`🏠 Je hebt een ${p.n} gekocht in ${DIST[p.d].n}!`, 'good'); saveState(); rerender(); };
 actions.rentAll = () => { let v = 0; for (const p of PROPS) if (S.props[p.id] != null) { v += Math.floor(S.props[p.id]); S.props[p.id] = 0; } if (v < 1) return; gain(v); sfx.cash(); toast(`🏠 Huur opgehaald: <b>+${eur(v)}</b>`, 'good'); saveState(); rerender(); };
 actions.buy = (d) => {
   const k = d.k, u = UPG[k], L = U(k), cost = u.costs[L]; if (cost == null || S.cash < cost) return;
+  if (k === 'pots' && 1 + L >= LABS[S.lab.tier].pots) { toast('Je hebt een groter lab nodig voor meer potten', 'bad'); return; }
+  if (k === 'cook' && L >= potCount()) { toast('Elke kok heeft een eigen pot nodig', 'bad'); return; }
   S.cash -= cost; S.up[k] = L + 1;
   if (k === 'veh') { buildCar(); parkCar(); toast(`🚗 Nieuwe auto: ${veh().n}, je staat buiten geparkeerd`, 'good'); }
   if (k === 'pots' || k === 'batch') labVisual();
@@ -1945,8 +2029,8 @@ actions.sleep = () => {
   closePanel(); $('fade').style.opacity = 1;
   setTimeout(() => {
     const mins = S.tm < 420 ? 420 - S.tm : 1440 - S.tm + 420, crossed = true;
-    if (S.tm >= 420) S.day++; S.tm = 420;
-    for (let i = 0; i < potCount(); i++) { const p = S.pots[i]; if (p && p.left > 0) { p.left = Math.max(0, p.left - mins / MINPS); if (p.left <= 0 && !U('cook')) { p.ping = 1; } } }
+    if (S.tm >= 420) { S.day++; payWages(); } S.tm = 420;
+    for (let i = 0; i < potCount(); i++) { const p = S.pots[i]; if (p && p.left > 0) { p.left = Math.max(0, p.left - mins / MINPS); if (p.left <= 0 && i >= U('cook')) { p.ping = 1; } } }
     if (crossed) dealerRun();
     heat = 0; saveState(); $('fade').style.opacity = 0; toast(`☀️ Dag ${S.day}. Goed geslapen!`, 'good');
   }, 600);
@@ -1955,7 +2039,7 @@ actions.sleep = () => {
 // ---------- Deal ----------
 let deal = null;
 function fairPrice(o, key) {
-  const fx = fxOf(key); let v = unitValue(key) * DIST[o.dist].m;
+  const fx = fxOf(key); let v = unitValue(key) * DIST[o.dist].m * (1 + 0.08 * labTier());
   if (o.cust.like) v *= fx.includes(o.cust.like) ? 1.28 : 0.97;
   if (o.cust.hate && fx.includes(o.cust.hate)) v *= 0.78;
   return v;
@@ -2111,6 +2195,7 @@ function objective() {
   const act = activeOrders(), inv = totalOf(S.bag), st = totalOf(S.stash), cooking = S.pots.some((p) => p && p.left > 0), ready = S.pots.some((p) => p && p.left <= 0);
   if (chase) return '🚨 <b>Ontsnap aan de politie!</b> Rij weg of ga je lab in.';
   if (act.length) { const o = act.find((x) => x.id === wpId) || act[0]; return inv ? `Ga naar <b>${DIST[o.dist].n}</b> en verkoop aan <b>${o.cust.name}</b> (${o.qty}× ${PRODUCTS[o.prod].n})` : `<b>${o.cust.name}</b> wacht, maar je tas is leeg! Haal spullen uit je kast.`; }
+  if (!S.lab.has.pot || !S.lab.has.stash) return P.inside ? 'Richt je lab in: loop naar de <b>gloeiende gele cirkels</b> en koop een <b>kookpot</b> en een <b>kast</b> (E)' : 'Loop naar je <b>lab</b> (roze deur) en richt het in';
   if (S.st.deals === 0) {
     if (ready) return P.inside ? 'Haal je batch op bij de <b>kookstation</b>' : 'Je batch is klaar. Ga naar je <b>lab</b>';
     if (cooking) return 'Je batch kookt. Wacht even…';
@@ -2165,7 +2250,8 @@ function labFrame(t) {
   labMeshes.steam.material.opacity = cooking ? 0.5 : 0; labMeshes.steam.position.y = (Math.sin(t * 2) * 0.1);
   const n = Math.min(18, Math.ceil(totalOf(S.stash) / 3)); labMeshes.stash.forEach((b, i) => { b.visible = i < n; });
   labMeshes.screen.material.opacity = 0.7 + Math.sin(t * 9) * 0.05;
-  if (HOME.ring) { HOME.ring.material.opacity = 0.55 + Math.sin(t * 3) * 0.3; HOME.ring.scale.setScalar(1 + Math.sin(t * 3) * 0.08); }
+  labHouses.forEach((h) => { if (h.ring.visible) { h.ring.material.opacity = 0.55 + Math.sin(t * 3) * 0.3; h.ring.scale.setScalar(1 + Math.sin(t * 3) * 0.08); } });
+  for (const k in labItems) { const it = labItems[k]; if (it.ph.visible) { it.ring.material.opacity = 0.5 + Math.sin(t * 4) * 0.3; it.ring.scale.setScalar(1 + Math.sin(t * 4) * 0.06); } }
 }
 
 // ================= Camera =================
@@ -2173,7 +2259,7 @@ let camHd = 0, camX = 0, camZ = 0, fov = 72;
 const camTmp = new THREE.Vector3();
 function cameraFrame(dt, t) {
   if (!playing) {
-    const a = t * 0.12; camera.position.set(HOME.bx + Math.sin(a) * 34, 11 + Math.sin(a * 2) * 2, -45 + Math.cos(a) * 18); camera.lookAt(HOME.bx, 5, -62); camera.fov = 60; camera.updateProjectionMatrix(); return;
+    const a = t * 0.12; camera.position.set(HOME_DOOR.x + Math.sin(a) * 34, 11 + Math.sin(a * 2) * 2, HOME_DOOR.z + 10 + Math.cos(a) * 18); camera.lookAt(HOME_DOOR.x, 5, HOME_DOOR.z - 7); camera.fov = 60; camera.updateProjectionMatrix(); return;
   }
   if (P.inCar && !P.inside) {
     camHd += angDiff(camHd, C.hd) * Math.min(1, dt * 5);
@@ -2217,7 +2303,7 @@ function sim(dt, t) {
   rain += (rainTarget - rain) * Math.min(1, dt * 0.25);
   prevTm = S.tm; S.tm += dt * MINPS;
   for (const p of PROPS) if (S.props[p.id] != null) S.props[p.id] = Math.min(p.rent * 3, S.props[p.id] + p.rent * dt * MINPS / 1440);
-  if (S.tm >= 1440) { S.tm -= 1440; S.day++; }
+  if (S.tm >= 1440) { S.tm -= 1440; S.day++; payWages(); }
   if (prevTm < 1200 && S.tm >= 1200) dealerRun();
   if (P.inCar) driveCar(dt); else moveFoot(dt);
   if (!P.inside) entitiesFrame(dt, t);
@@ -2249,8 +2335,8 @@ function frame(now) {
 
 // ================= Start, invoer, aanraking =================
 function applyState() {
-  buildCar(); parkCar(); labVisual();
-  P.x = HOME_DOOR.x; P.z = -52.5; P.yaw = Math.PI; P.pitch = 0; P.vx = P.vz = 0; P.inCar = false; P.inside = false;
+  buildCar(); setLabTier(S.lab.tier);
+  P.x = HOME_DOOR.x; P.z = HOME_DOOR.z + 2.7; P.yaw = Math.PI; P.pitch = 0; P.vx = P.vz = 0; P.inCar = false; P.inside = false;
   for (const o of orders.slice()) dropOrder(o); heat = 0; chase = false; susp = 0; caughtT = 0; orderTimer = 5; wpId = 0; lastObj = '';
   for (const c of cops.concat(footCops)) setPatrol(c);
   const L = lvl(); spawnCops(Math.min(6, 2 + Math.floor(L / 2)), Math.min(6, 2 + Math.floor(L / 2)));
@@ -2321,7 +2407,7 @@ ArcadeCore.cheat('🚨 Politie weg', () => { heat = 0; });
 
 // begin: stad bevolken en de titelscène laten draaien
 spawnTraffic(12); spawnPeds(20); spawnCops(2, 2);
-buildCar(); labVisual(); hudFrame();
+buildCar(); setLabTier(0); hudFrame();
 if (location.hash === '#debug') window.__s2 = { get S() { return S; }, P, C, orders, cops, footCops, traffic, actions, keys, openPanel, openDeal, newOrder, acceptOrder, start, bust, THREE, scene, camera, renderer, get heat() { return heat; }, set heat(v) { heat = v; }, get chase() { return chase; }, setRain(v) { rain = rainTarget = v; rainT = 999; }, buildCar, parkCar, enterLab, leaveLab, enterCar, exitCar, P_cook, cookUI, gain, addXP, saveState, orderList: () => orders, interactables };
 requestAnimationFrame(frame);
   </script>
