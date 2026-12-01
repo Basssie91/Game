@@ -1723,6 +1723,7 @@ function interactables() {
       if (it) { const d = Math.hypot(P.x - (IX + it.px), P.z - it.pz); if (d < 2.6) out.push({ d, t: `🛒 ${ITEMS[s.item].n} kopen (${eur(ITEMS[s.item].p)})`, run: () => buyItem(s.item) }); }
       else { const d = Math.hypot(P.x - s.x, P.z - s.z); if (d < s.r) out.push({ d, t: s.t, run: () => labAct(s.k) }); }
     }
+    for (const c of cookNPCs) { const d = Math.hypot(P.x - c.x, P.z - c.z); if (d < 2.4) out.push({ d: d - 0.5, t: '🗣️ Praat met je kok', run: () => { cookUI.mode = 'list'; openPanel('kok', P_kok); } }); }
     return out;
   }
   if (P.inCar) { out.push({ d: 0, t: 'Uitstappen', run: exitCar }); return out; }
@@ -1847,6 +1848,7 @@ function P_cook() {
       else if (p.left > 0) html += `<div class="card"><h3>Pot ${i + 1} <span class="chip sel">kookt</span></h3><p>${p.units}× ${label(mkKey(p.prod, p.q, p.adds))}</p><div class="bar"><i style="width:${(1 - p.left / p.dur) * 100}%"></i></div><div class="mini" style="margin-top:4px">Nog ${fmtT(p.left)}</div></div>`;
       else html += `<div class="card" style="border-color:var(--g)"><h3>Pot ${i + 1} <span class="chip" style="background:var(--g);color:#04140b">klaar!</span></h3><p>${p.units}× ${label(mkKey(p.prod, p.q, p.adds))}</p><button class="btn" data-a="cCollect" data-i="${i}">Naar je kast</button></div>`;
     }
+    if (U('cook') > 0) html += `<button class="btn alt" data-a="kokTalk" style="margin-bottom:8px">🗣️ Praat met je kok: wat moet hij koken? (${S.recipe ? PRODUCTS[S.recipe.prod].e + ' ' + PRODUCTS[S.recipe.prod].n : 'nog niks'})</button>`;
     if (potCount() < 4) html += `<div class="mini">Meer potten koop je bij de computer.</div>`;
     h.innerHTML = html; return;
   }
@@ -1867,6 +1869,24 @@ function P_cook() {
     mgDraw(); return;
   }
 }
+// ---------- Praten met je kok ----------
+function setKokRecipe(prod) {
+  if (!PRODUCTS[prod] || PRODUCTS[prod].lvl > lvl()) return;
+  S.recipe = { prod, adds: S.recipe && S.recipe.prod === prod ? S.recipe.adds.slice() : [] };
+}
+function kokPicker(act) {
+  const L = lvl(), cur = S.recipe && PRODUCTS[S.recipe.prod].lvl <= L ? S.recipe.prod : null;
+  return PIDS.filter((p) => PRODUCTS[p].lvl <= L).map((p) => `<button class="opt ${cur === p ? 'on' : ''}" data-${act}="kokSet" data-p="${p}">${PRODUCTS[p].e} ${PRODUCTS[p].n}<small>${eur(recipeCost(p, S.recipe && S.recipe.prod === p ? S.recipe.adds : []))} per batch</small></button>`).join('');
+}
+function P_kok() {
+  const n = Math.min(U('cook'), potCount());
+  $('panel').innerHTML = `<h2>🗣️ Je kok <button class="x" data-a="close">✕</button></h2>
+    <div class="sub">${n ? `"Wat moet ik koken, baas?" Je ${n === 1 ? 'kok kookt' : n + ' koks koken'} voortaan wat jij kiest. Een batch die al aan het koken is maakt hij eerst af.` : 'Je hebt nog geen kok. Huur er een bij de computer.'}</div>
+    ${n ? `<div class="row" style="margin-bottom:12px">${kokPicker('a')}</div><div class="mini">${S.recipe ? `Nu: ${PRODUCTS[S.recipe.prod].e} ${PRODUCTS[S.recipe.prod].n}${S.recipe.adds.length ? ' + ' + S.recipe.adds.map((k) => ADDS[k].n || k).join(', ') : ''}. Additieven kies je bij het kookstation (Nieuw recept).` : 'Kies hierboven wat hij moet koken.'}</div>` : ''}
+    <div class="row" style="margin-top:12px"><button class="btn alt" data-a="close">Klaar</button></div>`;
+}
+actions.kokSet = (d) => { setKokRecipe(d.p); sfx.click(); toast(`👨‍🍳 Kok gaat nu ${PRODUCTS[d.p].n} koken`, 'good'); saveState(); rerender(); };
+actions.kokTalk = () => openPanel('kok', P_kok);
 actions.cNew = (d) => { cookUI.pot = +d.i; cookUI.prod = (S.recipe && PRODUCTS[S.recipe.prod].lvl <= lvl()) ? S.recipe.prod : 'lotus'; cookUI.adds = []; cookUI.mode = 'recipe'; rerender(); };
 actions.cSame = (d) => { cookUI.pot = +d.i; cookUI.prod = S.recipe.prod; cookUI.adds = S.recipe.adds.slice(); startMG(); };
 actions.cBack = () => { cookUI.mode = 'list'; rerender(); };
@@ -2117,7 +2137,8 @@ function renderPhone() {
     b.innerHTML = h;
   } else if (phoneTab === 'menu') {
     const L = lvl();
-    b.innerHTML = `<div class="mini" style="margin-bottom:8px">Zet een product <b>UIT</b> als je het niet maakt: klanten sturen je dan geen bestelling ervoor.</div>` + PIDS.map((p) => {
+    const kok = U('cook') > 0 ? `<div class="card"><h3>👨‍🍳 Wat moet je kok koken?</h3><div class="row" style="margin-top:6px">${PIDS.filter((p) => PRODUCTS[p].lvl <= L).map((p) => `<button class="btn ${S.recipe && S.recipe.prod === p ? '' : 'alt'}" style="padding:6px 10px;font-size:12px" data-pa="kok" data-p="${p}">${PRODUCTS[p].e} ${PRODUCTS[p].n}</button>`).join('')}</div><div class="mini" style="margin-top:6px">${S.recipe ? 'Nu: ' + PRODUCTS[S.recipe.prod].e + ' ' + PRODUCTS[S.recipe.prod].n : 'Kies wat hij moet koken.'}</div></div>` : '';
+    b.innerHTML = kok + `<div class="mini" style="margin:8px 0">Zet een product <b>UIT</b> als je het niet maakt: klanten sturen je dan geen bestelling ervoor.</div>` + PIDS.map((p) => {
       const P0 = PRODUCTS[p], open = P0.lvl <= L, on = !S.unl[p];
       return `<div class="card" style="display:flex;align-items:center;gap:8px;padding:8px 10px;${open ? '' : 'opacity:.45'}"><span style="font-size:22px">${open ? P0.e : '🔒'}</span><div style="flex:1"><b>${open ? P0.n : 'Level ' + P0.lvl}</b><div class="mini">${open ? (on ? 'Te koop · klanten mogen bestellen' : 'Niet te koop') : 'Nog niet ontgrendeld'}</div></div>${open ? `<button class="btn ${on ? '' : 'alt'}" style="padding:6px 12px;font-size:12px" data-pa="list" data-p="${p}">${on ? '✅ Aan' : '⛔ Uit'}</button>` : ''}</div>`;
     }).join('') + (listedProds().length ? '' : '<div class="mini bad" style="margin-top:8px">Je hebt alles uit staan: er komen geen nieuwe bestellingen.</div>');
@@ -2135,6 +2156,7 @@ phoneEl.addEventListener('click', (e) => {
   const t = e.target.closest('[data-t]');
   if (t) { sfx.click(); if (t.dataset.t === 'x') return closePhone(); phoneTab = t.dataset.t; return renderPhone(); }
   const a = e.target.closest('[data-pa]'); if (!a) return;
+  if (a.dataset.pa === 'kok') { setKokRecipe(a.dataset.p); sfx.click(); toast(`👨‍🍳 Kok gaat nu ${PRODUCTS[a.dataset.p].n} koken`, 'good'); saveState(); return renderPhone(); }
   if (a.dataset.pa === 'list') {
     const p = a.dataset.p; sfx.click(); S.unl[p] = !S.unl[p];
     if (S.unl[p]) for (const o of orders.slice()) if (o.state === 'offer' && o.prod === p) dropOrder(o);
