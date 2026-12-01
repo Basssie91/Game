@@ -26,6 +26,7 @@ Gratis browsergames die je meteen kunt spelen, op pc en op je telefoon.
 | 🧱 **Stack Tower** | `stack/` | Stapel blokken precies op elkaar |
 | 🌃 **Schedule 2** | `schedule2/` | Open 3D-stad: brouw in je geheime lab, verkoop aan klanten (lopend of met je auto), ontwijk de politie en upgrade je auto, lab en zaak. Dag en nacht, regen en een eigen verhaal van klein dealertje tot Schedule 2 |
 | 🧗 **Toren Klimmer** | `klimmer/` | Platformer: klim zo hoog mogelijk terwijl de lava stijgt. Dubbele sprong, muursprong, bewegende en brokkelende platforms, veren en lasers. Elke dag een nieuwe dagtoren met een eigen dagranglijst |
+| 🏍️ **Motor Stunt** | `motorstunt/` | Stuntmotor: rij over heuvels en schansen, doe salto's en wheelies, ontwijk vaten en pak benzine en munten. Hoe ver kom jij? |
 
 ## Wat zit er nog meer in?
 

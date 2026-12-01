@@ -1,7 +1,17 @@
 {
- "build": "37767a8529",
- "note": "Nieuw spel: Schedule 2",
+ "build": "18c5f78f68",
+ "note": "Nieuw spel: Motor Stunt",
  "log": [
+  {
+   "d": "2026-12-01",
+   "items": [
+    {
+     "t": "🏍️ Nieuw spel: Motor Stunt! Rij over heuvels en schansen, doe salto's en wheelies, ontwijk vaten en pak benzine",
+     "g": "motorstunt",
+     "new": true
+    }
+   ]
+  },
   {
    "d": "2026-11-30",
    "items": [

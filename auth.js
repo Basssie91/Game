@@ -201,7 +201,7 @@ async function push(force) {
 }
 
 // ---------- Openbare ranglijst (ook gelezen door de Discord-bot) ----------
-const BOARD = ['td', 'meteoren', 'runner', 'snake', '2048', 'stack', 'tycoon', 'basket', 'penalty', 'pool', 'klimmer', 'schedule2'];
+const BOARD = ['td', 'meteoren', 'runner', 'snake', '2048', 'stack', 'tycoon', 'basket', 'penalty', 'pool', 'klimmer', 'schedule2', 'motorstunt'];
 function scoresOf(d) {
   const o = {};
   for (const g of BOARD) { const v = J(d['arcade_best_' + g]); if (typeof v === 'number' && v > 0) o[g] = Math.round(v); }
@@ -522,7 +522,7 @@ function renderBoard() {
 }
 
 // ---------- Profiel ----------
-const PGAMES = [['race', '🏎️', 'Turbo Tijdrit'], ['escape', '🔐', 'Escape Room'], ['dief', '🕵️', 'Nachtdief'], ['schedule2', '🌃', 'Schedule 2'], ['tycoon', '💻', 'PC Tycoon'], ['td', '🛡️', 'Robo Defense'], ['meteoren', '☄️', 'Meteorenregen'], ['runner', '🏃', 'Neon Runner'], ['snake', '🐍', 'Snake 2.0'], ['2048', '🔢', '2048'], ['stack', '🏗️', 'Stack Tower'], ['basket', '🏀', 'Basket Koning'], ['penalty', '⚽', 'Penalty Koning'], ['pool', '🎱', 'Pool'], ['klimmer', '🧗', 'Toren Klimmer']];
+const PGAMES = [['race', '🏎️', 'Turbo Tijdrit'], ['escape', '🔐', 'Escape Room'], ['dief', '🕵️', 'Nachtdief'], ['schedule2', '🌃', 'Schedule 2'], ['tycoon', '💻', 'PC Tycoon'], ['td', '🛡️', 'Robo Defense'], ['meteoren', '☄️', 'Meteorenregen'], ['runner', '🏃', 'Neon Runner'], ['snake', '🐍', 'Snake 2.0'], ['2048', '🔢', '2048'], ['stack', '🏗️', 'Stack Tower'], ['basket', '🏀', 'Basket Koning'], ['penalty', '⚽', 'Penalty Koning'], ['pool', '🎱', 'Pool'], ['klimmer', '🧗', 'Toren Klimmer'], ['motorstunt', '🏍️', 'Motor Stunt']];
 // snelste tijden op één level
 function levelRanking(id, l) {
   return boardPlayers.filter((p) => p.times && p.times[id] && p.times[id][l] != null).map((p) => ({ p, v: p.times[id][l] })).sort((a, b) => a.v - b.v);
@@ -536,7 +536,7 @@ function gameRanking(id) {
   }
   return boardPlayers.filter((p) => p.scores && p.scores[id] > 0).map((p) => ({ p, v: p.scores[id] })).sort((a, b) => b.v - a.v);
 }
-const KL_GAMES = ['race', 'escape', 'dief', 'schedule2', 'tycoon', 'td', 'meteoren', 'runner', 'snake', '2048', 'stack', 'basket', 'penalty', 'pool', 'klimmer'];
+const KL_GAMES = ['race', 'escape', 'dief', 'schedule2', 'tycoon', 'td', 'meteoren', 'runner', 'snake', '2048', 'stack', 'basket', 'penalty', 'pool', 'klimmer', 'motorstunt'];
 function klassement() {
   const pts = new Map();
   for (const id of KL_GAMES) gameRanking(id).slice(0, 3).forEach((r, i) => pts.set(r.p.uid, (pts.get(r.p.uid) || 0) + 3 - i));
