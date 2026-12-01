@@ -1,10 +1,14 @@
 {
  "build": "f23fe81926",
- "note": "Admin kan geld geven",
+ "note": "Schedule 2: kleine lab beter bruikbaar",
  "log": [
   {
    "d": "2026-12-01",
    "items": [
+    {
+     "t": "🧰 Schedule 2: in je eerste, kleine lab (Kelder) zijn de hitboxes van de kooktafel, computer, kast en bed kleiner en staan de knoppen niet meer in elkaars weg, dus je kunt het kookstation weer openen",
+     "g": "schedule2"
+    },
     {
      "t": "💰 De beheerder kan nu geld geven aan een speler (Schedule 2 en PC Tycoon): erbij, eraf of op een vast bedrag zetten. Je krijgt het zodra je de game open hebt"
     },

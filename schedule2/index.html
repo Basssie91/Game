@@ -1315,7 +1315,8 @@ function buildLab(tier) {
   const TL = LB.pots * 1.7 + 0.8, tx = -W + 1.3, tzc = -D + 0.6 + TL / 2, gp = mkItem('pot', tx, tzc, 1.2), steamPts = [];
   LABGEO.cookX = IX + tx + 1.8;
   L(tx, 0.5, tzc, 2.2, 1.0, TL, plain(0x2b2e3a, 0.5, 0.5), gp); L(tx, 1.02, tzc, 2.3, 0.06, TL + 0.1, plain(0x9aa3b4, 0.3, 0.8), gp);
-  labItems.pot.box = { x0: IX + tx - 1.1, x1: IX + tx + 1.1, z0: tzc - TL / 2, z1: tzc + TL / 2 };
+  const tiny = W < 4;   // kleinste lab: kleinere hitboxes, anders kom je nergens meer bij
+  labItems.pot.box = tiny ? { x0: IX + tx - 1.1, x1: IX + tx + 0.75, z0: tzc - TL / 2 + 0.15, z1: tzc + TL / 2 - 0.15 } : { x0: IX + tx - 1.1, x1: IX + tx + 1.1, z0: tzc - TL / 2, z1: tzc + TL / 2 };
   for (let i = 0; i < LB.pots; i++) {
     const z = tzc - TL / 2 + 0.8 + i * 1.7, grp = new THREE.Group(); grp.position.set(IX + tx, 1.05, z);
     const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.48, 0.7, 18), plain(0x8b93a4, 0.3, 0.9)); pot.position.y = 0.35; grp.add(pot);
@@ -1328,30 +1329,30 @@ function buildLab(tier) {
   for (let i = 0; i < Math.floor(TL / 0.95); i++) { const jr = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.36, 10), emis([0x39ff88, 0x27e8ff, 0xff2bd6, 0xffd23c][i % 4], 1.1)); jr.position.set(IX - W + 0.35, 2.6, tzc - TL / 2 + 0.5 + i * 0.95); lab.add(jr); }
   // computer (noordmuur)
   const dw = W < 5 ? 2.2 : W < 7 ? 3.4 : 5, gc = mkItem('comp', 0, -D + 0.65, 1.1);
-  L(0, 0.45, -D + 0.65, dw, 0.9, 1.3, plain(0x20232e, 0.5, 0.4), gc); labItems.comp.box = { x0: IX - dw / 2, x1: IX + dw / 2, z0: -D, z1: -D + 1.3 };
+  L(0, 0.45, -D + 0.65, dw, 0.9, 1.3, plain(0x20232e, 0.5, 0.4), gc); labItems.comp.box = tiny ? { x0: IX - dw / 2 + 0.15, x1: IX + dw / 2 - 0.15, z0: -D, z1: -D + 0.85 } : { x0: IX - dw / 2, x1: IX + dw / 2, z0: -D, z1: -D + 1.3 };
   for (const x of (dw > 3 ? [-1.6, 0, 1.6] : [-0.55, 0.55])) {
     L(x, 1.6, -D + 0.5, 1.4, 0.85, 0.08, plain(0x0a0b10), gc);
     const s = new THREE.Mesh(new THREE.PlaneGeometry(1.28, 0.74), new THREE.MeshBasicMaterial({ color: x === 0 || dw <= 3 && x > 0 ? 0x39ff88 : 0x27e8ff, toneMapped: false, transparent: true, opacity: 0.85 })); s.position.set(IX + x, 1.6, -D + 0.55); gc.add(s); if (!labMeshes.screen) labMeshes.screen = s;
   }
   // voorraadkast (oostmuur)
   const SL = Math.min(5.4, D * 1.4), sz = -D + 1.3 + SL / 2, gs = mkItem('stash', W - 0.8, sz, 1.1);
-  L(W - 0.8, 1.2, sz, 1.4, 2.4, SL, plain(0x24262f, 0.6, 0.4), gs); labItems.stash.box = { x0: IX + W - 1.5, x1: IX + W, z0: sz - SL / 2, z1: sz + SL / 2 };
+  L(W - 0.8, 1.2, sz, 1.4, 2.4, SL, plain(0x24262f, 0.6, 0.4), gs); labItems.stash.box = { x0: IX + W - (tiny ? 1.1 : 1.5), x1: IX + W, z0: sz - SL / 2, z1: sz + SL / 2 };
   const cols = Math.max(2, Math.floor((SL - 0.4) / 0.9));
   for (let r = 0; r < 3; r++) for (let c = 0; c < cols; c++) { const b = box(0.5, 0.4, 0.8, emis([0x39ff88, 0x27e8ff, 0xff2bd6, 0xffd23c][(r + c) % 4], 0.9), IX + W - 1.6, 0.55 + r * 0.7, sz - SL / 2 + 0.5 + c * 0.9, gs); b.visible = false; labMeshes.stash.push(b); }
   // bed (west, zuidkant)
   const bx = -W + 1.3, bz2 = D - 1.7, gb = mkItem('bed', bx, bz2, 1.2);
   L(bx, 0.35, bz2, 2.0, 0.7, 3.0, plain(0x2a2d3a, 0.8), gb); L(bx, 0.8, bz2, 1.8, 0.3, 2.8, plain(0x6a2b7a, 0.9), gb); L(bx, 1.0, bz2 - 1.0, 1.2, 0.2, 0.8, plain(0xe8e8f0, 0.9), gb);
-  labItems.bed.box = { x0: IX + bx - 1.0, x1: IX + bx + 1.0, z0: bz2 - 1.5, z1: bz2 + 1.5 };
+  labItems.bed.box = tiny ? { x0: IX + bx - 1.0, x1: IX + bx + 0.7, z0: bz2 - 1.3, z1: bz2 + 1.5 } : { x0: IX + bx - 1.0, x1: IX + bx + 1.0, z0: bz2 - 1.5, z1: bz2 + 1.5 };
   // decor
   for (const [x, z] of [[W * 0.4, D - 0.8], [W * 0.4 + 1.0, D - 0.8]]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 1.0, 12), plain(0x2f6fd1, 0.5, 0.5)); b.position.set(IX + x, 0.5, z); lab.add(b); }
   for (const [x, z] of [[W - 0.7, D - 0.7], [W - 0.7, -D + 0.5]]) { const pl = new THREE.Mesh(new THREE.IcosahedronGeometry(0.55, 1), plain(0x1f9a4a, 0.9)); pl.position.set(IX + x, 1.1, z); lab.add(pl); const pt = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.25, 0.5, 8), plain(0x222222)); pt.position.set(IX + x, 0.25, z); lab.add(pt); }
   L(0, 1.7, D - 0.02, 2.6, 3.4, 0.12, plain(0x0c0d14, 0.5)); L(0, 3.5, D - 0.1, 3.0, 0.2, 0.16, emis(0xff2bd6, 1.8));
   if (D > 4) for (const z of [-D * 0.7, D * 0.7]) L(0, H - 0.5, z, W * 2 - 1, 0.3, 0.3, plain(0x3a3e4c, 0.5, 0.6));
   LABSPOT = {
-    cook: { x: IX + tx + 2.3, z: tzc, r: 3.0, t: 'Kookstation', k: 'cook', item: 'pot' },
-    comp: { x: IX, z: -D + 1.9, r: 2.8, t: 'Computer: upgrades en labs', k: 'shop', item: 'comp' },
-    stash: { x: IX + W - 2.2, z: sz, r: 2.8, t: 'Voorraadkast en inventory', k: 'stash', item: 'stash' },
-    bed: { x: IX - W + 3.1, z: bz2, r: 2.4, t: 'Slapen & opslaan', k: 'bed', item: 'bed' },
+    cook: { x: IX + tx + (tiny ? 1.45 : 2.3), z: tzc, r: tiny ? 1.7 : 3.0, t: 'Kookstation', k: 'cook', item: 'pot' },
+    comp: { x: IX + (tiny ? 0.5 : 0), z: -D + (tiny ? 1.45 : 1.9), r: tiny ? 1.6 : 2.8, t: 'Computer: upgrades en labs', k: 'shop', item: 'comp' },
+    stash: { x: IX + W - (tiny ? 1.6 : 2.2), z: sz, r: tiny ? 1.9 : 2.8, t: 'Voorraadkast en inventory', k: 'stash', item: 'stash' },
+    bed: { x: IX - W + (tiny ? 2.5 : 3.1), z: bz2, r: tiny ? 1.8 : 2.4, t: 'Slapen & opslaan', k: 'bed', item: 'bed' },
     door: { x: IX, z: D - 1.2, r: 2.0, t: 'Lab verlaten', k: 'door' },
   };
   labItemsRefresh();
@@ -2692,7 +2693,7 @@ ArcadeCore.cheat('🚨 Politie weg', () => { heat = 0; });
 // begin: stad bevolken en de titelscène laten draaien
 spawnTraffic(12); spawnPeds(20); spawnCops(2, 2);
 buildCar(); setLabTier(0); hudFrame();
-if (location.hash === '#debug') window.__s2 = { dealerNPCs, peds, drug, useDrug, cookNPCs, labItems, IXv: () => IX, get S() { return S; }, P, C, orders, cops, footCops, traffic, actions, keys, openPanel, openDeal, newOrder, acceptOrder, start, bust, THREE, scene, camera, renderer, get heat() { return heat; }, set heat(v) { heat = v; }, get chase() { return chase; }, setRain(v) { rain = rainTarget = v; rainT = 999; }, buildCar, parkCar, labItemsRefresh, setLabTier, enterLab, leaveLab, enterCar, exitCar, P_cook, cookUI, gain, addXP, saveState, orderList: () => orders, interactables };
+if (location.hash === '#debug') window.__s2 = { interactables, labBoxes, dealerNPCs, peds, drug, useDrug, cookNPCs, labItems, IXv: () => IX, get S() { return S; }, P, C, orders, cops, footCops, traffic, actions, keys, openPanel, openDeal, newOrder, acceptOrder, start, bust, THREE, scene, camera, renderer, get heat() { return heat; }, set heat(v) { heat = v; }, get chase() { return chase; }, setRain(v) { rain = rainTarget = v; rainT = 999; }, buildCar, parkCar, labItemsRefresh, setLabTier, enterLab, leaveLab, enterCar, exitCar, P_cook, cookUI, gain, addXP, saveState, orderList: () => orders, interactables };
 requestAnimationFrame(frame);
   </script>
   <script type="module" src="../auth.js?v=f23fe81926"></script>
