@@ -1,10 +1,18 @@
 {
  "build": "18c5f78f68",
- "note": "Schedule 2: kies wat je kok kookt",
+ "note": "Schedule 2: kok laten rusten en grote bestellingen",
  "log": [
   {
    "d": "2026-12-01",
    "items": [
+    {
+     "t": "😴 Schedule 2: laat je kok rusten! Hij gaat op bed liggen en start geen nieuwe batches, tot je hem weer aan het werk zet (bij het praten met je kok of in je telefoon)",
+     "g": "schedule2"
+    },
+    {
+     "t": "🔥 Schedule 2: soms komt er een klant die in één keer 12 stuks wil kopen. Dat is zeldzaam!",
+     "g": "schedule2"
+    },
     {
      "t": "👨‍🍳 Schedule 2: praat met je kok (E bij hem, bij het kookstation of in je telefoon bij Aanbod) en kies welke drugs hij moet koken",
      "g": "schedule2"

@@ -688,7 +688,7 @@ const UPG = {
 
 // ---------- Opslag ----------
 const SAVEKEY = 'arcade_schedule2_save';
-const newState = () => ({ v: 1, props: {}, biz: '', bs: [], ss: [], lab: { tier: 0, has: { pot: false, stash: false, bed: false, comp: false } }, cash: 450, earned: 0, xp: 0, day: 1, tm: 20 * 60 + 40, up: {}, stash: {}, bag: {}, pots: [], recipe: null, unl: {}, st: { deals: 0, sold: 0, busted: 0, cooked: 0 }, saved: Date.now() });
+const newState = () => ({ v: 1, props: {}, biz: '', bs: [], ss: [], lab: { tier: 0, has: { pot: false, stash: false, bed: false, comp: false } }, cash: 450, earned: 0, xp: 0, day: 1, tm: 20 * 60 + 40, up: {}, stash: {}, bag: {}, pots: [], recipe: null, cookRest: false, unl: {}, st: { deals: 0, sold: 0, busted: 0, cooked: 0 }, saved: Date.now() });
 let S = newState();
 const hasSave = () => { try { const o = JSON.parse(localStorage.getItem(SAVEKEY)); return !!(o && o.v); } catch (e) { return false; } };
 function loadState() {
@@ -1445,11 +1445,12 @@ function newOrder(first = false) {
   const tr = first ? TRAITS[0] : pick(TRAITS);
   const like = first ? null : (Math.random() < 0.6 ? pick(Object.keys(FX)) : null);
   const hate = !first && Math.random() < 0.22 ? pick(Object.keys(FX).filter((x) => x !== like)) : null;
+  const big = !first && L >= 2 && Math.random() < 0.06;   // zeldzaam: iemand wil er in één keer 12
   const minQ = first || L < 2 ? 1 : L < 4 ? pick([1, 2]) : L < 7 ? pick([2, 3, 3]) : pick([3, 3, 4]);
   return {
     id: orderSeq++, state: 'offer', t: 80,
     cust: { name: pick(NAMES), face: pick(FACES), trait: tr.n, tol: tr.tol, nerv: !!tr.nerv, like, hate },
-    prod: first ? 'lotus' : wpick(prods, prods.map((p, i) => 1 + i * 0.6)), qty: first ? 2 : rint(1, Math.min(6, 2 + Math.floor(L / 2))), minQ,
+    prod: first ? 'lotus' : wpick(prods, prods.map((p, i) => 1 + i * 0.6)), qty: first ? 2 : big ? 12 : rint(1, Math.min(6, 2 + Math.floor(L / 2))), minQ, big,
     dist: first ? 'centrum' : wpick(ds, ds.map((d) => (d === 'centrum' || d === 'oude' ? 3 : 2))), spot: null, npc: null,
   };
 }
@@ -1498,7 +1499,7 @@ function ordersFrame(dt) {
     orderTimer -= dt;
     if (orderTimer <= 0) {
       const o = newOrder(S.st.deals === 0 && !orders.length); orders.push(o); orderTimer = rnd(16, 32) / (1 + 0.12 * U('phone'));
-      sfx.msg(); toast(`📱 Nieuw bericht van <b>${o.cust.name}</b> <span class="mini">(${phoneKeyName()} = telefoon)</span>`, 'msg'); renderPhoneDot();
+      sfx.msg(); toast(`📱 ${o.big ? '🔥 GROTE BESTELLING van' : 'Nieuw bericht van'} <b>${o.cust.name}</b> <span class="mini">(${phoneKeyName()} = telefoon)</span>`, 'msg'); renderPhoneDot();
     }
   }
   for (const o of orders.slice()) {
@@ -1768,9 +1769,9 @@ function potsFrame(dt) {
   for (let i = 0; i < potCount(); i++) {
     const p = S.pots[i]; if (!p) continue;
     if (p.left > 0) { p.left -= dt; if (p.left <= 0) { p.left = 0; if (!p.ping) { p.ping = 1; if (i >= U('cook')) { toast(`🍲 Batch ${PRODUCTS[p.prod].n} is klaar!`, 'good'); sfx.ready(); } } } }
-    if (p.left <= 0 && i < U('cook')) { collectPot(i, true); if (S.recipe) autoStart(i); }
+    if (p.left <= 0 && i < U('cook')) { collectPot(i, true); if (S.recipe && !S.cookRest) autoStart(i); }
   }
-  for (let i = 0; i < Math.min(U('cook'), potCount()); i++) if (!S.pots[i] && S.recipe && S.lab.has.pot) autoStart(i);
+  for (let i = 0; i < Math.min(U('cook'), potCount()); i++) if (!S.pots[i] && S.recipe && !S.cookRest && S.lab.has.pot) autoStart(i);
 }
 function recipeCost(prod, adds) { return batchUnits() * (PRODUCTS[prod].cost + adds.reduce((a, k) => a + ADDS[k].cost, 0)); }
 function startPot(i, prod, adds, q) {
@@ -1848,7 +1849,7 @@ function P_cook() {
       else if (p.left > 0) html += `<div class="card"><h3>Pot ${i + 1} <span class="chip sel">kookt</span></h3><p>${p.units}× ${label(mkKey(p.prod, p.q, p.adds))}</p><div class="bar"><i style="width:${(1 - p.left / p.dur) * 100}%"></i></div><div class="mini" style="margin-top:4px">Nog ${fmtT(p.left)}</div></div>`;
       else html += `<div class="card" style="border-color:var(--g)"><h3>Pot ${i + 1} <span class="chip" style="background:var(--g);color:#04140b">klaar!</span></h3><p>${p.units}× ${label(mkKey(p.prod, p.q, p.adds))}</p><button class="btn" data-a="cCollect" data-i="${i}">Naar je kast</button></div>`;
     }
-    if (U('cook') > 0) html += `<button class="btn alt" data-a="kokTalk" style="margin-bottom:8px">🗣️ Praat met je kok: wat moet hij koken? (${S.recipe ? PRODUCTS[S.recipe.prod].e + ' ' + PRODUCTS[S.recipe.prod].n : 'nog niks'})</button>`;
+    if (U('cook') > 0) html += `<button class="btn alt" data-a="kokTalk" style="margin-bottom:8px">🗣️ Praat met je kok${S.cookRest ? ' (😴 rust)' : ''}: wat moet hij koken? (${S.recipe ? PRODUCTS[S.recipe.prod].e + ' ' + PRODUCTS[S.recipe.prod].n : 'nog niks'})</button>`;
     if (potCount() < 4) html += `<div class="mini">Meer potten koop je bij de computer.</div>`;
     h.innerHTML = html; return;
   }
@@ -1883,8 +1884,10 @@ function P_kok() {
   $('panel').innerHTML = `<h2>🗣️ Je kok <button class="x" data-a="close">✕</button></h2>
     <div class="sub">${n ? `"Wat moet ik koken, baas?" Je ${n === 1 ? 'kok kookt' : n + ' koks koken'} voortaan wat jij kiest. Een batch die al aan het koken is maakt hij eerst af.` : 'Je hebt nog geen kok. Huur er een bij de computer.'}</div>
     ${n ? `<div class="row" style="margin-bottom:12px">${kokPicker('a')}</div><div class="mini">${S.recipe ? `Nu: ${PRODUCTS[S.recipe.prod].e} ${PRODUCTS[S.recipe.prod].n}${S.recipe.adds.length ? ' + ' + S.recipe.adds.map((k) => ADDS[k].n || k).join(', ') : ''}. Additieven kies je bij het kookstation (Nieuw recept).` : 'Kies hierboven wat hij moet koken.'}</div>` : ''}
+    ${n ? `<div class="row" style="margin-top:12px"><button class="btn ${S.cookRest ? '' : 'alt'}" data-a="kokRest">${S.cookRest ? '☀️ Wakker maken: weer aan het werk' : '😴 Laat je kok rusten'}</button></div><div class="mini">${S.cookRest ? 'Je kok ligt op bed en start niets nieuws. Een batch die al kookt wordt nog wel klaar.' : 'Rusten = hij start geen nieuwe batches meer en gaat op bed liggen. Zijn loon loopt wel door.'}</div>` : ''}
     <div class="row" style="margin-top:12px"><button class="btn alt" data-a="close">Klaar</button></div>`;
 }
+actions.kokRest = () => { S.cookRest = !S.cookRest; sfx.click(); toast(S.cookRest ? '😴 Je kok gaat even rusten' : '☀️ Je kok gaat weer aan het werk', 'good'); saveState(); rerender(); };
 actions.kokSet = (d) => { setKokRecipe(d.p); sfx.click(); toast(`👨‍🍳 Kok gaat nu ${PRODUCTS[d.p].n} koken`, 'good'); saveState(); rerender(); };
 actions.kokTalk = () => openPanel('kok', P_kok);
 actions.cNew = (d) => { cookUI.pot = +d.i; cookUI.prod = (S.recipe && PRODUCTS[S.recipe.prod].lvl <= lvl()) ? S.recipe.prod : 'lotus'; cookUI.adds = []; cookUI.mode = 'recipe'; rerender(); };
@@ -2132,12 +2135,12 @@ function renderPhone() {
     const act = orders.filter((o) => o.state === 'active'), off = orders.filter((o) => o.state === 'offer');
     let h = '';
     for (const o of act) h += `<div class="msgc act"><div class="who"><span>${o.cust.face} ${o.cust.name}</span><span class="warn">⏱ ${fmtT(o.t)}</span></div>Ik sta bij <b>${DIST[o.dist].n}</b>. ${o.qty}× ${PRODUCTS[o.prod].e} ${PRODUCTS[o.prod].n} (liefst ${'★'.repeat(o.minQ)})${o.cust.like ? ` · ${FX[o.cust.like][0]} favoriet` : ''}<div class="row" style="margin-top:8px"><button class="btn" style="padding:6px 10px;font-size:12px" data-pa="wp" data-i="${o.id}">${wpId === o.id ? '📍 Gevolgd' : '📍 Volgen'}</button></div></div>`;
-    for (const o of off) h += `<div class="msgc"><div class="who"><span>${o.cust.face} ${o.cust.name} <span class="mini">· ${o.cust.trait}</span></span><span class="mini">${Math.ceil(o.t)}s</span></div>Yo, heb je ${o.qty}× <b>${PRODUCTS[o.prod].e} ${PRODUCTS[o.prod].n}</b>? Het liefst ${'★'.repeat(o.minQ)}, minder mag ook.${o.cust.like ? ` Het liefst met ${FX[o.cust.like][0]} ${FX[o.cust.like][1]}.` : ''} Ik zit in <b>${DIST[o.dist].n}</b>.<div class="row" style="margin-top:8px"><button class="btn" style="padding:6px 12px;font-size:12px" data-pa="acc" data-i="${o.id}">Accepteer</button><button class="btn alt" style="padding:6px 12px;font-size:12px" data-pa="dec" data-i="${o.id}">Negeer</button></div></div>`;
+    for (const o of off) h += `<div class="msgc"><div class="who"><span>${o.cust.face} ${o.cust.name} <span class="mini">· ${o.cust.trait}</span></span><span class="mini">${Math.ceil(o.t)}s</span></div>${o.big ? '🔥 Grote bestelling! ' : ''}Yo, heb je ${o.qty}× <b>${PRODUCTS[o.prod].e} ${PRODUCTS[o.prod].n}</b>? Het liefst ${'★'.repeat(o.minQ)}, minder mag ook.${o.cust.like ? ` Het liefst met ${FX[o.cust.like][0]} ${FX[o.cust.like][1]}.` : ''} Ik zit in <b>${DIST[o.dist].n}</b>.<div class="row" style="margin-top:8px"><button class="btn" style="padding:6px 12px;font-size:12px" data-pa="acc" data-i="${o.id}">Accepteer</button><button class="btn alt" style="padding:6px 12px;font-size:12px" data-pa="dec" data-i="${o.id}">Negeer</button></div></div>`;
     if (!h) h = `<div class="mini" style="text-align:center;margin-top:40px">Geen berichten.<br>Klanten sturen je een bericht zodra je spullen hebt.</div>`;
     b.innerHTML = h;
   } else if (phoneTab === 'menu') {
     const L = lvl();
-    const kok = U('cook') > 0 ? `<div class="card"><h3>👨‍🍳 Wat moet je kok koken?</h3><div class="row" style="margin-top:6px">${PIDS.filter((p) => PRODUCTS[p].lvl <= L).map((p) => `<button class="btn ${S.recipe && S.recipe.prod === p ? '' : 'alt'}" style="padding:6px 10px;font-size:12px" data-pa="kok" data-p="${p}">${PRODUCTS[p].e} ${PRODUCTS[p].n}</button>`).join('')}</div><div class="mini" style="margin-top:6px">${S.recipe ? 'Nu: ' + PRODUCTS[S.recipe.prod].e + ' ' + PRODUCTS[S.recipe.prod].n : 'Kies wat hij moet koken.'}</div></div>` : '';
+    const kok = U('cook') > 0 ? `<div class="card"><h3>👨‍🍳 Wat moet je kok koken?</h3><div class="row" style="margin-top:6px">${PIDS.filter((p) => PRODUCTS[p].lvl <= L).map((p) => `<button class="btn ${S.recipe && S.recipe.prod === p ? '' : 'alt'}" style="padding:6px 10px;font-size:12px" data-pa="kok" data-p="${p}">${PRODUCTS[p].e} ${PRODUCTS[p].n}</button>`).join('')}</div><div class="row" style="margin-top:8px"><button class="btn ${S.cookRest ? '' : 'alt'}" style="padding:6px 10px;font-size:12px" data-pa="rest">${S.cookRest ? '☀️ Weer aan het werk' : '😴 Laat kok rusten'}</button></div><div class="mini" style="margin-top:6px">${S.recipe ? 'Nu: ' + PRODUCTS[S.recipe.prod].e + ' ' + PRODUCTS[S.recipe.prod].n : 'Kies wat hij moet koken.'}</div></div>` : '';
     b.innerHTML = kok + `<div class="mini" style="margin:8px 0">Zet een product <b>UIT</b> als je het niet maakt: klanten sturen je dan geen bestelling ervoor.</div>` + PIDS.map((p) => {
       const P0 = PRODUCTS[p], open = P0.lvl <= L, on = !S.unl[p];
       return `<div class="card" style="display:flex;align-items:center;gap:8px;padding:8px 10px;${open ? '' : 'opacity:.45'}"><span style="font-size:22px">${open ? P0.e : '🔒'}</span><div style="flex:1"><b>${open ? P0.n : 'Level ' + P0.lvl}</b><div class="mini">${open ? (on ? 'Te koop · klanten mogen bestellen' : 'Niet te koop') : 'Nog niet ontgrendeld'}</div></div>${open ? `<button class="btn ${on ? '' : 'alt'}" style="padding:6px 12px;font-size:12px" data-pa="list" data-p="${p}">${on ? '✅ Aan' : '⛔ Uit'}</button>` : ''}</div>`;
@@ -2156,6 +2159,7 @@ phoneEl.addEventListener('click', (e) => {
   const t = e.target.closest('[data-t]');
   if (t) { sfx.click(); if (t.dataset.t === 'x') return closePhone(); phoneTab = t.dataset.t; return renderPhone(); }
   const a = e.target.closest('[data-pa]'); if (!a) return;
+  if (a.dataset.pa === 'rest') { S.cookRest = !S.cookRest; sfx.click(); toast(S.cookRest ? '😴 Je kok gaat even rusten' : '☀️ Je kok gaat weer aan het werk', 'good'); saveState(); return renderPhone(); }
   if (a.dataset.pa === 'kok') { setKokRecipe(a.dataset.p); sfx.click(); toast(`👨‍🍳 Kok gaat nu ${PRODUCTS[a.dataset.p].n} koken`, 'good'); saveState(); return renderPhone(); }
   if (a.dataset.pa === 'list') {
     const p = a.dataset.p; sfx.click(); S.unl[p] = !S.unl[p];
@@ -2292,7 +2296,20 @@ function staffFrame(dt, t) {
   while (dealerNPCs.length > nd) { const w = dealerNPCs.pop(); scene.remove(w.mesh); const k = peds.indexOf(w); if (k >= 0) peds.splice(k, 1); }
   while (dealerNPCs.length < nd) { const w = { kind: 'ped', lane: 7.6, spd: 1.4, staff: true, mesh: makeStaff('dealer') }, [ni, nj] = nearestNode(HOME_DOOR.x, HOME_DOOR.z), n = pick(nbrs(ni, nj)); placeOnEdge(w, ni, nj, n[0], n[1]); peds.push(w); dealerNPCs.push(w); }
   for (const c of cookNPCs) {
-    c.g.visible = P.inside;
+    c.g.visible = P.inside; c.g.rotation.order = 'YXZ';
+    if (S.cookRest && c.st !== 'toBed' && c.st !== 'sleep') c.st = 'toBed';
+    if (!S.cookRest && (c.st === 'toBed' || c.st === 'sleep')) c.st = 'back';
+    if (c.st === 'toBed' || c.st === 'sleep') {
+      const bed = S.lab.has.bed && labItems.bed ? { x: IX + labItems.bed.px, z: labItems.bed.pz } : { x: LABGEO.cookX + 0.9, z: LABGEO.potZ[c.i] || 0 };
+      const dx = bed.x - c.x, dz = bed.z - c.z, d = Math.hypot(dx, dz); let spd = 0;
+      if (c.st === 'toBed') { if (d < 0.2) c.st = 'sleep'; else { spd = 1.7; c.hd += angDiff(c.hd, Math.atan2(dx, dz)) * Math.min(1, dt * 8); c.x += dx / d * spd * dt; c.z += dz / d * spd * dt; } }
+      else { c.x += dx * Math.min(1, dt * 4); c.z += dz * Math.min(1, dt * 4); c.hd += angDiff(c.hd, 0) * Math.min(1, dt * 4); }
+      c.lie = (c.lie || 0) + (((c.st === 'sleep') ? 1 : 0) - (c.lie || 0)) * Math.min(1, dt * 4);
+      c.g.position.set(c.x, c.lie * (S.lab.has.bed ? 0.62 : 0.12), c.z); c.g.rotation.set(-c.lie * Math.PI / 2, c.hd, 0);
+      animHuman(c.g, t, spd * 1.4);
+      continue;
+    }
+    if (c.lie) { c.lie = Math.max(0, c.lie - dt * 3); c.g.rotation.x = -c.lie * Math.PI / 2; }
     const home = { x: LABGEO.cookX, z: LABGEO.potZ[c.i] || 0 }, st = LABSPOT.stash ? { x: LABSPOT.stash.x - 0.6, z: LABSPOT.stash.z } : home;
     let tg = c.st === 'toStash' || c.st === 'wait' ? st : home, spd = 0;
     if (c.st === 'work' || c.st === 'wait') { c.timer -= dt; if (c.timer <= 0) { c.st = c.st === 'work' ? 'toStash' : 'back'; } c.hd += angDiff(c.hd, c.st === 'work' ? -Math.PI / 2 : Math.PI / 2) * Math.min(1, dt * 4); }
@@ -2493,7 +2510,7 @@ ArcadeCore.cheat('🚨 Politie weg', () => { heat = 0; });
 // begin: stad bevolken en de titelscène laten draaien
 spawnTraffic(12); spawnPeds(20); spawnCops(2, 2);
 buildCar(); setLabTier(0); hudFrame();
-if (location.hash === '#debug') window.__s2 = { get S() { return S; }, P, C, orders, cops, footCops, traffic, actions, keys, openPanel, openDeal, newOrder, acceptOrder, start, bust, THREE, scene, camera, renderer, get heat() { return heat; }, set heat(v) { heat = v; }, get chase() { return chase; }, setRain(v) { rain = rainTarget = v; rainT = 999; }, buildCar, parkCar, labItemsRefresh, setLabTier, enterLab, leaveLab, enterCar, exitCar, P_cook, cookUI, gain, addXP, saveState, orderList: () => orders, interactables };
+if (location.hash === '#debug') window.__s2 = { cookNPCs, labItems, IXv: () => IX, get S() { return S; }, P, C, orders, cops, footCops, traffic, actions, keys, openPanel, openDeal, newOrder, acceptOrder, start, bust, THREE, scene, camera, renderer, get heat() { return heat; }, set heat(v) { heat = v; }, get chase() { return chase; }, setRain(v) { rain = rainTarget = v; rainT = 999; }, buildCar, parkCar, labItemsRefresh, setLabTier, enterLab, leaveLab, enterCar, exitCar, P_cook, cookUI, gain, addXP, saveState, orderList: () => orders, interactables };
 requestAnimationFrame(frame);
   </script>
   <script type="module" src="../auth.js?v=18c5f78f68"></script>
