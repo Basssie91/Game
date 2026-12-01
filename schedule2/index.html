@@ -2218,8 +2218,9 @@ function renderPhone() {
     b.innerHTML = h;
   } else if (phoneTab === 'menu') {
     const L = lvl();
+    const dl = U('dealer') > 0 ? `<div id="dealCard">${dealerCardHTML()}</div>` : '';
     const kok = U('cook') > 0 ? `<div class="card"><h3>👨‍🍳 Wat moet je kok koken?</h3><div class="row" style="margin-top:6px">${PIDS.filter((p) => PRODUCTS[p].lvl <= L).map((p) => `<button class="btn ${S.recipe && S.recipe.prod === p ? '' : 'alt'}" style="padding:6px 10px;font-size:12px" data-pa="kok" data-p="${p}">${PRODUCTS[p].e} ${PRODUCTS[p].n}</button>`).join('')}</div><div class="mini" style="margin-top:8px">Ingrediënten (${S.recipe ? S.recipe.adds.length : 0}/${addSlots()})</div><div class="row" style="margin-top:4px">${Object.keys(ADDS).map((k) => { const a = ADDS[k], lock = a.lvl > L, on = !!(S.recipe && S.recipe.adds.includes(k)); return `<button class="btn ${on ? '' : 'alt'}" style="padding:5px 9px;font-size:11px" ${lock ? 'disabled' : `data-pa="kokadd" data-p="${k}"`}>${lock ? '🔒' : on ? '✅' : '➕'} ${a.n}</button>`; }).join('')}</div><div class="row" style="margin-top:8px"><button class="btn ${S.cookRest ? '' : 'alt'}" style="padding:6px 10px;font-size:12px" data-pa="rest">${S.cookRest ? '☀️ Weer aan het werk' : '😴 Laat kok rusten'}</button></div><div class="mini" style="margin-top:6px">${S.recipe ? 'Nu: ' + PRODUCTS[S.recipe.prod].e + ' ' + PRODUCTS[S.recipe.prod].n : 'Kies wat hij moet koken.'}</div></div>` : '';
-    b.innerHTML = kok + `<div class="mini" style="margin:8px 0">Zet een product <b>UIT</b> als je het niet maakt: klanten sturen je dan geen bestelling ervoor.</div>` + PIDS.map((p) => {
+    b.innerHTML = dl + kok + `<div class="mini" style="margin:8px 0">Zet een product <b>UIT</b> als je het niet maakt: klanten sturen je dan geen bestelling ervoor.</div>` + PIDS.map((p) => {
       const P0 = PRODUCTS[p], open = P0.lvl <= L, on = !S.unl[p];
       return `<div class="card" style="display:flex;align-items:center;gap:8px;padding:8px 10px;${open ? '' : 'opacity:.45'}"><span style="font-size:22px">${open ? P0.e : '🔒'}</span><div style="flex:1"><b>${open ? P0.n : 'Level ' + P0.lvl}</b><div class="mini">${open ? (on ? 'Te koop · klanten mogen bestellen' : 'Niet te koop') : 'Nog niet ontgrendeld'}</div></div>${open ? `<button class="btn ${on ? '' : 'alt'}" style="padding:6px 12px;font-size:12px" data-pa="list" data-p="${p}">${on ? '✅ Aan' : '⛔ Uit'}</button>` : ''}</div>`;
     }).join('') + (listedProds().length ? '' : '<div class="mini bad" style="margin-top:8px">Je hebt alles uit staan: er komen geen nieuwe bestellingen.</div>');
@@ -2360,7 +2361,7 @@ function wpFrame() {
 
 // ================= Lab-visuals =================
 // ---------- personeel dat je ziet rondlopen ----------
-const cookNPCs = [], dealerNPCs = [];
+const cookNPCs = [], dealerNPCs = []; let dealAcc = 0;
 function makeStaff(kind) {
   const g = kind === 'cook' ? makeHuman(0xf4f4f4, false, 0x2a2d3a) : makeHuman(0x5a2a8a, false, 0x15151c);
   if (kind === 'cook') { const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.18, 0.3, 12), plain(0xffffff, 0.8)); hat.position.y = 1.92; g.add(hat); }
@@ -2388,6 +2389,30 @@ function dealerWalk(w, dt) {
   w.x += Math.sin(w.hd) * w.spd * dt; w.z += Math.cos(w.hd) * w.spd * dt;
   if (d < 1.4) w.wps.shift();
   return !w.wps.length;
+}
+// ---------- Dealer op afstand bekijken (telefoon) ----------
+function wpLen(w) { let x = w.x, z = w.z, d = 0; for (const q of w.wps) { d += Math.hypot(q.x - x, q.z - z); x = q.x; z = q.z; } return d; }
+function dealerEta(w) {   // ongeveer hoeveel seconden tot hij weer bij je lab is
+  const sp = 2.3, home = { x: HOME_DOOR.x, z: HOME_DOOR.z };
+  if (w.ph === 'cells') return w.timer;
+  if (w.ph === 'inLab') return Math.max(0, 5.6 - w.lt);
+  if (w.ph === 'toHome') return wpLen(w) / sp;
+  if (w.ph === 'wait') return w.timer;
+  const back = (Math.abs(w.x - home.x) + Math.abs(w.z - home.z)) / sp;
+  if (w.ph === 'toCustomer') return wpLen(w) / sp + 3.2 + (Math.abs((w.dest ? w.dest.x : w.x) - home.x) + Math.abs((w.dest ? w.dest.z : w.z) - home.z)) / sp;
+  if (w.ph === 'sell') return Math.max(0, w.timer) + back;
+  return 0;
+}
+function dealerCardHTML() {
+  if (!dealerNPCs.length) return '';
+  const PH = { toHome: '🚶 Loopt terug naar je lab', wait: '⏳ Wacht bij je lab op nieuwe voorraad', inLab: '📦 Is in je lab spullen aan het pakken', toCustomer: '🚶 Onderweg naar een klant', sell: '🤝 Is aan het verkopen', cells: '🚔 Zit vast (komt terug)' };
+  return dealerNPCs.map((w, i) => {
+    const eta = dealerEta(w), items = w.carry.map((c) => `${c.n}× ${label(c.key)}`).join('<br>'), val = w.carry.reduce((a, c) => a + unitValue(c.key) * 0.72 * c.n, 0);
+    const back = w.ph === 'wait' ? 'Komt pas weer verder als er iets in je kast ligt' : w.ph === 'inLab' ? `Weer weg over ±${Math.ceil(eta)} s` : `Terug in je lab over ±${Math.ceil(eta / 5) * 5} s`;
+    return `<div class="card"><h3>🕴️ Dealer${dealerNPCs.length > 1 ? ' ' + (i + 1) : ''}</h3><div style="margin-bottom:4px">${PH[w.ph] || ''}</div>
+      <div class="mini">${w.carry.length ? 'Heeft bij zich:<br>' + items + `<br>Waarde ±${eur(val)}` : 'Heeft niks bij zich'}</div>
+      <div class="mini" style="margin-top:4px"><b>${back}</b></div><div class="mini">Je kast: ${totalOf(S.stash)} stuks</div></div>`;
+  }).join('');
 }
 function dealerFrame(w, dt, t) {
   let walking = false;
@@ -2550,6 +2575,7 @@ function frame(now) {
     if (!panelName && !phoneOpen) interFrame();
     hudAcc += dt; if (hudAcc > 0.1) { hudAcc = 0; hudFrame(); }
     drawMini(); if (phoneOpen && phoneTab === 'map') drawBig();
+    if (phoneOpen && phoneTab === 'menu' && (dealAcc += dt) > 0.5) { dealAcc = 0; const dc = $('dealCard'); if (dc) dc.innerHTML = dealerCardHTML(); }
     audioFrame(dt, carSpeed(), P.inCar && !P.inside, window.__chaseNear || 0, rain, P.inside);
   } else if (!playing) { entitiesFrame(dt, t); }
   // zichtbare wereld

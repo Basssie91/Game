@@ -1,10 +1,14 @@
 {
  "build": "18c5f78f68",
- "note": "Schedule 2: dealer werkt de hele dag",
+ "note": "Schedule 2: dealer bekijken in je telefoon",
  "log": [
   {
    "d": "2026-12-01",
    "items": [
+    {
+     "t": "📱 Schedule 2: bekijk je dealer op afstand in je telefoon (tabblad Aanbod): wat hij doet, wat hij bij zich heeft en ongeveer wanneer hij terug is bij je lab",
+     "g": "schedule2"
+    },
     {
      "t": "🕴️ Schedule 2: je dealer is de hele dag bezig! Hij loopt je lab in, pakt echt spullen uit je kast, loopt naar klanten in de stad, verkoopt en komt terug. Je ziet hem alles doen",
      "g": "schedule2"
