@@ -1,10 +1,18 @@
 {
  "build": "57423dce63",
- "note": "Schedule 2: wapenwinkel in ox-stijl met losse kogels",
+ "note": "Schedule 2: wapen-icoontjes en loop-door-deur bij je lab",
  "log": [
   {
    "d": "2026-12-02",
    "items": [
+    {
+     "t": "🚪 Schedule 2: je lab heeft nu een deur waar je gewoon doorheen loopt, net als de wapenwinkel en supermarkt. Je hoeft niet meer op E te drukken: de deur gaat vanzelf open en je loopt naar binnen (en weer naar buiten). Met de politie achter je aan zit hij op slot",
+     "g": "schedule2"
+    },
+    {
+     "t": "🎨 Schedule 2: nieuwe, zelfgetekende icoontjes voor het pistool, de shotgun, het machinepistool en de kogels",
+     "g": "schedule2"
+    },
     {
      "t": "🔫 Schedule 2: de wapenwinkel werkt nu net als de supermarkt: sleep wapens van rechts naar links om te kopen, de prijs staat erbij. Kogels koop je los in een aantal naar keuze en zitten als item in je tas",
      "g": "schedule2"

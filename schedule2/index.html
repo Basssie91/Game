@@ -59,7 +59,7 @@ button { font-family: inherit; }
 .hb { position: relative; width: 58px; height: 58px; border-radius: 10px; background: var(--bg); border: 2px solid rgba(255,255,255,0.16); display: flex; align-items: center; justify-content: center; backdrop-filter: blur(6px); }
 .hb.sel { border-color: var(--p); box-shadow: 0 0 16px rgba(255,43,214,0.55); transform: translateY(-4px); }
 .hb .n { position: absolute; top: 2px; left: 6px; font-size: 10px; font-weight: 900; color: #8d96a8; }
-.hb .e { font-size: 28px; line-height: 1; }
+.hb .e { font-size: 28px; line-height: 1; display: flex; align-items: center; justify-content: center; }
 .hb.empty { opacity: 0.45; }
 @media (max-width: 640px), (max-height: 520px) { .hb { width: 44px; height: 44px; } .hb .e { font-size: 20px; } #hotbar { bottom: 8px; gap: 4px; } }
 #panel.wide { width: min(1040px, 100%); }
@@ -770,6 +770,18 @@ const isIng = (k) => typeof k === 'string' && k.startsWith('ing:');
 const isAmo = (k) => typeof k === 'string' && k.startsWith('amo:');
 const isSp = (k) => isGun(k) || isIng(k) || isAmo(k);   // geen product: wapen of ingrediënt
 const gunsOnly = (inv) => { const o = {}; for (const k in inv) if (isSp(k)) o[k] = inv[k]; return o; };
+const GUN_SVG = {
+  pistol: '<rect x="8" y="9" width="44" height="11" rx="2.5" fill="#566078" stroke="#14161d" stroke-width="1.6"/><rect x="10" y="11" width="38" height="2.2" fill="#8c97b2"/><rect x="52" y="11" width="7" height="6" rx="1" fill="#2a2e38" stroke="#14161d" stroke-width="1.2"/><rect x="43" y="5.5" width="4" height="3.5" fill="#2a2e38"/><rect x="12" y="5.5" width="3" height="3.5" fill="#2a2e38"/><path d="M12 20h24v5H12z" fill="#3b4254" stroke="#14161d" stroke-width="1.4"/><path d="M24 25h13l-3 14H21z" fill="#2c303c" stroke="#14161d" stroke-width="1.6" stroke-linejoin="round"/><path d="M20 25q0 8 8 5" fill="none" stroke="#14161d" stroke-width="2"/><rect x="29" y="13.5" width="9" height="3" rx="1" fill="#ff7a2b"/>',
+  shotgun: '<rect x="3" y="11" width="44" height="5" rx="2" fill="#6b7387" stroke="#14161d" stroke-width="1.4"/><rect x="3" y="17" width="40" height="3.6" rx="1.6" fill="#555d72" stroke="#14161d" stroke-width="1.2"/><rect x="22" y="19" width="15" height="7" rx="2.5" fill="#9a5a2f" stroke="#14161d" stroke-width="1.4"/><rect x="40" y="10" width="13" height="12" rx="2" fill="#3b4254" stroke="#14161d" stroke-width="1.5"/><path d="M52 12l11 4-2 15-9-6z" fill="#9a5a2f" stroke="#14161d" stroke-width="1.5" stroke-linejoin="round"/><path d="M41 22l3 8h-4l-2-6z" fill="#2c303c" stroke="#14161d" stroke-width="1.3"/><rect x="3" y="8.5" width="3" height="2.6" fill="#ff7a2b"/><rect x="5" y="12" width="36" height="1.6" fill="#a7b0c6"/>',
+  smg: '<rect x="12" y="9" width="35" height="11" rx="2.5" fill="#444c60" stroke="#14161d" stroke-width="1.6"/><rect x="15" y="5.5" width="22" height="3.6" rx="1" fill="#6b7387" stroke="#14161d" stroke-width="1.2"/><rect x="47" y="11.5" width="13" height="5" rx="1" fill="#2a2e38" stroke="#14161d" stroke-width="1.2"/><rect x="58" y="10.5" width="3.4" height="7" fill="#1b1e26"/><path d="M26 20h8l-1 17h-8z" fill="#2c303c" stroke="#14161d" stroke-width="1.5"/><path d="M14 20h8l-1 11h-7z" fill="#2c303c" stroke="#14161d" stroke-width="1.5"/><path d="M4 11h8v3H7v7H4z" fill="#555d72" stroke="#14161d" stroke-width="1.4" stroke-linejoin="round"/><rect x="38" y="12.5" width="7" height="3" rx="1" fill="#ff7a2b"/><rect x="14" y="10.5" width="28" height="1.8" fill="#8c97b2"/>',
+};
+const AMMO_SVG = {
+  pistol: '<path d="M9 8l4-5 4 5v18H9z" fill="#d9a441" stroke="#14161d" stroke-width="1.4" stroke-linejoin="round"/><rect x="9" y="19" width="8" height="8" fill="#b9852d" stroke="#14161d" stroke-width="1.2"/><path d="M19 10l4-5 4 5v16h-8z" fill="#d9a441" stroke="#14161d" stroke-width="1.4" stroke-linejoin="round"/><rect x="19" y="19" width="8" height="8" fill="#b9852d" stroke="#14161d" stroke-width="1.2"/>',
+  shotgun: '<rect x="6" y="6" width="9" height="22" rx="1.6" fill="#d83a3a" stroke="#14161d" stroke-width="1.4"/><rect x="6" y="22" width="9" height="6" fill="#d9a441" stroke="#14161d" stroke-width="1.2"/><rect x="18" y="6" width="9" height="22" rx="1.6" fill="#e8582b" stroke="#14161d" stroke-width="1.4"/><rect x="18" y="22" width="9" height="6" fill="#d9a441" stroke="#14161d" stroke-width="1.2"/>',
+  smg: '<path d="M5 14l3-5 3 5v14H5z" fill="#c9cfdb" stroke="#14161d" stroke-width="1.3" stroke-linejoin="round"/><path d="M13 14l3-5 3 5v14h-6z" fill="#c9cfdb" stroke="#14161d" stroke-width="1.3" stroke-linejoin="round"/><path d="M21 14l3-5 3 5v14h-6z" fill="#c9cfdb" stroke="#14161d" stroke-width="1.3" stroke-linejoin="round"/><rect x="5" y="22" width="6" height="6" fill="#b9852d"/><rect x="13" y="22" width="6" height="6" fill="#b9852d"/><rect x="21" y="22" width="6" height="6" fill="#b9852d"/>',
+};
+const gunIcon = (id, w = 64) => `<svg viewBox="0 0 64 40" width="${w}" height="${Math.round(w * 0.625)}" style="vertical-align:middle;display:block">${GUN_SVG[id] || ''}</svg>`;
+const ammoIcon = (id, w = 42) => `<svg viewBox="0 0 32 32" width="${w}" height="${w}" style="vertical-align:middle;display:block">${AMMO_SVG[id] || ''}</svg>`;
 const AMMO = { pistol: { n: 'Pistoolkogels', e: '🔸', price: 5 }, shotgun: { n: 'Hagelpatronen', e: '🟠', price: 15 }, smg: { n: 'SMG-kogels', e: '🔹', price: 5 } };
 const ammoOf = (id) => S.bag['amo:' + id] || 0;
 const unitValue = (k) => { if (isAmo(k)) return AMMO[k.slice(4)].price * 0.5; if (isIng(k)) return ingPrice(k.slice(4)) * 0.5; if (isGun(k)) return (WEAPONS[k.slice(4)] || { price: 0 }).price * 0.5; const o = pk(k); return PRODUCTS[o.p].price * QMULT[o.q] * addMult(o.adds); };
@@ -1075,10 +1087,12 @@ const doorPulse = (d, secs) => { if (d) d.hold = Math.max(d.hold, secs); };
 function doorsFrame(dt) {
   for (const d of doors) {
     if (d.auto) {
-      const inB = !!(d.inside && d.inside()), near = !P.inCar && !P.inside && Math.hypot(P.x - d.cx, P.z - (d.cz + 1.6)) < 3.2;
+      const inB = !!(d.inside && d.inside()), near = !P.inCar && !P.inside && (d.labTier == null || d.labTier === S.lab.tier) && Math.hypot(P.x - d.cx, P.z - (d.cz + 1.6)) < 3.2;
       d.locked = chase && !inB;            // met de politie achter je aan kun je er niet naar binnen
       d.target = near && !d.locked ? 1 : 0;
-    } else { d.hold = Math.max(0, d.hold - dt); d.target = d.hold > 0 ? 1 : 0; }
+      if (d.hold > 0) d.target = 1;
+    } else d.target = d.hold > 0 ? 1 : 0;
+    d.hold = Math.max(0, d.hold - dt);
     const was = d.open; d.open += clamp(d.target - d.open, -dt * 2.2, dt * 2.2);
     if (was < 0.05 && d.open >= 0.05 && d.target) sfx.door();
     d.pivot.rotation.y = -d.open * Math.PI * 0.5;
@@ -1105,6 +1119,7 @@ LABS.forEach((LB, t) => {
   addBuilding(hx, bz + 7.5, 22, 15, 8 + t * 2.4, di, t === 0 ? 1 : t % 3);
   box(3.2, 3.4, 0.2, plain(0x000000, 1), hx, 1.8, bz + 15.05);   // donker gat achter de deur
   const ldoor = makeHingedDoor(hx, bz + 15.25, 3.2, 3.4, plain(0x2a2d3a, 0.5, 0.4));
+  ldoor.auto = true; ldoor.labTier = t; ldoor.inside = () => false; ldoor.lamp = new THREE.MeshBasicMaterial({ color: 0x39ff88, toneMapped: false }); box(0.5, 0.25, 0.2, ldoor.lamp, hx, 4.0, bz + 15.4);
   const fm = new THREE.MeshBasicMaterial({ color: 0xff2bd6, toneMapped: false });
   box(3.8, 0.25, 0.3, fm, hx, 3.65, bz + 15.3); box(0.25, 3.5, 0.3, fm, hx - 1.9, 1.85, bz + 15.3); box(0.25, 3.5, 0.3, fm, hx + 1.9, 1.85, bz + 15.3);
   const sign = labSign(hx, 6.6, bz + 15.2, 14, 3.2), small = labSign(hx - 8.8, 3.2, bz + 15.2, 3.4, 0.9);
@@ -1420,7 +1435,6 @@ function buildLab(tier) {
     comp: { x: IX + (tiny ? 0.5 : 0), z: -D + (tiny ? 1.45 : 1.9), r: tiny ? 1.6 : 2.8, t: 'Computer: upgrades en labs', k: 'shop', item: 'comp' },
     stash: { x: IX + W - (tiny ? 1.6 : 2.2), z: sz, r: tiny ? 1.9 : 2.8, t: 'Voorraadkast en inventory', k: 'stash', item: 'stash' },
     bed: { x: IX - W + (tiny ? 2.5 : 3.1), z: bz2, r: tiny ? 1.8 : 2.4, t: 'Slapen & opslaan', k: 'bed', item: 'bed' },
-    door: { x: IX, z: D - 1.2, r: 2.0, t: 'Lab verlaten', k: 'door' },
   };
   labItemsRefresh();
 }
@@ -1851,7 +1865,7 @@ function weaponFrame(dt) {
 function wepHud() {
   const el = $('wep'), cw = curWeapon(); if (!cw) { if (el.style.display !== 'none') el.style.display = 'none'; return; }
   el.style.display = 'block'; const W = WEAPONS[cw];
-  el.innerHTML = `${W.e} ${W.n}<span style="float:right">${ammoOf(cw)} kogels</span><div class="mini">1-5 = wisselen${php < 100 ? ' · ❤️ ' + Math.round(php) : ''}</div>`;
+  el.innerHTML = `<span style="display:flex;align-items:center;gap:6px">${gunIcon(cw, 34)} ${W.n}</span><span style="float:right">${ammoOf(cw)} kogels</span><div class="mini">1-5 = wisselen${php < 100 ? ' · ❤️ ' + Math.round(php) : ''}</div>`;
 }
 addEventListener('mousedown', (e) => { if (e.button === 0 && playing && document.pointerLockElement === canvas) { mouseDown = true; tryShoot(); } });
 addEventListener('mouseup', (e) => { if (e.button === 0) mouseDown = false; });
@@ -2157,7 +2171,7 @@ function interactables() {
     out.push({ d: dd - 0.4, t: behind ? '🤏 Zakkenrollen' : '🤫 Sluip van achteren naar hem toe', run: behind ? () => startPick(w) : () => toast('Loop van achteren naar hem toe, anders ziet hij je', 'msg') });
   }
   d = Math.hypot(P.x - HOME_DOOR.x, P.z - HOME_DOOR.z);
-  if (d < 3.2) out.push({ d, t: chase ? '🚫 Politie! Eerst kwijtraken' : 'Je lab binnengaan', run: enterLab });
+  if (d < 3.2 && chase) out.push({ d, t: '🚫 Politie! De deur zit op slot, eerst kwijtraken', run: enterLab });   // zonder politie loop je gewoon door de deur
   d = Math.hypot(P.x - C.x, P.z - C.z); if (d < 4.3) out.push({ d: d + 0.5, t: 'In de auto stappen', run: enterCar });
   for (const p of PROPS) if (S.props[p.id] != null) { d = Math.hypot(P.x - p.x, P.z - p.z); if (d < 3.6) out.push({ d, t: `${p.e} ${p.n}: huur ophalen (${eur(S.props[p.id])})`, run: () => collectRent(p) }); }
   for (const o of orders) if (o.state === 'active' && o.npc) { d = Math.hypot(P.x - o.spot.x, P.z - o.spot.z); if (d < 3.2) out.push({ d: d - 1, t: `Praten met ${o.cust.name}`, run: () => openDeal(o) }); }
@@ -2403,7 +2417,7 @@ function syncAll() { syncSlots(S.bag, S.bs, bagSlotsN()); syncSlots(S.stash, S.s
 function slotHTML(inv, i, k, n) {
   const o = k && !isSp(k) ? pk(k) : null, hot = inv === 'bag' && i < 5;
   const tip = k && isAmo(k) ? `${AMMO[k.slice(4)].n} · ${eur(AMMO[k.slice(4)].price)} per stuk` : k && isIng(k) ? `${INGS[k.slice(4)].n} · ${eur(ingPrice(k.slice(4)))} per stuk · geef het aan je kok` : k && isGun(k) ? `${WEAPONS[k.slice(4)].n} · zet hem in je hotbar en kies met 1-5` : k ? `${PRODUCTS[o.p].n} · ${QNAME[o.q]} (${'★'.repeat(o.q)}) · ${fxOf(k).map((f) => FX[f][1]).join(', ') || 'geen effect'} · ${eur(unitValue(k))} p/st` : '';
-  return `<div class="slot ${k ? 'has' : ''} ${hot ? 'hot' : ''} ${selSlot && selSlot.inv === inv && selSlot.i === i ? 'selSlot' : ''}" data-a="slot" data-inv="${inv}" data-i="${i}" draggable="${k ? 'true' : 'false'}" title="${tip}">${hot ? `<span class="sn">${i + 1}</span>` : ''}${k && isAmo(k) ? `<span class="sc">${n}x</span><span class="si">${AMMO[k.slice(4)].e}</span><span class="sl">${AMMO[k.slice(4)].n}</span>` : k && isIng(k) ? `<span class="sc">${n}x</span><span class="si">${INGS[k.slice(4)].e}</span><span class="sl">${INGS[k.slice(4)].n}</span>` : k && isGun(k) ? `<span class="si">${WEAPONS[k.slice(4)].e}</span><span class="sst">${ammoOf(k.slice(4))}🔸</span><span class="sl">${WEAPONS[k.slice(4)].n}</span>` : k ? `<span class="sc">${n}x</span><span class="si">${PRODUCTS[o.p].e}</span><span class="sst">${'★'.repeat(o.q)}</span><span class="sl">${PRODUCTS[o.p].n}</span>` : ''}</div>`;
+  return `<div class="slot ${k ? 'has' : ''} ${hot ? 'hot' : ''} ${selSlot && selSlot.inv === inv && selSlot.i === i ? 'selSlot' : ''}" data-a="slot" data-inv="${inv}" data-i="${i}" draggable="${k ? 'true' : 'false'}" title="${tip}">${hot ? `<span class="sn">${i + 1}</span>` : ''}${k && isAmo(k) ? `<span class="sc">${n}x</span><span class="si">${ammoIcon(k.slice(4))}</span><span class="sl">${AMMO[k.slice(4)].n}</span>` : k && isIng(k) ? `<span class="sc">${n}x</span><span class="si">${INGS[k.slice(4)].e}</span><span class="sl">${INGS[k.slice(4)].n}</span>` : k && isGun(k) ? `<span class="si">${gunIcon(k.slice(4))}</span><span class="sst">${ammoOf(k.slice(4))}🔸</span><span class="sl">${WEAPONS[k.slice(4)].n}</span>` : k ? `<span class="sc">${n}x</span><span class="si">${PRODUCTS[o.p].e}</span><span class="sst">${'★'.repeat(o.q)}</span><span class="sl">${PRODUCTS[o.p].n}</span>` : ''}</div>`;
 }
 function P_inv() {
   syncAll();
@@ -2438,7 +2452,7 @@ function buyShopKey(key, n) {
 }
 function shopSlotHTML(i, key) {
   const I = shopInfo(key), lock = I.lvl > lvl(), dead = lock || I.owned;
-  return `<div class="slot ${dead ? '' : 'has'} ${selSlot && selSlot.inv === 'shop' && selSlot.i === i ? 'selSlot' : ''}" data-a="slot" data-inv="shop" data-i="${i}" draggable="${dead ? 'false' : 'true'}" title="${I.n} · ${eur(I.price)}${I.stack ? ' per stuk' : ''}${lock ? ' · vanaf level ' + I.lvl : ''}" style="${dead ? 'opacity:.4' : ''}"><span class="si">${lock ? '🔒' : I.e}</span><span class="sc" style="color:#5dff9a">${I.owned ? '✓' : eur(I.price)}</span><span class="sl">${I.n}</span></div>`;
+  return `<div class="slot ${dead ? '' : 'has'} ${selSlot && selSlot.inv === 'shop' && selSlot.i === i ? 'selSlot' : ''}" data-a="slot" data-inv="shop" data-i="${i}" draggable="${dead ? 'false' : 'true'}" title="${I.n} · ${eur(I.price)}${I.stack ? ' per stuk' : ''}${lock ? ' · vanaf level ' + I.lvl : ''}" style="${dead ? 'opacity:.4' : ''}"><span class="si">${lock ? '🔒' : isGun(key) ? gunIcon(key.slice(4)) : isAmo(key) ? ammoIcon(key.slice(4)) : I.e}</span><span class="sc" style="color:#5dff9a">${I.owned ? '✓' : eur(I.price)}</span><span class="sl">${I.n}</span></div>`;
 }
 function P_market() { shopCtx = marketCtx; P_store('🛒 Supermarkt', 'Kassier: "Pak wat je nodig hebt." <b>Sleep</b> een product van <b>rechts naar links</b> naar je tas om het te kopen (of Shift+klik). De prijs per stuk staat erbij. Ingrediënten nemen geen ruimte in je tas in, geef ze daarna aan je kok.', true); }
 function P_store(title, sub, bulk) {
@@ -2479,7 +2493,7 @@ $('panel').addEventListener('dragend', () => { dragFrom = null; });
 function toggleInv() { if (panelName === 'inv') closePanel(); else if (!panelName && !phoneOpen && !pauseOv) { selSlot = null; openPanel('inv', P_inv); } }
 function hotbarFrame() {
   syncSlots(S.bag, S.bs, bagSlotsN()); let h = '';
-  for (let i = 0; i < 5; i++) { const k = S.bs[i]; h += `<div class="hb ${k ? '' : 'empty'} ${i === hotSel ? 'sel' : ''}" ${k ? `title="${isAmo(k) ? AMMO[k.slice(4)].n : isIng(k) ? INGS[k.slice(4)].n : isGun(k) ? WEAPONS[k.slice(4)].n : PRODUCTS[pk(k).p].n}"` : ''}><span class="n">${i + 1}</span>${k ? `<span class="e">${isAmo(k) ? AMMO[k.slice(4)].e : isIng(k) ? INGS[k.slice(4)].e : isGun(k) ? WEAPONS[k.slice(4)].e : PRODUCTS[pk(k).p].e}</span>` : ''}</div>`; }
+  for (let i = 0; i < 5; i++) { const k = S.bs[i]; h += `<div class="hb ${k ? '' : 'empty'} ${i === hotSel ? 'sel' : ''}" ${k ? `title="${isAmo(k) ? AMMO[k.slice(4)].n : isIng(k) ? INGS[k.slice(4)].n : isGun(k) ? WEAPONS[k.slice(4)].n : PRODUCTS[pk(k).p].n}"` : ''}><span class="n">${i + 1}</span>${k ? `<span class="e">${isAmo(k) ? ammoIcon(k.slice(4), 26) : isIng(k) ? INGS[k.slice(4)].e : isGun(k) ? gunIcon(k.slice(4), 36) : PRODUCTS[pk(k).p].e}</span>` : ''}</div>`; }
   if (h !== hotbarFrame.last) { $('hotbar').innerHTML = h; hotbarFrame.last = h; }
 }
 // ---------- Computer: upgrades ----------
@@ -3052,6 +3066,14 @@ function rainFrame(dt) {
 
 // ================= Hoofdlus =================
 let last = performance.now(), prevTm = S.tm, hudAcc = 0, saveAcc = 0, entTick = 0;
+let labTrig = 0;
+function labWalk(dt) {   // door de deur lopen = naar binnen / naar buiten (geen E nodig)
+  if (labTrig > 0) { labTrig -= dt; return; }
+  if (busting || chase) return;
+  const d = (labHouses[S.lab.tier] || {}).door; if (!d) return;
+  if (!P.inside && !P.inCar && d.open > 0.55 && Math.abs(P.x - d.cx) < 1.5 && P.z < d.cz + 0.95 && P.z > d.cz - 1.2) { labTrig = 1.4; enterLab(); }
+  else if (P.inside && P.z > LABGEO.D - 0.8 && Math.abs(P.x - IX) < 2.2) { labTrig = 1.4; leaveLab(); }
+}
 function sim(dt, t) {
   rainT -= dt; if (rainT <= 0) { rainTarget = rainTarget ? 0 : 1; rainT = rainTarget ? rnd(50, 100) : rnd(100, 240); }
   rain += (rainTarget - rain) * Math.min(1, dt * 0.25);
@@ -3059,6 +3081,7 @@ function sim(dt, t) {
   for (const p of PROPS) if (S.props[p.id] != null) S.props[p.id] = Math.min(p.rent * 3, S.props[p.id] + p.rent * dt * MINPS / 1440);
   if (S.tm >= 1440) { S.tm -= 1440; S.day++; payWages(); }
   if (P.inCar) driveCar(dt); else moveFoot(dt);
+  labWalk(dt);
   if (!P.inside) entitiesFrame(dt, t);
   drugFrame(dt); policeLogic(dt); weaponFrame(dt); ordersFrame(dt); potsFrame(dt); interFrame();
   entTick += dt; if (entTick > 5) { entTick = 0; const L = lvl(); spawnCops(Math.min(6, 2 + Math.floor(L / 2)), Math.min(6, 2 + Math.floor(L / 2))); }
