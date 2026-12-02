@@ -45,6 +45,12 @@ button { font-family: inherit; }
 #mm { display: block; width: 178px; height: 178px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.28); background: #0a0c12;
   box-shadow: 0 0 22px rgba(39,232,255,0.22); margin-top: 6px; margin-left: auto; }
 #comp { margin-top: 6px; font-size: 12px; font-weight: 800; color: var(--c); }
+#pickbar { position: absolute; left: 50%; bottom: 24%; transform: translateX(-50%); width: 260px; text-align: center; font-weight: 800; font-size: 13px; pointer-events: none; }
+#pickbar .pb { height: 10px; background: rgba(255,255,255,0.15); border-radius: 6px; overflow: hidden; margin-top: 5px; }
+#pickbar .pb i { display: block; height: 100%; width: 0; background: #5dff9a; }
+#pickbar .pb.d i { background: #ff5560; }
+#hurt { position: fixed; inset: 0; pointer-events: none; z-index: 30; box-shadow: inset 0 0 140px 50px rgba(255,0,0,0.65); opacity: 0; transition: opacity 0.2s; }
+#wep { margin-top: 8px; font-size: 12px; font-weight: 800; }
 #prompt { position: absolute; left: 50%; bottom: 17%; transform: translateX(-50%); padding: 10px 18px; border-radius: 12px; font-weight: 800; font-size: 16px;
   background: var(--bg); border: 1px solid var(--g); box-shadow: 0 0 22px rgba(57,255,136,0.35); display: none; white-space: nowrap; }
 #prompt kbd { background: var(--g); color: #04140b; padding: 2px 8px; border-radius: 6px; font-weight: 900; margin-right: 8px; }
@@ -207,6 +213,7 @@ input[type=range] { width: 100%; accent-color: var(--p); height: 24px; }
         <div id="bagbar"><span id="bagTxt">🎒 0/12</span><span id="stashTxt">📦 0</span></div>
         <div id="obj"></div>
         <div id="hi" style="display:none"></div>
+        <div id="wep" style="display:none"></div>
       </div>
     </div>
     <div id="hudR">
@@ -215,6 +222,8 @@ input[type=range] { width: 100%; accent-color: var(--p); height: 24px; }
       <div id="comp"></div>
     </div>
     <div id="prompt"><kbd>E</kbd><span id="promptT"></span></div>
+    <div id="pickbar" style="display:none"><div id="pickT">🤏 Zakkenrollen…</div><div class="pb"><i id="pickI"></i></div><div class="pb d"><i id="pickD"></i></div></div>
+    <div id="hurt"></div>
     <div id="hotbar"></div>
     <div id="speedo"><b id="spd">0</b><span>km/u</span></div>
     <div id="toasts"></div>
@@ -225,7 +234,7 @@ input[type=range] { width: 100%; accent-color: var(--p); height: 24px; }
   <div id="touch">
     <div id="stick"><i id="knob"></i></div>
     <div id="lookpad"></div>
-    <div id="tb"><button id="tbE">E</button><button id="tbF">💊</button><button id="tbP">📱</button><button id="tbI">🎒</button><button id="tbS">Ren</button><button id="tbB">Rem</button></div>
+    <div id="tb"><button id="tbE">E</button><button id="tbF">💊</button><button id="tbG">🔫</button><button id="tbP">📱</button><button id="tbI">🎒</button><button id="tbS">Ren</button><button id="tbB">Rem</button></div>
   </div>
 
   <div id="ov"><div id="panel"></div></div>
@@ -692,7 +701,7 @@ const UPG = {
 
 // ---------- Opslag ----------
 const SAVEKEY = 'arcade_schedule2_save';
-const newState = () => ({ v: 1, props: {}, biz: '', bs: [], ss: [], lab: { tier: 0, has: { pot: false, stash: false, bed: false, comp: false } }, cash: 450, earned: 0, xp: 0, day: 1, tm: 20 * 60 + 40, up: {}, stash: {}, bag: {}, pots: [], recipe: null, cookRest: false, unl: {}, st: { deals: 0, sold: 0, busted: 0, cooked: 0 }, saved: Date.now() });
+const newState = () => ({ v: 1, props: {}, biz: '', bs: [], ss: [], lab: { tier: 0, has: { pot: false, stash: false, bed: false, comp: false } }, cash: 450, earned: 0, xp: 0, day: 1, tm: 20 * 60 + 40, up: {}, stash: {}, bag: {}, pots: [], recipe: null, weapons: {}, ammo: {}, wsel: null, cookRest: false, unl: {}, st: { deals: 0, sold: 0, busted: 0, cooked: 0 }, saved: Date.now() });
 let S = newState();
 const hasSave = () => { try { const o = JSON.parse(localStorage.getItem(SAVEKEY)); return !!(o && o.v); } catch (e) { return false; } };
 function loadState() {
@@ -802,6 +811,8 @@ const sfx = {
   buy: () => { tone(660, 0.08, 'square', 0.04); tone(990, 0.12, 'square', 0.04, 0, 0.07); },
   ready: () => { tone(740, 0.12, 'triangle', 0.06); tone(988, 0.12, 'triangle', 0.06, 0, 0.12); tone(1480, 0.2, 'triangle', 0.06, 0, 0.24); },
   step: () => noise(0.05, 0.02, 900, 300),
+  shot: (id) => { noise(id === 'shotgun' ? 0.28 : 0.14, id === 'shotgun' ? 0.22 : 0.15, 3200, 150); tone(id === 'smg' ? 160 : 100, 0.1, 'square', 0.06, -60); },
+  hit: () => tone(260, 0.06, 'square', 0.05, -80),
 };
 let sirT = 0;
 function audioFrame(dt, carSpeed, inCarNow, chaseNear, rainAmt, indoors) {
@@ -1378,7 +1389,7 @@ let playing = false, panelName = null, phoneOpen = false, phoneTab = 'msg', paus
 let rain = 0, rainTarget = 0, rainT = 70;
 let heat = 0, chase = false, susp = 0, caughtT = 0, busting = false, wpId = 0, copFlash = 0;
 const orders = []; let orderTimer = 5, orderSeq = 1;
-const keys = {}; const touchIn = { x: 0, z: 0, sprint: false, brake: false };
+const keys = {}; const touchIn = { x: 0, z: 0, sprint: false, brake: false, e: false, fire: false };
 const IS_TOUCH = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
 const DAYSEC = 480;   // een speeldag = 8 minuten
 const MINPS = 1440 / DAYSEC;
@@ -1572,18 +1583,18 @@ function copsSeeDeal() {
   heat = Math.max(heat, h, Math.min(100, heat + 5));
   if (h >= 62) toast('👮 Een agent zag de deal!', 'bad');
 }
-function bust() {
+function bust(reason) {
   if (busting) return; busting = true; sfx.bad();
   const had = totalOf(S.bag), fine = Math.round(Math.min(S.cash * 0.2, 9000));
   $('fade').style.opacity = 1;
   setTimeout(() => {
-    S.cash -= fine; S.bag = {}; S.st.busted++; heat = 0; susp = 0; caughtT = 0; chase = false;
+    S.cash -= fine; S.bag = {}; S.st.busted++; heat = 0; susp = 0; caughtT = 0; chase = false; php = 100; armedChase = false; rob.w = null;
     for (const c of cops.concat(footCops)) setPatrol(c);
     P.inCar = false; P.inside = false; P.x = HOME_DOOR.x; P.z = HOME_DOOR.z + 2.7; P.yaw = Math.PI; P.pitch = 0; P.vx = P.vz = 0; parkCar();
     S.tm += 150; for (const o of orders.slice()) if (o.state === 'active') dropOrder(o);
     saveState(); busting = false; $('fade').style.opacity = 0;
     openPanel('busted', () => {
-      $('panel').innerHTML = `<h2>🚔 Gepakt!</h2><div class="sub">De politie heeft je aangehouden en je naar huis gebracht.</div>
+      $('panel').innerHTML = `<h2>${reason === 'shot' ? '🩸 Neergeschoten!' : '🚔 Gepakt!'}</h2><div class="sub">${reason === 'shot' ? 'De politie heeft je neergeschoten. Een ambulance bracht je naar huis.' : 'De politie heeft je aangehouden en je naar huis gebracht.'}</div>
         <div class="card"><div class="sgrow"><span>Boete</span><b class="bad">-${eur(fine)}</b></div><div class="sgrow"><span>Inbeslaggenomen uit je tas</span><b class="bad">${had} stuks</b></div>
         <div class="sgrow"><span>Voorraad in je kast</span><b class="good">Veilig ✓</b></div></div>
         <div class="mini" style="margin-bottom:12px">Tip: neem niet te veel mee en let op agenten voordat je een deal doet.</div>
@@ -1591,6 +1602,166 @@ function bust() {
     });
   }, 420);
 }
+
+// ================= Wapenshop, schieten en zakkenrollen =================
+const GUNSHOP = { x: 5.2, z: 72 };
+const WEAPONS = {
+  pistol: { n: 'Pistool', e: '🔫', price: 500, lvl: 2, pack: 24, packPrice: 120, start: 12, dmg: 1, rate: 0.38, range: 48, pellets: 1, spread: 0.012, auto: false, desc: 'Betrouwbaar en goedkoop. 3 schoten voor een agent.' },
+  shotgun: { n: 'Shotgun', e: '💥', price: 2200, lvl: 4, pack: 12, packPrice: 180, start: 8, dmg: 1, rate: 0.95, range: 26, pellets: 7, spread: 0.07, auto: false, desc: 'Dodelijk van dichtbij, 1 schot is vaak genoeg. Kort bereik.' },
+  smg: { n: 'Machinepistool', e: '🔫', price: 5500, lvl: 6, pack: 60, packPrice: 300, start: 40, dmg: 0.5, rate: 0.085, range: 38, pellets: 1, spread: 0.03, auto: true, desc: 'Houd de knop ingedrukt voor vuur. Snel door je kogels heen.' },
+};
+{ // het wapenwinkeltje op het trottoir
+  const g = new THREE.Group();
+  box(3.2, 3.0, 2.4, plain(0x23262f, 0.6, 0.4), GUNSHOP.x + 3.2, 1.5, GUNSHOP.z, g);
+  box(0.3, 2.2, 1.4, emis(0xff3b4a, 1.4), GUNSHOP.x + 1.5, 1.2, GUNSHOP.z, g);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: neonTex('WAPENSHOP', '#ff3b4a', 512, 128), transparent: true, depthWrite: false, fog: false }));
+  sp.scale.set(3.4, 0.85, 1); sp.position.set(GUNSHOP.x + 1.2, 3.6, GUNSHOP.z); g.add(sp);
+  scene.add(g);
+  colliders.push({ x0: GUNSHOP.x + 1.6, x1: GUNSHOP.x + 4.8, z0: GUNSHOP.z - 1.2, z1: GUNSHOP.z + 1.2 });
+}
+let php = 100, hurtT = 0, armedChase = false, fireCd = 0, mouseDown = false, recoil = 0, noHit = 0;
+const tracers = [];
+const weaponOwned = () => Object.keys(WEAPONS).filter((k) => S.weapons[k]);
+function cycleWeapon() {
+  const own = weaponOwned(); if (!own.length) { toast('Je hebt nog geen wapen. Koop er een bij de wapenshop (🔫 op je kaart)', 'bad'); return; }
+  const i = S.wsel ? own.indexOf(S.wsel) : -1; S.wsel = i + 1 < own.length ? own[i + 1] : null;
+  sfx.click(); toast(S.wsel ? `${WEAPONS[S.wsel].e} ${WEAPONS[S.wsel].n} in de hand (${S.ammo[S.wsel] || 0} kogels)` : '✋ Wapen weggestoken');
+}
+function P_guns() {
+  const L = lvl();
+  $('panel').innerHTML = `<h2>🔫 Wapenshop <button class="x" data-a="close">✕</button></h2><div class="sub">"Geen vragen, wel cash." Schiet je op de politie, dan krijg je meteen 5 sterren en schieten ze terug. Wissel van wapen met <b>Q</b>, schiet met de linkermuisknop.</div>` +
+    Object.keys(WEAPONS).map((id) => { const W = WEAPONS[id], own = S.weapons[id], lock = W.lvl > L; return `<div class="card"><h3>${W.e} ${W.n} ${own ? '<span class="chip">in bezit</span>' : ''}</h3><div class="mini">${W.desc}</div><div class="row" style="margin-top:8px">${own ? `<button class="btn alt" data-a="gunEq" data-w="${id}">${S.wsel === id ? '✅ In de hand' : 'In de hand nemen'}</button><button class="btn" data-a="gunAmmo" data-w="${id}" ${S.cash < W.packPrice ? 'disabled' : ''}>+${W.pack} kogels · ${eur(W.packPrice)}</button><span class="mini">Je hebt er ${S.ammo[id] || 0}</span>` : `<button class="btn" data-a="gunBuy" data-w="${id}" ${lock || S.cash < W.price ? 'disabled' : ''}>${lock ? '🔒 Level ' + W.lvl : 'Kopen · ' + eur(W.price)}</button>`}</div></div>`; }).join('');
+}
+function regGunActions() {
+actions.gunBuy = (d) => { const W = WEAPONS[d.w]; if (!W || S.weapons[d.w] || lvl() < W.lvl || S.cash < W.price) return; S.cash -= W.price; S.weapons[d.w] = true; S.ammo[d.w] = (S.ammo[d.w] || 0) + W.start; S.wsel = d.w; sfx.buy(); toast(`${W.e} ${W.n} gekocht (${W.start} kogels)`, 'good'); saveState(); rerender(); };
+actions.gunAmmo = (d) => { const W = WEAPONS[d.w]; if (!W || !S.weapons[d.w] || S.cash < W.packPrice) return; S.cash -= W.packPrice; S.ammo[d.w] = (S.ammo[d.w] || 0) + W.pack; sfx.buy(); saveState(); rerender(); };
+actions.gunEq = (d) => { if (S.weapons[d.w]) { S.wsel = d.w; sfx.click(); rerender(); } };
+}
+
+// ---- schieten ----
+function gunViewmodel() {
+  const g = new THREE.Group(); g.visible = false;
+  const m = new THREE.MeshBasicMaterial({ color: 0x2c2f3a }), m2 = new THREE.MeshBasicMaterial({ color: 0x101116 });
+  const part = (w, h, d, x, y, z, mat) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); b.position.set(x, y, z); g.add(b); return b; };
+  g.userData.build = (id) => {
+    while (g.children.length) g.remove(g.children[0]);
+    if (id === 'shotgun') { part(0.07, 0.08, 0.75, 0, 0, -0.2, m); part(0.05, 0.05, 0.5, 0, 0.06, -0.45, m2); part(0.09, 0.12, 0.3, 0, -0.04, 0.2, m2); }
+    else if (id === 'smg') { part(0.07, 0.09, 0.5, 0, 0, -0.1, m); part(0.04, 0.04, 0.25, 0, 0.01, -0.45, m2); part(0.05, 0.2, 0.07, 0, -0.14, 0, m2); part(0.06, 0.1, 0.1, 0, -0.07, 0.17, m2); }
+    else { part(0.06, 0.09, 0.32, 0, 0, -0.1, m); part(0.05, 0.12, 0.08, 0, -0.1, 0.02, m2); }
+    g.userData.id = id;
+  };
+  g.position.set(0.24, -0.22, -0.5); camera.add(g); scene.add(camera);
+  return g;
+}
+const gunVM = gunViewmodel();
+function wallDist(ox, oz, dx, dz, maxS) {   // afstand tot het eerste gebouw langs de straal (horizontaal)
+  const l = Math.hypot(dx, dz); if (l < 1e-6) return maxS;
+  const ux = dx / l, uz = dz / l;
+  for (let s = 1; s < maxS * l; s += 0.9) { const x = ox + ux * s, z = oz + uz * s; for (let i = 0; i < colliders.length; i++) { const b = colliders[i]; if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1) return s / l; } }
+  return maxS;
+}
+function rayTargets(ox, oy, oz, dx, dy, dz, range) {
+  const l2 = dx * dx + dz * dz; if (l2 < 1e-8) return null;
+  const wall = wallDist(ox, oz, dx, dz, range); let best = null;
+  const test = (w, r, h) => {
+    const sx = w.x - ox, sz = w.z - oz, s = (sx * dx + sz * dz) / l2; if (s < 0.3 || s > Math.min(range, wall)) return;
+    const px = ox + s * dx - w.x, pz = oz + s * dz - w.z; if (px * px + pz * pz > r * r) return;
+    const y = oy + s * dy; if (y < 0 || y > h) return;
+    if (!best || s < best.s) best = { w, s };
+  };
+  for (const w of footCops) test(w, 0.55, 1.95);
+  for (const w of cops) test(w, 1.5, 1.7);
+  return { best, wall };
+}
+function killCop(w) {
+  const arr = w.kind === 'cop' ? cops : footCops, i = arr.indexOf(w); if (i >= 0) arr.splice(i, 1);
+  if (w.kind === 'fcop') { w.mesh.rotation.set(-Math.PI / 2, w.hd, 0); w.mesh.position.y = 0.3; }
+  setTimeout(() => scene.remove(w.mesh), w.kind === 'cop' ? 1200 : 4000);
+  S.st.shot = (S.st.shot || 0) + 1; heat = 100; armedChase = true; shake = 0.5;
+  toast(w.kind === 'cop' ? '💥 Politieauto uitgeschakeld! Alle eenheden komen op je af!' : '💀 Agent neergeschoten! Alle eenheden komen op je af!', 'bad'); sfx.bad();
+}
+function tryShoot() {
+  const id = S.wsel; if (!id || fireCd > 0 || !playing) return; const W = WEAPONS[id];
+  if (P.inside || P.inCar || panelName || phoneOpen || pauseOv || busting) return;
+  if (!(S.ammo[id] > 0)) { toast('Geen kogels meer! Koop er bij de wapenshop.', 'bad'); fireCd = 0.6; sfx.click(); return; }
+  S.ammo[id]--; fireCd = W.rate; recoil = 1; sfx.shot(id); shake = Math.max(shake, id === 'shotgun' ? 0.35 : 0.14);
+  const ox = P.x, oy = 1.68 + P.y, oz = P.z, rx = Math.cos(P.yaw), rz = -Math.sin(P.yaw);
+  let hitCop = false, kills = [];
+  for (let k = 0; k < W.pellets; k++) {
+    const yaw = P.yaw + (Math.random() - 0.5) * W.spread * 2, pit = P.pitch + (Math.random() - 0.5) * W.spread * 2;
+    const dx = -Math.sin(yaw) * Math.cos(pit), dy = Math.sin(pit), dz = -Math.cos(yaw) * Math.cos(pit);
+    const r = rayTargets(ox, oy, oz, dx, dy, dz, W.range); let s = r ? r.wall : W.range;
+    if (r && r.best) {
+      s = r.best.s; const w = r.best.w; w.hp = (w.hp == null ? (w.kind === 'cop' ? 8 : 3) : w.hp) - W.dmg; hitCop = true;
+      if (w.hp <= 0 && !kills.includes(w)) kills.push(w);
+    }
+    if (k < 3) {
+      const a = new THREE.Vector3(ox + dx * 0.8 + rx * 0.2, oy - 0.15, oz + dz * 0.8 + rz * 0.2), b = new THREE.Vector3(ox + dx * Math.min(s, W.range), oy + dy * Math.min(s, W.range), oz + dz * Math.min(s, W.range));
+      const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([a, b]), new THREE.LineBasicMaterial({ color: 0xffe9a0, transparent: true, opacity: 0.9, fog: false }));
+      scene.add(ln); tracers.push({ ln, life: 0.07 });
+    }
+  }
+  if (hitCop) { sfx.hit(); heat = 100; armedChase = true; }
+  else { let near = false; for (const c of cops.concat(footCops)) if (Math.hypot(c.x - P.x, c.z - P.z) < 80) near = true; if (near) { heat = Math.max(heat, 100); armedChase = true; } else heat = Math.min(100, Math.max(heat, 0) + 10); }
+  for (const w of kills) killCop(w);
+  if (!(S.ammo[id] > 0)) toast('🔫 Je laatste kogel is op!', 'bad');
+}
+function hurt(n) { php -= n; hurtT = 0.25; sfx.bad(); shake = Math.max(shake, 0.4); if (php <= 0) { php = 100; bust('shot'); } }
+function weaponFrame(dt) {
+  fireCd = Math.max(0, fireCd - dt); recoil = Math.max(0, recoil - dt * 7);
+  if (S.wsel && (touchIn.fire || (mouseDown && WEAPONS[S.wsel].auto))) tryShoot();
+  for (let i = tracers.length - 1; i >= 0; i--) { const t = tracers[i]; t.life -= dt; t.ln.material.opacity = Math.max(0, t.life / 0.07); if (t.life <= 0) { scene.remove(t.ln); t.ln.geometry.dispose(); tracers.splice(i, 1); } }
+  // agenten schieten terug als jij begonnen bent
+  if (!chase || P.inside) armedChase = false;
+  if (armedChase) for (const w of cops.concat(footCops)) {
+    if (w.mode !== 'chase') continue;
+    w.fireT = (w.fireT == null ? rnd(0.5, 1.6) : w.fireT) - dt;
+    if (w.fireT <= 0) { w.fireT = rnd(1.0, 1.9); const d = Math.hypot(w.x - P.x, w.z - P.z); if (d < (w.kind === 'cop' ? 24 : 30)) { tone(120, 0.1, 'square', 0.04, -50); if (Math.random() < (P.inCar ? 0.16 : 0.34)) hurt(w.kind === 'cop' ? 7 : 9); } }
+  }
+  if (hurtT > 0) hurtT -= dt; else if (php < 100) php = Math.min(100, php + dt * 3.5);
+  $('hurt').style.opacity = hurtT > 0 ? 1 : String(Math.max(0, (100 - php) / 100) * 0.9);
+  pickFrame(dt);
+  // wapen in beeld
+  const show = !!S.wsel && !P.inCar && !P.inside && playing && !panelName && !phoneOpen;
+  gunVM.visible = show;
+  if (show) { if (gunVM.userData.id !== S.wsel) gunVM.userData.build(S.wsel); gunVM.position.set(0.24, -0.22 + recoil * 0.02, -0.5 + recoil * 0.07); gunVM.rotation.x = recoil * 0.12; }
+}
+function wepHud() {
+  const el = $('wep'); if (!S.wsel) { if (el.style.display !== 'none') el.style.display = 'none'; return; }
+  el.style.display = 'block'; const W = WEAPONS[S.wsel];
+  el.innerHTML = `${W.e} ${W.n}<span style="float:right">${S.ammo[S.wsel] || 0} kogels</span><div class="mini">Q = wisselen${php < 100 ? ' · ❤️ ' + Math.round(php) : ''}</div>`;
+}
+addEventListener('mousedown', (e) => { if (e.button === 0 && playing && document.pointerLockElement === canvas) { mouseDown = true; tryShoot(); } });
+addEventListener('mouseup', (e) => { if (e.button === 0) mouseDown = false; });
+
+// ---- zakkenrollen (zoals in Schedule 1): sluip van achteren, houd E vast, laat je niet zien ----
+const rob = { w: null, p: 0, det: 0 };
+function startPick(w) { if (rob.w || w.robT > 0) return; rob.w = w; rob.p = 0; rob.det = 0; w.frozen = true; }
+function endPick(w) { if (w) { w.frozen = false; w.robT = 120; } rob.w = null; $('pickbar').style.display = 'none'; }
+function pickFrame(dt) {
+  for (const w of peds) if (w.robT > 0) w.robT -= dt;
+  const w = rob.w; if (!w) return;
+  const holding = keys.KeyE || touchIn.e;
+  const dx = P.x - w.x, dz = P.z - w.z, d = Math.hypot(dx, dz) || 1, dot = (Math.sin(w.hd) * dx + Math.cos(w.hd) * dz) / d;
+  if (!holding || d > 2.9 || P.inCar || P.inside || panelName || phoneOpen) { w.frozen = false; w.robT = 15; rob.w = null; $('pickbar').style.display = 'none'; if (!holding) toast('Je liet los: hij merkte niks.', 'msg'); return; }
+  rob.p += dt / 2.4;
+  let seen = dot > 0.3 ? 1.6 : dot > -0.05 ? 0.45 : 0;      // hij kijkt je kant op
+  for (const c of cops.concat(footCops)) if (c.mode !== 'chase' && Math.hypot(c.x - P.x, c.z - P.z) < 16) seen += 0.5;   // een agent kijkt mee
+  rob.det = clamp(rob.det + (seen - 0.12) * dt, 0, 1.2);
+  $('pickbar').style.display = 'block'; $('pickI').style.width = Math.min(100, rob.p * 100) + '%'; $('pickD').style.width = Math.min(100, rob.det * 100) + '%';
+  if (rob.det >= 1) {
+    toast('😡 "ZAKKENROLLER!" Hij merkte het en belt de politie!', 'bad'); sfx.bad(); heat = Math.max(heat, 42); endPick(w); return;
+  }
+  if (rob.p >= 1) {
+    const loot = Math.round(rnd(25, 95) * (1 + lvl() * 0.25)); S.cash += loot; S.st.pick = (S.st.pick || 0) + 1;
+    let extra = '';
+    if (Math.random() < 0.2) { const ps = listedProds(); const prod = ps.length ? pick2(ps) : null; if (prod && totalOf(S.bag) < bagCap()) { addInv(S.bag, mkKey(prod, rint(1, 3), []), 1); syncSlots(S.bag, S.bs, bagSlotsN()); extra = ` en 1× ${PRODUCTS[prod].e} ${PRODUCTS[prod].n}`; } }
+    let seenCop = false; for (const c of cops.concat(footCops)) if (Math.hypot(c.x - P.x, c.z - P.z) < 22) seenCop = true;
+    if (seenCop) { heat = Math.max(heat, 62); toast('👮 Een agent zag het!', 'bad'); } else heat = Math.min(100, heat + 4);
+    sfx.cash(); toast(`🤏 Gelukt! Je pikte <b>${eur(loot)}</b>${extra}`, 'good'); endPick(w);
+  }
+}
+const pick2 = (a) => a[(Math.random() * a.length) | 0];
 
 // ================= Drugs gebruiken (F) =================
 // Per drug: effect (duur in seconden), hoeveel dosis erbij komt, hoe snel die zakt, en waarom je dood kan gaan.
@@ -1670,7 +1841,7 @@ function entitiesFrame(dt, tNow) {
     u.sR.material.opacity = lit && fl ? 1 : 0.15; u.sB.material.opacity = lit && !fl ? 1 : 0.15;
     u.R.color.setHex(fl ? 0xff3050 : 0x300008); u.B.color.setHex(fl ? 0x0a1030 : 0x4a70ff);
   }
-  for (const w of peds) { stepWalker(w, dt); wrapPos(w); animHuman(w.mesh, tNow, w.spd); w.mesh.visible = dist2(w.x, w.z, pp.x, pp.z) < 170 * 170; }
+  for (const w of peds) { if (!w.frozen) stepWalker(w, dt); wrapPos(w); animHuman(w.mesh, tNow, w.frozen ? 0 : w.spd); w.mesh.visible = dist2(w.x, w.z, pp.x, pp.z) < 170 * 170; }
   for (const w of footCops) {
     if (w.mode === 'chase') {
       const dx = pp.x - w.x, dz = pp.z - w.z, d = Math.hypot(dx, dz) || 1, sp = 6.4;
@@ -1796,7 +1967,15 @@ function interactables() {
     return out;
   }
   if (P.inCar) { out.push({ d: 0, t: 'Uitstappen', run: exitCar }); return out; }
-  let d = Math.hypot(P.x - HOME_DOOR.x, P.z - HOME_DOOR.z);
+  let d = Math.hypot(P.x - GUNSHOP.x, P.z - GUNSHOP.z);
+  if (d < 4.6) out.push({ d, t: '🔫 Wapenshop', run: () => openPanel('guns', P_guns) });
+  for (const w of peds) {
+    if (w.robT > 0 || rob.w) continue;
+    const dx = P.x - w.x, dz = P.z - w.z, dd = Math.hypot(dx, dz); if (dd > 2.4) continue;
+    const behind = (Math.sin(w.hd) * dx + Math.cos(w.hd) * dz) / (dd || 1) < -0.35;
+    out.push({ d: dd - 0.4, t: behind ? '🤏 Zakkenrollen (houd E vast)' : '🤫 Sluip van achteren naar hem toe', run: behind ? () => startPick(w) : () => toast('Loop van achteren naar hem toe, anders ziet hij je', 'msg') });
+  }
+  d = Math.hypot(P.x - HOME_DOOR.x, P.z - HOME_DOOR.z);
   if (d < 3.2) out.push({ d, t: chase ? '🚫 Politie! Eerst kwijtraken' : 'Je lab binnengaan', run: enterLab });
   d = Math.hypot(P.x - C.x, P.z - C.z); if (d < 4.3) out.push({ d: d + 0.5, t: 'In de auto stappen', run: enterCar });
   for (const p of PROPS) if (S.props[p.id] != null) { d = Math.hypot(P.x - p.x, P.z - p.z); if (d < 3.6) out.push({ d, t: `${p.e} ${p.n}: huur ophalen (${eur(S.props[p.id])})`, run: () => collectRent(p) }); }
@@ -1876,6 +2055,7 @@ function dealerRun() {
 
 // ================= Paneel-systeem =================
 const actions = {};
+regGunActions();
 let panelFn = null;
 function openPanel(name, fn) {
   if (phoneOpen) closePhone(true);
@@ -2291,6 +2471,7 @@ function drawMini() {
     for (const o of activeOrders()) pin(o.spot.x, o.spot.z, '#ffd23c', o.id === wpId ? 9 : 6.5, true);
     for (const p of PROPS) if (S.props[p.id] != null) pin(p.x, p.z, '#39ff88', 6, true);
     for (const w of dealerNPCs) pin(w.x, w.z, '#b05cff', 6, true);
+    pin(GUNSHOP.x, GUNSHOP.z, '#ff3b4a', 6, true);
     if (!P.inCar) pin(C.x, C.z, '#27e8ff', 4.5, false);
   }
   ctx.restore();
@@ -2307,7 +2488,7 @@ function drawBig() {
   dot(HOME_DOOR.x, HOME_DOOR.z, '#ff2bd6', 5); ctx.fillStyle = '#fff'; ctx.fillText('🏠', HOME_DOOR.x, HOME_DOOR.z - 7);
   for (const o of activeOrders()) { dot(o.spot.x, o.spot.z, '#ffd23c', o.id === wpId ? 7 : 5); }
   for (const p of PROPS) if (S.props[p.id] != null) dot(p.x, p.z, '#39ff88', 5);
-  if (!P.inside) { for (const c of cops) dot(c.x, c.z, c.mode === 'chase' ? '#ff3050' : '#4a70ff', 3.5); dot(C.x, C.z, '#27e8ff', 3.5); for (const w of dealerNPCs) { dot(w.x, w.z, '#b05cff', 4.5); ctx.fillStyle = '#fff'; ctx.fillText('🕴️', w.x, w.z - 6); } }
+  if (!P.inside) { for (const c of cops) dot(c.x, c.z, c.mode === 'chase' ? '#ff3050' : '#4a70ff', 3.5); dot(C.x, C.z, '#27e8ff', 3.5); dot(GUNSHOP.x, GUNSHOP.z, '#ff3b4a', 5); ctx.fillStyle = '#fff'; ctx.fillText('🔫', GUNSHOP.x, GUNSHOP.z - 7); for (const w of dealerNPCs) { dot(w.x, w.z, '#b05cff', 4.5); ctx.fillStyle = '#fff'; ctx.fillText('🕴️', w.x, w.z - 6); } }
   const pp = here(); dot(pp.x, pp.z, '#fff', 5);
 }
 
@@ -2349,7 +2530,7 @@ function hudFrame() {
   $('repBar').style.width = (nxt ? (S.xp - XPT[L]) / (nxt - XPT[L]) * 100 : 100) + '%';
   $('clk').textContent = `Dag ${S.day} · ${clockTxt()}`; $('dn').textContent = dayF() > 0.5 ? '☀️' : '🌙';
   $('bagTxt').textContent = `🎒 ${totalOf(S.bag)}/${bagCap()}`; $('stashTxt').textContent = `📦 ${totalOf(S.stash)}`;
-  drugHud();
+  drugHud(); wepHud();
   const ob = objective(); if (ob !== lastObj) { $('obj').innerHTML = ob; lastObj = ob; }
   const stars = Math.ceil(heat / 20);
   if (stars !== lastHeat) { lastHeat = stars; $('heat').innerHTML = [1, 2, 3, 4, 5].map((i) => `<span class="${i <= stars ? 'on' : 'off'}">★</span>`).join(''); }
@@ -2573,7 +2754,7 @@ function sim(dt, t) {
   if (S.tm >= 1440) { S.tm -= 1440; S.day++; payWages(); }
   if (P.inCar) driveCar(dt); else moveFoot(dt);
   if (!P.inside) entitiesFrame(dt, t);
-  drugFrame(dt); policeLogic(dt); ordersFrame(dt); potsFrame(dt); interFrame();
+  drugFrame(dt); policeLogic(dt); weaponFrame(dt); ordersFrame(dt); potsFrame(dt); interFrame();
   entTick += dt; if (entTick > 5) { entTick = 0; const L = lvl(); spawnCops(Math.min(6, 2 + Math.floor(L / 2)), Math.min(6, 2 + Math.floor(L / 2))); }
   saveAcc += dt; if (saveAcc > 20) { saveAcc = 0; saveState(); }
 }
@@ -2624,7 +2805,7 @@ $('btnNew').onclick = () => { if (hasSave() && !confirm('Je opgeslagen spel word
 let PHONE_KEY = 'KeyP', PHONE_NAME = 'P', rebinding = false;
 try { const v = JSON.parse(localStorage.getItem('s2_phonekey')); if (v && v.code) { PHONE_KEY = v.code; PHONE_NAME = v.name; } } catch (e) { /* */ }
 function phoneKeyName() { return PHONE_NAME; }
-const RESERVED = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyE', 'KeyM', 'Tab', 'Space', 'ShiftLeft', 'ShiftRight', 'KeyF', 'Escape', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter'];
+const RESERVED = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyE', 'KeyM', 'Tab', 'Space', 'ShiftLeft', 'ShiftRight', 'KeyF', 'KeyQ', 'Escape', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter'];
 function showPhoneKey() { $('phKeyBtn').textContent = rebinding ? 'Druk op een toets…' : PHONE_NAME; $('kP').textContent = PHONE_NAME; }
 showPhoneKey();
 $('phKeyBtn').addEventListener('pointerdown', (e) => { e.stopPropagation(); });
@@ -2662,6 +2843,7 @@ addEventListener('keydown', (e) => {
   if (/^Digit[1-5]$/.test(e.code) && !panelName && !phoneOpen) { hotSel = +e.code[5] - 1; sfx.click(); return; }
   if (e.code === 'KeyE') { if (panelName || phoneOpen || pauseOv) return; if (curInter) curInter.run(); }
   if (e.code === 'KeyF') { if (panelName || phoneOpen || pauseOv) return; useDrug(); }
+  if (e.code === 'KeyQ') { if (panelName || phoneOpen || pauseOv) return; cycleWeapon(); }
 });
 addEventListener('keyup', (e) => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
@@ -2679,7 +2861,10 @@ if (IS_TOUCH) {
   lp.addEventListener('pointermove', (e) => { if (e.pointerId !== lid || panelName || phoneOpen) return; P.yaw -= (e.clientX - lx) * 0.006; P.pitch = clamp(P.pitch - (e.clientY - ly) * 0.006, -1.4, 1.4); lx = e.clientX; ly = e.clientY; });
   lp.addEventListener('pointerup', () => { lid = null; });
   $('tbF').addEventListener('pointerdown', () => { if (!panelName && !phoneOpen) useDrug(); });
-  $('tbE').addEventListener('pointerdown', () => { if (!panelName && !phoneOpen && curInter) curInter.run(); });
+  $('tbG').addEventListener('pointerdown', () => { touchIn.fire = true; if (!panelName && !phoneOpen) tryShoot(); });
+  $('tbG').addEventListener('pointerup', () => { touchIn.fire = false; }); $('tbG').addEventListener('pointercancel', () => { touchIn.fire = false; });
+  $('tbE').addEventListener('pointerup', () => { touchIn.e = false; }); $('tbE').addEventListener('pointercancel', () => { touchIn.e = false; });
+  $('tbE').addEventListener('pointerdown', () => { touchIn.e = true; if (!panelName && !phoneOpen && curInter) curInter.run(); });
   $('tbI').addEventListener('pointerdown', () => toggleInv());
   $('tbP').addEventListener('pointerdown', () => { if (phoneOpen) closePhone(); else if (!panelName) openPhone(); });
   for (const [id, k] of [['tbS', 'sprint'], ['tbB', 'brake']]) { const b = $(id); b.addEventListener('pointerdown', () => { touchIn[k] = true; }); b.addEventListener('pointerup', () => { touchIn[k] = false; }); b.addEventListener('pointercancel', () => { touchIn[k] = false; }); }
@@ -2693,7 +2878,7 @@ ArcadeCore.cheat('🚨 Politie weg', () => { heat = 0; });
 // begin: stad bevolken en de titelscène laten draaien
 spawnTraffic(12); spawnPeds(20); spawnCops(2, 2);
 buildCar(); setLabTier(0); hudFrame();
-if (location.hash === '#debug') window.__s2 = { interactables, labBoxes, dealerNPCs, peds, drug, useDrug, cookNPCs, labItems, IXv: () => IX, get S() { return S; }, P, C, orders, cops, footCops, traffic, actions, keys, openPanel, openDeal, newOrder, acceptOrder, start, bust, THREE, scene, camera, renderer, get heat() { return heat; }, set heat(v) { heat = v; }, get chase() { return chase; }, setRain(v) { rain = rainTarget = v; rainT = 999; }, buildCar, parkCar, labItemsRefresh, setLabTier, enterLab, leaveLab, enterCar, exitCar, P_cook, cookUI, gain, addXP, saveState, orderList: () => orders, interactables };
+if (location.hash === '#debug') window.__s2 = { phpNow: () => php, tryShoot, heatNow: () => heat, interactables, labBoxes, dealerNPCs, peds, drug, useDrug, cookNPCs, labItems, IXv: () => IX, get S() { return S; }, P, C, orders, cops, footCops, traffic, actions, keys, openPanel, openDeal, newOrder, acceptOrder, start, bust, THREE, scene, camera, renderer, get heat() { return heat; }, set heat(v) { heat = v; }, get chase() { return chase; }, setRain(v) { rain = rainTarget = v; rainT = 999; }, buildCar, parkCar, labItemsRefresh, setLabTier, enterLab, leaveLab, enterCar, exitCar, P_cook, cookUI, gain, addXP, saveState, orderList: () => orders, interactables };
 requestAnimationFrame(frame);
   </script>
   <script type="module" src="../auth.js?v=f23fe81926"></script>

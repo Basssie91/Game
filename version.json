@@ -1,7 +1,20 @@
 {
  "build": "f23fe81926",
- "note": "Schedule 2: kleine lab beter bruikbaar",
+ "note": "Schedule 2: wapenshop en zakkenrollen",
  "log": [
+  {
+   "d": "2026-12-02",
+   "items": [
+    {
+     "t": "🔫 Schedule 2: wapenshop op de kaart! Koop een pistool (€500), shotgun (€2.200) of machinepistool (€5.500) en kogels. Schieten met de linkermuisknop, wisselen met Q. Pas op: schiet je op de politie, dan krijg je meteen 5 sterren en schieten ze terug",
+     "g": "schedule2"
+    },
+    {
+     "t": "🤏 Schedule 2: zakkenrollen! Sluip van achteren naar een voetganger toe en houd E vast. Laat hij je zien, dan belt hij de politie",
+     "g": "schedule2"
+    }
+   ]
+  },
   {
    "d": "2026-12-01",
    "items": [
