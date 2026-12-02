@@ -225,6 +225,13 @@ window.ArcadePay = {
     snap.forEach((d) => { const n = d.data().name; if (n && String(n).toLowerCase() === want) hit = { uid: d.id, name: n }; });
     return hit;
   },
+  // alle andere spelers met een naam (om uit te kiezen)
+  async list() {
+    if (!window.ArcadePay.ready()) return [];
+    const snap = await fb.getDocs(fb.collection(fb.db, 'leaderboard')); const out = [];
+    snap.forEach((d) => { const n = d.data().name; if (n && d.id !== user.uid) out.push({ uid: d.id, name: String(n) }); });
+    return out.sort((a, b) => a.name.localeCompare(b.name, 'nl'));
+  },
   async send(to, amount) {
     if (!window.ArcadePay.ready()) throw new Error('niet-ingelogd');
     amount = Math.round(amount);

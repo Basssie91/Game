@@ -1,12 +1,12 @@
 {
- "build": "20291f3104",
+ "build": "57423dce63",
  "note": "Schedule 2: geld sturen tussen spelers",
  "log": [
   {
    "d": "2026-12-02",
    "items": [
     {
-     "t": "💸 Schedule 2: geld sturen naar andere spelers via je telefoon (tabblad Profiel). Typ de naam van de speler en een bedrag. Alleen voor ingelogde spelers: wie niet is ingelogd kan niet sturen of ontvangen",
+     "t": "💸 Schedule 2: geld sturen naar andere spelers via je telefoon (tabblad Profiel). Kies een speler uit de lijst en vul een bedrag in. Alleen voor ingelogde spelers: wie niet is ingelogd kan niet sturen of ontvangen",
      "g": "schedule2"
     },
     {

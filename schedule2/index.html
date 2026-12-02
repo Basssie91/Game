@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="nl">
 <head>
-<meta name="site-build" content="20291f3104">
+<meta name="site-build" content="57423dce63">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>Schedule 2 · Game Arcade</title>
@@ -2496,6 +2496,7 @@ function renderPhone() {
     b.innerHTML = `<div class="card"><h3>${LNAME[L]} <span class="chip">Level ${L}</span></h3><div class="bar"><i style="width:${nxt ? (S.xp - XPT[L]) / (nxt - XPT[L]) * 100 : 100}%"></i></div><div class="mini" style="margin-top:4px">${nxt ? `${S.xp - XPT[L]}/${nxt - XPT[L]} XP tot level ${L + 1}` : 'Maximaal level!'}</div></div>
       <div class="card"><div class="sgrow"><span>Zaak</span><b>${S.biz ? S.biz.replace(/</g, '&lt;') : '–'}</b></div><div class="sgrow"><span>Cash</span><b class="good">${eur(S.cash)}</b></div><div class="sgrow"><span>Totaal verdiend</span><b>${eur(S.earned)}</b></div><div class="sgrow"><span>Deals</span><b>${S.st.deals}</b></div><div class="sgrow"><span>Gepakt</span><b>${S.st.busted}×</b></div></div>
       <div class="card"><h3>Ontgrendeld</h3><div class="mini">${PIDS.map((p) => `${PRODUCTS[p].lvl <= L ? PRODUCTS[p].e : '🔒'} ${PRODUCTS[p].lvl <= L ? PRODUCTS[p].n : 'Level ' + PRODUCTS[p].lvl}`).join('<br>')}</div><div class="mini" style="margin-top:6px">${DKEYS.map((d) => (DIST[d].lvl <= L ? '🗺️ ' + DIST[d].n : '🔒 Level ' + DIST[d].lvl)).join(' · ')}</div></div>${payCardHTML()}`;
+    setTimeout(payLoadNames, 0);
   }
   renderPhoneDot();
 }
@@ -2606,18 +2607,25 @@ const payDone = () => { try { return new Set(JSON.parse(localStorage.getItem(PAY
 const payMark = (id) => { try { localStorage.setItem(PAYKEY, JSON.stringify([...payDone(), id].slice(-80))); } catch (e) { /* */ } };
 function payCardHTML() {
   const ok = window.ArcadePay && ArcadePay.ready();
-  return `<div class="card"><h3>💸 Geld sturen</h3>${ok ? `<div class="mini">Je bent ingelogd als <b>${ArcadePay.myName().replace(/</g, '&lt;')}</b>. Typ de naam van een andere speler (de naam op de ranglijst). Die speler moet ook ingelogd zijn.</div>
-    <input id="payName" maxlength="16" placeholder="Spelersnaam" style="width:100%;margin-top:8px;padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:#0b0d15;color:#fff;font-size:13px">
+  return `<div class="card"><h3>💸 Geld sturen</h3>${ok ? `<div class="mini">Je bent ingelogd als <b>${ArcadePay.myName().replace(/</g, '&lt;')}</b>. Kies een speler uit de lijst (alle spelers met een naam op de ranglijst). De ontvanger moet ingelogd zijn om het geld te krijgen.</div>
+    <select id="payName" style="width:100%;margin-top:8px;padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:#0b0d15;color:#fff;font-size:13px"><option value="">Spelers laden…</option></select>
     <input id="payAmt" type="number" min="10" max="50000" step="10" placeholder="Bedrag (€10 tot €50.000)" style="width:100%;margin-top:6px;padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:#0b0d15;color:#fff;font-size:13px">
     <button class="btn" style="margin-top:8px;padding:7px 12px;font-size:13px" data-pa="paysend">💸 Versturen</button><div class="mini" id="payMsg" style="margin-top:6px"></div>`
     : '<div class="mini bad">Je moet ingelogd zijn (en een spelersnaam hebben) om geld te sturen of te ontvangen. Log in op het startscherm van Game Arcade.</div>'}</div>`;
+}
+let payNames = null, payNamesT = 0;
+async function payLoadNames() {
+  const sel = $('payName'); if (!sel) return;
+  const fill = (list) => { const cur = sel.value; sel.innerHTML = '<option value="">Kies een speler…</option>' + list.map((x) => `<option value="${x.name.replace(/"/g, '&quot;')}">${x.name.replace(/</g, '&lt;')}</option>`).join('') + (list.length ? '' : ''); if (cur) sel.value = cur; if (!list.length) sel.innerHTML = '<option value="">Geen andere spelers gevonden</option>'; };
+  if (payNames && Date.now() - payNamesT < 30000) return fill(payNames);
+  try { payNames = await ArcadePay.list(); payNamesT = Date.now(); fill(payNames); } catch (e) { sel.innerHTML = '<option value="">Lijst laden mislukt</option>'; }
 }
 let payBusy = false;
 async function paySend() {
   const msg = $('payMsg'), say = (t, bad) => { msg.className = 'mini ' + (bad ? 'bad' : 'good'); msg.textContent = t; };
   if (payBusy) return; if (!window.ArcadePay || !ArcadePay.ready()) return say('Je moet ingelogd zijn om geld te sturen.', true);
   const name = $('payName').value.trim(), amt = Math.round(Number($('payAmt').value));
-  if (!name) return say('Vul de naam van de speler in.', true);
+  if (!name) return say('Kies eerst een speler uit de lijst.', true);
   if (!(amt >= 10 && amt <= 50000)) return say('Het bedrag moet tussen €10 en €50.000 liggen.', true);
   if (amt > S.cash) return say('Zoveel geld heb je niet.', true);
   let sent; try { sent = (JSON.parse(localStorage.getItem('arcade_pay_sent')) || []).filter((t) => Date.now() - t < 864e5); } catch (e) { sent = []; }
@@ -3017,6 +3025,6 @@ buildCar(); setLabTier(0); hudFrame();
 if (location.hash === '#debug') window.__s2 = { payReceive, bagCapNow: () => bagCap(), rob, phpNow: () => php, tryShoot, heatNow: () => heat, interactables, labBoxes, dealerNPCs, peds, drug, useDrug, cookNPCs, labItems, IXv: () => IX, get S() { return S; }, P, C, orders, cops, footCops, traffic, actions, keys, openPanel, openDeal, newOrder, acceptOrder, start, bust, THREE, scene, camera, renderer, get heat() { return heat; }, set heat(v) { heat = v; }, get chase() { return chase; }, setRain(v) { rain = rainTarget = v; rainT = 999; }, buildCar, parkCar, labItemsRefresh, setLabTier, enterLab, leaveLab, enterCar, exitCar, P_cook, cookUI, gain, addXP, saveState, orderList: () => orders, interactables };
 requestAnimationFrame(frame);
   </script>
-  <script type="module" src="../auth.js?v=20291f3104"></script>
+  <script type="module" src="../auth.js?v=57423dce63"></script>
 </body>
 </html>
