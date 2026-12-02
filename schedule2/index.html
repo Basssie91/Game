@@ -1258,7 +1258,7 @@ function spawnCops(nCar, nFoot) {
     const w = { kind: 'cop', lane: 3, spd: 0, v0: 11, mode: 'patrol', stuck: 0, rev: 0, mesh: makeCar(0xf2f4f8, 1, true), r: 1.8, lastX: 0, lastZ: 0, chk: 0 };
     randomEdge(w); w.spd = w.v0; cops.push(w);
   }
-  while (footCops.length < nFoot) {
+  while (footCops.filter((c) => !c.guard).length < nFoot) {
     const w = { kind: 'fcop', lane: 7.6, spd: 1.5, mode: 'patrol', pause: rnd(0, 4), next: rnd(4, 10), mesh: makeHuman(0x16203f, true, 0x0f1626), r: 0.5 };
     randomEdge(w); footCops.push(w);
   }
@@ -1468,12 +1468,13 @@ function newOrder(first = false) {
   const tr = first ? TRAITS[0] : pick(TRAITS);
   const like = first ? null : (Math.random() < 0.6 ? pick(Object.keys(FX)) : null);
   const hate = !first && Math.random() < 0.22 ? pick(Object.keys(FX).filter((x) => x !== like)) : null;
-  const big = !first && L >= 2 && Math.random() < 0.06;   // zeldzaam: iemand wil er in één keer 12
+  const amb = !first && L >= 3 && Math.random() < 0.05;   // zeer zeldzaam: 25 stuks, maar de politie wacht daar op je
+  const big = !amb && !first && L >= 2 && Math.random() < 0.06;   // zeldzaam: iemand wil er in één keer 12
   const minQ = first || L < 2 ? 1 : L < 4 ? pick([1, 2]) : L < 7 ? pick([2, 3, 3]) : pick([3, 3, 4]);
   return {
     id: orderSeq++, state: 'offer', t: 80,
     cust: { name: pick(NAMES), face: pick(FACES), trait: tr.n, tol: tr.tol, nerv: !!tr.nerv, like, hate },
-    prod: first ? 'lotus' : wpick(prods, prods.map((p, i) => 1 + i * 0.6)), qty: first ? 2 : big ? 12 : rint(1, Math.min(6, 2 + Math.floor(L / 2))), minQ, big,
+    prod: first ? 'lotus' : wpick(prods, prods.map((p, i) => 1 + i * 0.6)), qty: first ? 2 : amb ? 25 : big ? 12 : rint(1, Math.min(6, 2 + Math.floor(L / 2))), minQ, big, amb,
     dist: first ? 'centrum' : wpick(ds, ds.map((d) => (d === 'centrum' || d === 'oude' ? 3 : 2))), spot: null, npc: null,
   };
 }
@@ -1507,10 +1508,32 @@ function acceptOrder(o) {
   const near = nearestNode(o.spot.x, o.spot.z); npc.rotation.y = Math.atan2(nodeC(near[0]) - o.spot.x, nodeC(near[1]) - o.spot.z);
   const bc = makeBeacon(); bc.position.set(o.spot.x, 0, o.spot.z); beacons.add(bc);
   o.npc = npc; o.bc = bc; wpId = o.id; sfx.click();
+  if (o.amb) spawnGuards(o);
   toast(`📍 <b>${o.cust.name}</b> wacht in ${DIST[o.dist].n}`, 'msg');
+}
+// Bij een riskante deal staan agenten op de lokatie te wachten. Ze doen niks tot jij de deal hebt gedaan.
+function spawnGuards(o) {
+  o.guards = [];
+  for (let k = 0; k < 4; k++) {
+    const a = k * Math.PI / 2 + rnd(-0.4, 0.4), r = rnd(6, 9);
+    const w = { kind: 'fcop', lane: 7.6, spd: 0, mode: 'patrol', pause: 1e9, next: 1e9, mesh: makeHuman(0x16203f, true, 0x0f1626), r: 0.5, guard: true };
+    w.x = o.spot.x + Math.cos(a) * r; w.z = o.spot.z + Math.sin(a) * r; pushOut(w, 0.6, colliders);
+    w.hd = Math.atan2(o.spot.x - w.x, o.spot.z - w.z); const [ni, nj] = nearestNode(w.x, w.z), n = pick(nbrs(ni, nj)); w.a = [ni, nj]; w.b = n; w.tgt = laneTarget(ni, nj, n[0], n[1], w.lane);
+    footCops.push(w); o.guards.push(w);
+  }
+  toast('🚨 <b>Let op!</b> Agenten staan bij deze deal te wachten. Doe de deal en maak dat je wegkomt!', 'bad'); sfx.bad();
+}
+function releaseGuards(o, attack) {
+  for (const g of o.guards || []) {
+    g.guard = false;
+    if (attack) { g.mode = 'chase'; g.rev = 0; g.chk = 0; g.lastX = g.x; g.lastZ = g.z; g.pause = 0; }
+    else { const i = footCops.indexOf(g); if (i >= 0) footCops.splice(i, 1); scene.remove(g.mesh); }
+  }
+  o.guards = null;
 }
 function dropOrder(o, why) {
   const i = orders.indexOf(o); if (i >= 0) orders.splice(i, 1);
+  if (o.guards) releaseGuards(o, false);
   if (o.npc) { const n = o.npc; o.npc = null; scene.remove(n); }
   if (o.bc) { beacons.remove(o.bc); o.bc = null; }
   if (why) toast(why, 'bad');
@@ -1522,7 +1545,7 @@ function ordersFrame(dt) {
     orderTimer -= dt;
     if (orderTimer <= 0) {
       const o = newOrder(S.st.deals === 0 && !orders.length); orders.push(o); orderTimer = rnd(16, 32) / (1 + 0.12 * U('phone'));
-      sfx.msg(); toast(`📱 ${o.big ? '🔥 GROTE BESTELLING van' : 'Nieuw bericht van'} <b>${o.cust.name}</b> <span class="mini">(${phoneKeyName()} = telefoon)</span>`, 'msg'); renderPhoneDot();
+      sfx.msg(); toast(`📱 ${o.amb ? '🚨 RISKANTE DEAL van 25 van' : o.big ? '🔥 GROTE BESTELLING van' : 'Nieuw bericht van'} <b>${o.cust.name}</b> <span class="mini">(${phoneKeyName()} = telefoon)</span>`, 'msg'); renderPhoneDot();
     }
   }
   for (const o of orders.slice()) {
@@ -1568,7 +1591,7 @@ function policeLogic(dt) {
   const rad = 80 + heat * 0.9;
   for (const c of all) {
     const d = Math.hypot(c.x - pp.x, c.z - pp.z);
-    if (chase && c.mode !== 'chase' && d < (c.kind === 'cop' ? rad : rad * 0.55)) { c.mode = 'chase'; c.rev = 0; c.chk = 0; c.lastX = c.x; c.lastZ = c.z; }
+    if (chase && c.mode !== 'chase' && !c.guard && d < (c.kind === 'cop' ? rad : rad * 0.55)) { c.mode = 'chase'; c.rev = 0; c.chk = 0; c.lastX = c.x; c.lastZ = c.z; }
     else if (c.mode === 'chase' && (!chase || d > rad * 1.8)) setPatrol(c);
   }
   // gepakt?
@@ -2384,6 +2407,7 @@ actions.sleep = () => {
 let deal = null;
 function fairPrice(o, key) {
   const fx = fxOf(key); let v = unitValue(key) * DIST[o.dist].m * (1 + 0.08 * labTier()) * dfx('price');
+  if (o.amb) v *= 1.35;   // risico-toeslag: de politie wacht
   if (o.cust.like) v *= fx.includes(o.cust.like) ? 1.28 : 0.97;
   if (o.cust.hate && fx.includes(o.cust.hate)) v *= 0.78;
   return v;
@@ -2412,7 +2436,7 @@ function P_deal() {
       <div class="row"><button class="btn big" data-a="dealGo">🤝 Verkoop</button><button class="btn alt" data-a="dealBye">Weglopen</button><span class="mini" style="margin-left:auto">Pogingen: ${'●'.repeat(deal.tries)}${'○'.repeat(3 - deal.tries)}</span></div>`;
   }
   $('panel').innerHTML = `<h2>${c.face} ${c.name} <span class="chip">${c.trait}</span> <button class="x" data-a="dealBye">✕</button></h2>
-    <div class="sub">Wil <b>${o.qty}× ${PRODUCTS[o.prod].e} ${PRODUCTS[o.prod].n}</b>, het liefst ${'★'.repeat(o.minQ)}, maar minder sterren mag ook (dan betaalt hij minder).${c.like ? ` Houdt van <b>${FX[c.like][0]} ${FX[c.like][1]}</b>.` : ''}${c.hate ? ` Moet niks hebben van <b>${FX[c.hate][0]} ${FX[c.hate][1]}</b>.` : ''}</div>${body}`;
+    <div class="sub">${o.amb ? '<b class="bad">🚨 Agenten staan om je heen te wachten. Zodra je klaar bent, zitten ze achter je aan! Je mag minder dan 25 verkopen.</b><br>' : ''}Wil <b>${o.qty}× ${PRODUCTS[o.prod].e} ${PRODUCTS[o.prod].n}</b>, het liefst ${'★'.repeat(o.minQ)}, maar minder sterren mag ook (dan betaalt hij minder).${c.like ? ` Houdt van <b>${FX[c.like][0]} ${FX[c.like][1]}</b>.` : ''}${c.hate ? ` Moet niks hebben van <b>${FX[c.hate][0]} ${FX[c.hate][1]}</b>.` : ''}</div>${body}`;
   const r = $('dealR');
   if (r) r.addEventListener('input', () => { deal.ratio = r.value / 100; const key = deal.key, fair = fairPrice(o, key), ch = dealChance(deal.ratio, c.tol); $('dealP').textContent = Math.round(ch * 100) + '%'; $('dealP').className = ch > 0.6 ? 'good' : ch > 0.3 ? 'warn' : 'bad'; $('dealM').style.width = ch * 100 + '%'; $('dealT').textContent = eur(fair * deal.ratio * deal.qty); r.parentElement.querySelector('.row.sp.mini span:nth-child(2)').textContent = Math.round(deal.ratio * 100) + '% van richtprijs'; r.parentElement.querySelector('.row.sp b').textContent = eur(fair * deal.ratio); });
 }
@@ -2427,6 +2451,7 @@ actions.dealGo = () => {
     addXP(Math.round(1 + qty * (prodIdx + 1) + (deal.ratio <= 0.9 ? qty : 0)));
     sfx.cash(); toast(`💰 ${c.name} betaalt <b>${eur(tot)}</b>`, 'good');
     deal = null; panelName = null; panelFn = null; $('ov').classList.remove('open');
+    if (o.guards) { releaseGuards(o, true); heat = 100; toast('🚔 De agenten springen tevoorschijn! Ren!', 'bad'); }
     const npc = o.npc; o.npc = null; dropOrder(o); if (npc) { setTimeout(() => scene.remove(npc), 1500); }
     copsSeeDeal(); if (c.nerv) heat = Math.min(100, heat + 12);
     relock(); saveState();
@@ -2453,7 +2478,7 @@ function renderPhone() {
     const act = orders.filter((o) => o.state === 'active'), off = orders.filter((o) => o.state === 'offer');
     let h = '';
     for (const o of act) h += `<div class="msgc act"><div class="who"><span>${o.cust.face} ${o.cust.name}</span><span class="warn">⏱ ${fmtT(o.t)}</span></div>Ik sta bij <b>${DIST[o.dist].n}</b>. ${o.qty}× ${PRODUCTS[o.prod].e} ${PRODUCTS[o.prod].n} (liefst ${'★'.repeat(o.minQ)})${o.cust.like ? ` · ${FX[o.cust.like][0]} favoriet` : ''}<div class="row" style="margin-top:8px"><button class="btn" style="padding:6px 10px;font-size:12px" data-pa="wp" data-i="${o.id}">${wpId === o.id ? '📍 Gevolgd' : '📍 Volgen'}</button></div></div>`;
-    for (const o of off) h += `<div class="msgc"><div class="who"><span>${o.cust.face} ${o.cust.name} <span class="mini">· ${o.cust.trait}</span></span><span class="mini">${Math.ceil(o.t)}s</span></div>${o.big ? '🔥 Grote bestelling! ' : ''}Yo, heb je ${o.qty}× <b>${PRODUCTS[o.prod].e} ${PRODUCTS[o.prod].n}</b>? Het liefst ${'★'.repeat(o.minQ)}, minder mag ook.${o.cust.like ? ` Het liefst met ${FX[o.cust.like][0]} ${FX[o.cust.like][1]}.` : ''} Ik zit in <b>${DIST[o.dist].n}</b>.<div class="row" style="margin-top:8px"><button class="btn" style="padding:6px 12px;font-size:12px" data-pa="acc" data-i="${o.id}">Accepteer</button><button class="btn alt" style="padding:6px 12px;font-size:12px" data-pa="dec" data-i="${o.id}">Negeer</button></div></div>`;
+    for (const o of off) h += `<div class="msgc"><div class="who"><span>${o.cust.face} ${o.cust.name} <span class="mini">· ${o.cust.trait}</span></span><span class="mini">${Math.ceil(o.t)}s</span></div>${o.amb ? '🚨 25 stuks, +35% betaald, maar de politie staat daar te wachten! ' : o.big ? '🔥 Grote bestelling! ' : ''}Yo, heb je ${o.qty}× <b>${PRODUCTS[o.prod].e} ${PRODUCTS[o.prod].n}</b>? Het liefst ${'★'.repeat(o.minQ)}, minder mag ook.${o.cust.like ? ` Het liefst met ${FX[o.cust.like][0]} ${FX[o.cust.like][1]}.` : ''} Ik zit in <b>${DIST[o.dist].n}</b>.<div class="row" style="margin-top:8px"><button class="btn" style="padding:6px 12px;font-size:12px" data-pa="acc" data-i="${o.id}">Accepteer</button><button class="btn alt" style="padding:6px 12px;font-size:12px" data-pa="dec" data-i="${o.id}">Negeer</button></div></div>`;
     if (!h) h = `<div class="mini" style="text-align:center;margin-top:40px">Geen berichten.<br>Klanten sturen je een bericht zodra je spullen hebt.</div>`;
     b.innerHTML = h;
   } else if (phoneTab === 'menu') {

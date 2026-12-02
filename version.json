@@ -1,10 +1,14 @@
 {
  "build": "f23fe81926",
- "note": "Schedule 2: rugzak-upgrade en wapens in de hotbar",
+ "note": "Schedule 2: riskante deals van 25",
  "log": [
   {
    "d": "2026-12-02",
    "items": [
+    {
+     "t": "🚨 Schedule 2: soms komt er een riskante deal van 25 stuks (+35% betaald). Agenten staan dan op de plek te wachten, maar ze doen niks tot jij de deal hebt gedaan. Daarna zitten ze achter je aan, en die kun je gewoon kwijtraken",
+     "g": "schedule2"
+    },
     {
      "t": "🎒 Schedule 2: nieuwe Rugzak-upgrade bij de computer (tabblad Zaak): je tas groeit van 12 naar 18 en daarna 25 stuks (het maximum). De kofferbak-upgrade en de auto geven geen tas-ruimte meer, wie die al had krijgt het geld terug",
      "g": "schedule2"
