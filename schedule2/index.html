@@ -1458,7 +1458,7 @@ function lighting() {
 }
 
 // ================= Bestellingen en klanten =================
-const NAMES = ['Mo', 'Sanne', 'Bram', 'Fatima', 'Dennis', 'Yara', 'Kees', 'Noor', 'Tariq', 'Daan', 'Roos', 'Ibo', 'Femke', 'Joost', 'Lotte', 'Jaimy', 'Sem', 'Lena', 'Rick', 'Amira', 'Gijs', 'Naomi', 'Stefan', 'Isa'];
+const NAMES = ['Mo', 'Sanne', 'Bram', 'Fatima', 'Dennis', 'Yara', 'Kees', 'Noor', 'Tariq', 'Daan', 'Roos', 'Ibo', 'Femke', 'Joost', 'Lotte', 'Jaimy', 'Sem', 'Lena', 'Rick', 'Amira', 'Gijs', 'Naomi', 'Stefan', 'Isa', 'Pim', 'Josh', 'Thijmen', 'Bas'];
 const FACES = ['🧑', '👩', '👨', '🧔', '👱‍♀️', '👩‍🦰', '🧑‍🎤', '👨‍🦱', '👩‍🦱', '🧑‍🦰'];
 const TRAITS = [{ n: 'Vriendelijk', tol: 0.34 }, { n: 'Gierig', tol: 0.16 }, { n: 'Rijk', tol: 0.55 }, { n: 'Zenuwachtig', tol: 0.28, nerv: true }, { n: 'Stamgast', tol: 0.42 }];
 function wpick(items, w) { let t = w.reduce((a, b) => a + b, 0), r = Math.random() * t; for (let i = 0; i < items.length; i++) { r -= w[i]; if (r <= 0) return items[i]; } return items[items.length - 1]; }

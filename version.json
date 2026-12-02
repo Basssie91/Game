@@ -1,10 +1,14 @@
 {
  "build": "57423dce63",
- "note": "Schedule 2: geld sturen tussen spelers",
+ "note": "Schedule 2: extra klantnamen",
  "log": [
   {
    "d": "2026-12-02",
    "items": [
+    {
+     "t": "👥 Schedule 2: nieuwe klanten Pim, Josh, Thijmen en Bas sturen je nu ook berichten",
+     "g": "schedule2"
+    },
     {
      "t": "💸 Schedule 2: geld sturen naar andere spelers via je telefoon (tabblad Profiel). Kies een speler uit de lijst en vul een bedrag in. Alleen voor ingelogde spelers: wie niet is ingelogd kan niet sturen of ontvangen",
      "g": "schedule2"
