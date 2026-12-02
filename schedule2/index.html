@@ -872,7 +872,7 @@ renderer.toneMappingExposure = 1.15;
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0x080a16, 35, 230);
 scene.background = new THREE.Color(0x080a16);
-const camera = new THREE.PerspectiveCamera(72, 1, 0.2, 700);
+const camera = new THREE.PerspectiveCamera(72, 1, 0.06, 700);
 scene.add(camera);
 function fit() {
   const w = innerWidth, h = innerHeight;
@@ -1074,6 +1074,7 @@ function genBlock(cx, cz) {
 for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) genBlock(nodeC(i) + 24, nodeC(j) + 24);
 
 // de lab-huizen: elk lab is een eigen huis in de stad
+let labPortal = null;
 const labHouses = [];
 // Portaal: de binnenkant van je lab (op een andere plek in de wereld) wordt opnieuw getekend en achter het glas van de deur getoond
 const portalRT = new THREE.WebGLRenderTarget(64, 64, { type: THREE.HalfFloatType });
@@ -1097,15 +1098,29 @@ const doorPulse = (d, secs) => { if (d) d.hold = Math.max(d.hold, secs); };
 function portalPass() {
   for (const hh of labHouses) hh.portal.visible = false;
   const h = labHouses[S.lab.tier], d = h && h.door;
-  if (!d || !playing || P.inside || !window.__portal) return;
+  if (!d || !playing || !window.__portal) return;
+  if (P.inside) {   // vanuit je lab naar buiten kijken
+    if (!labPortal) return; labPortal.visible = false;
+    const c2 = camera.position, f2 = d.cz - 0.25;
+    if (c2.z < LABGEO.D - 16 || Math.abs(c2.x - IX) > 20) return;
+    const sz2 = renderer.getDrawingBufferSize(_pv2), w2 = Math.max(2, sz2.x >> 1), h2 = Math.max(2, sz2.y >> 1);
+    if (portalRT.width !== w2 || portalRT.height !== h2) portalRT.setSize(w2, h2);
+    portalMat.uniforms.res.value.set(sz2.x, sz2.y);
+    portalCam.fov = camera.fov; portalCam.aspect = camera.aspect; portalCam.near = 0.06; portalCam.far = 260; portalCam.updateProjectionMatrix();
+    portalCam.quaternion.copy(camera.quaternion); portalCam.position.set(d.cx + (c2.x - IX), c2.y, f2 + (c2.z - LABGEO.D)); portalCam.updateMatrixWorld(true);
+    portalPlane.normal.set(0, 0, 1); portalPlane.constant = -(f2 + 0.02);
+    renderer.clippingPlanes = [portalPlane]; renderer.setRenderTarget(portalRT); renderer.render(scene, portalCam);
+    renderer.setRenderTarget(null); renderer.clippingPlanes = [];
+    labPortal.visible = true; return;
+  }
   const cp = camera.position, bx = d.cx, faceZ = d.cz - 0.25;
-  if (cp.z < faceZ + 0.3 || cp.z > faceZ + 45 || Math.abs(cp.x - bx) > 35) return;
+  if (cp.z < faceZ + 0.1 || cp.z > faceZ + 45 || Math.abs(cp.x - bx) > 35) return;
   const sz = renderer.getDrawingBufferSize(_pv2), w = Math.max(2, sz.x >> 1), hh2 = Math.max(2, sz.y >> 1);
   if (portalRT.width !== w || portalRT.height !== hh2) portalRT.setSize(w, hh2);
   portalMat.uniforms.res.value.set(sz.x, sz.y);
-  portalCam.fov = camera.fov; portalCam.aspect = camera.aspect; portalCam.near = 0.1; portalCam.far = 80; portalCam.updateProjectionMatrix();
+  portalCam.fov = camera.fov; portalCam.aspect = camera.aspect; portalCam.near = 0.06; portalCam.far = 80; portalCam.updateProjectionMatrix();
   portalCam.quaternion.copy(camera.quaternion); portalCam.position.set(IX + (cp.x - bx), cp.y, LABGEO.D + (cp.z - faceZ)); portalCam.updateMatrixWorld(true);
-  portalPlane.constant = LABGEO.D - 0.02;
+  portalPlane.normal.set(0, 0, -1); portalPlane.constant = LABGEO.D - 0.02;
   h.portal.visible = false;
   renderer.clippingPlanes = [portalPlane]; renderer.setRenderTarget(portalRT); renderer.render(scene, portalCam);
   renderer.setRenderTarget(null); renderer.clippingPlanes = [];
@@ -1115,7 +1130,8 @@ window.__portal = true;
 function doorsFrame(dt) {
   for (const d of doors) {
     if (d.auto) {
-      const inB = !!(d.inside && d.inside()), near = !P.inCar && !P.inside && (d.labTier == null || d.labTier === S.lab.tier) && Math.hypot(P.x - d.cx, P.z - (d.cz + 1.6)) < 3.2;
+      const inB = !!(d.inside && d.inside()), nearOut = !P.inCar && !P.inside && (d.labTier == null || d.labTier === S.lab.tier) && Math.hypot(P.x - d.cx, P.z - (d.cz + 1.6)) < 3.2;
+      const near = nearOut || (d.labTier != null && d.labTier === S.lab.tier && P.inside && P.z > LABGEO.D - 2.6 && Math.abs(P.x - IX) < 2.2);
       d.locked = chase && !inB;            // met de politie achter je aan kun je er niet naar binnen
       d.target = near && !d.locked ? 1 : 0;
       if (d.hold > 0) d.target = 1;
@@ -1144,10 +1160,13 @@ function setLabSign(s, text, col) {
 }
 LABS.forEach((LB, t) => {
   const hx = LB.bx, bz = LB.bz, di = districtAt(hx, bz);
+  const nc0 = colliders.length;
   addBuilding(hx, bz + 7.5, 22, 15, 8 + t * 2.4, di, t === 0 ? 1 : t % 3);
+  LB.cFull = colliders[nc0];
+  LB.cParts = [{ x0: hx - 11, x1: hx - 1.6, z0: bz, z1: bz + 15 }, { x0: hx + 1.6, x1: hx + 11, z0: bz, z1: bz + 15 }, { x0: hx - 1.6, x1: hx + 1.6, z0: bz, z1: bz + 13.6 }];   // doorgang van 3,2 breed en 1,4 diep
   box(3.2, 3.4, 0.2, plain(0x000000, 1), hx, 1.8, bz + 15.05);   // donker gat achter de deur (als het portaal uit staat)
   const portal = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 3.4), portalMat); portal.position.set(hx, 1.8, bz + 15.16); portal.visible = false; scene.add(portal);
-  const ldoor = makeHingedDoor(hx, bz + 15.25, 3.2, 3.4, plain(0x2a2d3a, 0.5, 0.4));
+  const ldoor = makeHingedDoor(hx, bz + 15.25, 3.2, 3.4, plain(0x2a2d3a, 0.5, 0.4), true);
   ldoor.auto = true; ldoor.labTier = t; ldoor.inside = () => false; ldoor.lamp = new THREE.MeshBasicMaterial({ color: 0x39ff88, toneMapped: false }); box(0.5, 0.25, 0.2, ldoor.lamp, hx, 4.0, bz + 15.4);
   const fm = new THREE.MeshBasicMaterial({ color: 0xff2bd6, toneMapped: false });
   box(3.8, 0.25, 0.3, fm, hx, 3.65, bz + 15.3); box(0.25, 3.5, 0.3, fm, hx - 1.9, 1.85, bz + 15.3); box(0.25, 3.5, 0.3, fm, hx + 1.9, 1.85, bz + 15.3);
@@ -1157,6 +1176,7 @@ LABS.forEach((LB, t) => {
   ring.rotation.x = -Math.PI / 2; ring.position.set(hx, 0.14, bz + 17.4); scene.add(ring);
   labHouses.push({ sign, small, fm, ring, door: ldoor, portal });
 });
+applyLabGap();
 const priceTxt = (p) => (p >= 1e6 ? '€' + (p / 1e6) + 'M' : '€' + p / 1e3 + 'K');
 function labDoorVisuals() {
   const cur = S.lab.tier;
@@ -1409,7 +1429,11 @@ function buildLab(tier) {
   };
   // vloer, wanden, plafond
   L(0, -0.1, 0, W * 2 + 1, 0.2, D * 2 + 1, floorMat); L(0, H + 0.1, 0, W * 2 + 1, 0.2, D * 2 + 1, plain(0x15161d));
-  L(0, H / 2, -D - 0.25, W * 2 + 1, H, 0.5, wallMat); L(0, H / 2, D + 0.25, W * 2 + 1, H, 0.5, wallMat);
+  L(0, H / 2, -D - 0.25, W * 2 + 1, H, 0.5, wallMat);
+  const gx = 1.6;   // voorwand met een deuropening, daarachter zie je de straat
+  L(-(W + 0.5 + gx) / 2, H / 2, D + 0.25, W + 0.5 - gx, H, 0.5, wallMat); L((W + 0.5 + gx) / 2, H / 2, D + 0.25, W + 0.5 - gx, H, 0.5, wallMat); L(0, 3.4 + (H - 3.4) / 2, D + 0.25, gx * 2, H - 3.4, 0.5, wallMat);
+  L(-gx, 1.7, D + 0.02, 0.12, 3.4, 0.14, emis(0xff2bd6, 1.3)); L(gx, 1.7, D + 0.02, 0.12, 3.4, 0.14, emis(0xff2bd6, 1.3)); L(0, 3.46, D + 0.02, gx * 2 + 0.12, 0.12, 0.14, emis(0xff2bd6, 1.3));
+  labPortal = new THREE.Mesh(new THREE.PlaneGeometry(gx * 2, 3.4), portalMat); labPortal.position.set(IX, 1.8, D + 0.16); labPortal.rotation.y = Math.PI; labPortal.visible = false; lab.add(labPortal);
   L(-W - 0.25, H / 2, 0, 0.5, H, D * 2 + 1, wallMat); L(W + 0.25, H / 2, 0, 0.5, H, D * 2 + 1, wallMat);
   for (let x = -Math.floor(W / 2) * 2; x <= W; x += 4) if (Math.abs(x) < W - 0.5) L(x, 0.01, 0, 0.12, 0.02, D * 2, emis(0x27e8ff, 0.5));
   L(0, 0.25, -D + 0.02, W * 2, 0.5, 0.1, plain(0x0f1017)); L(0, 0.25, D - 0.02, W * 2, 0.5, 0.1, plain(0x0f1017));
@@ -1471,8 +1495,16 @@ function labItemsRefresh() {
   labBoxes.length = 0;
   for (const k in labItems) { const it = labItems[k], has = S.lab.has[k]; it.built.visible = has; it.ph.visible = !has; if (has && it.box) labBoxes.push(it.box); }
 }
+function applyLabGap() {   // alleen bij je eigen lab zit er een doorgang in het gebouw
+  LABS.forEach((LB, t) => {
+    if (!LB.cFull) return;
+    const gap = t === S.lab.tier, want = gap ? LB.cParts : [LB.cFull], drop = gap ? [LB.cFull] : LB.cParts;
+    for (const c of drop) { const i = colliders.indexOf(c); if (i >= 0) colliders.splice(i, 1); }
+    for (const c of want) if (!colliders.includes(c)) colliders.push(c);
+  });
+}
 function setLabTier(tier) {
-  S.lab.tier = tier; HOME_DOOR.x = LABS[tier].bx; HOME_DOOR.z = LABS[tier].bz + 16.8;
+  S.lab.tier = tier; applyLabGap(); HOME_DOOR.x = LABS[tier].bx; HOME_DOOR.z = LABS[tier].bz + 16.8;
   buildLab(tier); labVisual(); labDoorVisuals(); parkCar(); clearCooks();
 }
 function buyItem(k) {
@@ -2104,7 +2136,12 @@ function moveFoot(dt) {
   P.x += P.vx * dt; P.z += P.vz * dt;
   if (i.hand && P.y <= 0.001) { P.vy = 6.2 * dfx('jump'); sfx.step(); }
   P.vy -= 20 * dt; P.y += P.vy * dt; if (P.y < 0) { P.y = 0; P.vy = 0; }
-  if (P.inside) { pushOut(P, 0.45, labBoxes); P.x = clamp(P.x, IX - LABGEO.W + 0.5, IX + LABGEO.W - 0.5); P.z = clamp(P.z, -LABGEO.D + 0.5, LABGEO.D - 0.5); }
+  if (P.inside) {
+    pushOut(P, 0.45, labBoxes);
+    const dd = (labHouses[S.lab.tier] || {}).door, opn = dd && dd.open > 0.5, cor = opn && Math.abs(P.x - IX) < 1.9 && P.z > LABGEO.D - 1.2;   // in de open deuropening mag je door
+    P.x = cor ? clamp(P.x, IX - 1.15, IX + 1.15) : clamp(P.x, IX - LABGEO.W + 0.5, IX + LABGEO.W - 0.5);
+    P.z = clamp(P.z, -LABGEO.D + 0.5, cor ? LABGEO.D + 1.6 : LABGEO.D - 0.5);
+  }
   else { pushOut(P, 0.45, colliders); P.x = clamp(P.x, -EDGE, EDGE); P.z = clamp(P.z, -EDGE, EDGE); }
   const spd = Math.hypot(P.vx, P.vz);
   P.bob += spd * dt * 1.9; P.stepT -= dt * spd;
@@ -2794,7 +2831,7 @@ function objective() {
   if (S.st.deals === 0) {
     if (ready) return P.inside ? 'Haal je batch op bij de <b>kookstation</b>' : 'Je batch is klaar. Ga naar je <b>lab</b>';
     if (cooking) return 'Je batch kookt. Wacht even…';
-    if (!st && !inv) return P.inside ? 'Ga naar de <b>kookstation</b> en start een batch' : 'Loop naar je <b>lab</b> (roze deur) en druk <b>E</b>';
+    if (!st && !inv) return P.inside ? 'Ga naar de <b>kookstation</b> en start een batch' : 'Loop naar je <b>lab</b> (roze deur) en loop er doorheen';
     if (st && !inv) return P.inside ? 'Pak spullen mee uit de <b>voorraadkast</b>' : 'Ga je lab in en pak spullen uit de kast';
     if (orders.some((o) => o.state === 'offer')) return 'Open je telefoon (<b>${phoneKeyName()}</b>) en accepteer de bestelling';
     return 'Wacht op een bericht van een klant…';
@@ -3096,12 +3133,16 @@ function rainFrame(dt) {
 // ================= Hoofdlus =================
 let last = performance.now(), prevTm = S.tm, hudAcc = 0, saveAcc = 0, entTick = 0;
 let labTrig = 0;
-function labWalk(dt) {   // door de deur lopen = naar binnen / naar buiten (geen E nodig)
+function labWalk(dt) {   // door de deur lopen = naar binnen / naar buiten, zonder fade: de wereld schuift naadloos mee
   if (labTrig > 0) { labTrig -= dt; return; }
-  if (busting || chase) return;
+  if (busting) return;
   const d = (labHouses[S.lab.tier] || {}).door; if (!d) return;
-  if (!P.inside && !P.inCar && d.open > 0.55 && Math.abs(P.x - d.cx) < 1.5 && P.z < d.cz + 0.95 && P.z > d.cz - 1.2) { labTrig = 1.4; enterLab(); }
-  else if (P.inside && P.z > LABGEO.D - 0.8 && Math.abs(P.x - IX) < 2.2) { labTrig = 1.4; leaveLab(); }
+  const faceZ = d.cz - 0.25;
+  if (!P.inside && !P.inCar && !chase && P.vz < -0.2 && d.open > 0.55 && Math.abs(P.x - d.cx) < 1.5 && P.z < faceZ + 0.23 && P.z > faceZ - 3) {
+    P.x = IX + (P.x - d.cx); P.z = LABGEO.D + (P.z - faceZ); P.inside = true; doorPulse(d, 2.5); labTrig = 0.35; saveState();
+  } else if (P.inside && P.vz > 0.2 && d.open > 0.55 && Math.abs(P.x - IX) < 1.6 && P.z > LABGEO.D + 0.09) {
+    P.x = d.cx + (P.x - IX); P.z = faceZ + (P.z - LABGEO.D); P.inside = false; doorPulse(d, 2.5); labTrig = 0.35;
+  }
 }
 function sim(dt, t) {
   rainT -= dt; if (rainT <= 0) { rainTarget = rainTarget ? 0 : 1; rainT = rainTarget ? rnd(50, 100) : rnd(100, 240); }

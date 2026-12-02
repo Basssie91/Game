@@ -1,10 +1,14 @@
 {
  "build": "57423dce63",
- "note": "Schedule 2: glazen deuren en kijken in je lab",
+ "note": "Schedule 2: naadloos in en uit je lab lopen",
  "log": [
   {
    "d": "2026-12-02",
    "items": [
+    {
+     "t": "🚶 Schedule 2: geen teleport meer bij je lab! Je loopt gewoon door de glazen deur naar binnen en weer naar buiten, zonder zwart scherm. Je ziet de straat vanuit je lab door de deuropening en je lab van buiten. Met de politie achter je aan blijft de deur op slot",
+     "g": "schedule2"
+    },
     {
      "t": "🪟 Schedule 2: alle deuren zijn nu van glas (doorzichtig). Je kunt van buiten door de deur van je lab naar binnen kijken, net als bij de supermarkt en de wapenwinkel",
      "g": "schedule2"
