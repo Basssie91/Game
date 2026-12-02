@@ -701,7 +701,7 @@ const UPG = {
   tires: { g: 'auto', n: 'Banden & ophanging', e: '🛞', costs: [500, 1800, 6000], d: 'Meer grip: de auto stuurt en remt veel beter.' },
   stealth: { g: 'auto', n: 'Zwarte ramen & nummerplaat', e: '🕶️', costs: [900, 3500, 11000, 30000], d: 'De politie ziet je minder snel: -12% opvallen per level.' },
   pack: { g: 'zaak', n: 'Rugzak', e: '🎒', costs: [1500, 6000], d: 'Meer ruimte in je tas: 12 → 18 → 25 stuks (dit is het maximum).' },
-  wash: { g: 'zaak', n: 'Witwas-bedrijven', e: '🧺', costs: [3000, 12000, 40000, 120000], d: 'Je boekt cash als omzet van een eigen bedrijf (wasstraat, kapper, pizzeria, casino). Zo mag je meer storten bij de pinautomaat: €1.000 → €3.000 → €8.000 → €20.000 → €50.000 per dag.' },
+  wash: { g: 'zaak', n: 'Witwas-bedrijven', e: '🧺', costs: [3000, 12000, 40000, 120000], d: 'Je boekt cash als omzet van een eigen bedrijf (wasstraat, kapper, pizzeria, casino). Zo mag je meer storten bij de pinautomaat: €2.500 → €5.000 → €10.000 → €25.000 → €60.000 per dag.' },
   pots: { g: 'lab', n: 'Kookpotten', e: '🍲', costs: [800, 3000, 11000], d: 'Een extra pot: meerdere batches tegelijk.' },
   batch: { g: 'lab', n: 'Batchgrootte', e: '📦', costs: [500, 1800, 6000, 18000], d: '+2 stuks per batch.' },
   speed: { g: 'lab', n: 'Kooktijd', e: '⏱️', costs: [400, 1400, 5000, 16000], d: 'Batches zijn sneller klaar (-13% per level).' },
@@ -1813,7 +1813,7 @@ const ATM = { x: MARKET.cx + 14.5, z: MARKET.cz + 9.8 };
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: neonTex('ATM', '#39ff88', 256, 96), transparent: true, depthWrite: false, fog: false })); sp.scale.set(1.3, 0.5, 1); sp.position.set(ATM.x, 2.6, ATM.z); g.add(sp);
   scene.add(g); colliders.push({ x0: ATM.x - 0.5, x1: ATM.x + 0.5, z0: ATM.z - 0.35, z1: ATM.z + 0.35 });
 }
-const WASHLIM = [1000, 3000, 8000, 20000, 50000];
+const WASHLIM = [2500, 5000, 10000, 25000, 60000];
 const washLimit = () => WASHLIM[Math.min(WASHLIM.length - 1, U('wash'))];
 function atmLeft() { if (S.atm.d !== S.day) { S.atm.d = S.day; S.atm.used = 0; } return Math.max(0, washLimit() - S.atm.used); }
 function P_atm() {
@@ -3334,7 +3334,7 @@ ArcadeCore.cheat('🚨 Politie weg', () => { heat = 0; });
 // begin: stad bevolken en de titelscène laten draaien
 spawnTraffic(12); spawnPeds(20); spawnCops(2, 2);
 buildCar(); setLabTier(0); hudFrame();
-if (location.hash === '#debug') window.__s2 = { bust, portalRT, renderer, lp: () => labPortal && { vis: labPortal.visible, y: labPortal.position.toArray(), p: labPortal.parent && labPortal.parent.type, rtw: portalRT.width }, setHeat: (v) => { heat = v; }, doors, colliders, labHouses, enterLab, kokMissingNow: () => (S.recipe ? kokMissing(S.recipe) : []), payReceive, bagCapNow: () => bagCap(), rob, phpNow: () => php, tryShoot, heatNow: () => heat, interactables, labBoxes, dealerNPCs, peds, drug, useDrug, cookNPCs, labItems, IXv: () => IX, get S() { return S; }, P, C, orders, cops, footCops, traffic, actions, keys, openPanel, openDeal, newOrder, acceptOrder, start, bust, THREE, scene, camera, renderer, get heat() { return heat; }, set heat(v) { heat = v; }, get chase() { return chase; }, setRain(v) { rain = rainTarget = v; rainT = 999; }, buildCar, parkCar, labItemsRefresh, setLabTier, enterLab, leaveLab, enterCar, exitCar, P_cook, cookUI, gain, addXP, saveState, orderList: () => orders, interactables };
+if (location.hash === '#debug') window.__s2 = { P_atm, bust, portalRT, renderer, lp: () => labPortal && { vis: labPortal.visible, y: labPortal.position.toArray(), p: labPortal.parent && labPortal.parent.type, rtw: portalRT.width }, setHeat: (v) => { heat = v; }, doors, colliders, labHouses, enterLab, kokMissingNow: () => (S.recipe ? kokMissing(S.recipe) : []), payReceive, bagCapNow: () => bagCap(), rob, phpNow: () => php, tryShoot, heatNow: () => heat, interactables, labBoxes, dealerNPCs, peds, drug, useDrug, cookNPCs, labItems, IXv: () => IX, get S() { return S; }, P, C, orders, cops, footCops, traffic, actions, keys, openPanel, openDeal, newOrder, acceptOrder, start, bust, THREE, scene, camera, renderer, get heat() { return heat; }, set heat(v) { heat = v; }, get chase() { return chase; }, setRain(v) { rain = rainTarget = v; rainT = 999; }, buildCar, parkCar, labItemsRefresh, setLabTier, enterLab, leaveLab, enterCar, exitCar, P_cook, cookUI, gain, addXP, saveState, orderList: () => orders, interactables };
 requestAnimationFrame(frame);
   </script>
   <script type="module" src="../auth.js?v=57423dce63"></script>
