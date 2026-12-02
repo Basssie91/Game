@@ -1,10 +1,14 @@
 {
  "build": "57423dce63",
- "note": "Schedule 2: echte deuren bij wapenwinkel en lab",
+ "note": "Schedule 2: wapenwinkel in ox-stijl met losse kogels",
  "log": [
   {
    "d": "2026-12-02",
    "items": [
+    {
+     "t": "🔫 Schedule 2: de wapenwinkel werkt nu net als de supermarkt: sleep wapens van rechts naar links om te kopen, de prijs staat erbij. Kogels koop je los in een aantal naar keuze en zitten als item in je tas",
+     "g": "schedule2"
+    },
     {
      "t": "🚪 Schedule 2: de wapenwinkel en de supermarkt zijn nu echte gebouwen met een deur die vanzelf open en dicht gaat, en je eigen loods/lab heeft een echte deur die opengaat als je binnengaat. Met de politie achter je aan zit de deur op slot: je kunt er niet naar binnen vluchten (de deurlamp en lab-deur worden rood)",
      "g": "schedule2"
