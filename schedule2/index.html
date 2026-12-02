@@ -1473,7 +1473,7 @@ function newOrder(first = false) {
   const minQ = first || L < 2 ? 1 : L < 4 ? pick([1, 2]) : L < 7 ? pick([2, 3, 3]) : pick([3, 3, 4]);
   return {
     id: orderSeq++, state: 'offer', t: 80,
-    cust: { name: pick(NAMES), face: pick(FACES), trait: tr.n, tol: tr.tol, nerv: !!tr.nerv, like, hate },
+    cust: { name: wpick(NAMES, NAMES.map((n) => ['Pim', 'Josh', 'Thijmen', 'Bas'].includes(n) ? 4 : 1)), face: pick(FACES), trait: tr.n, tol: tr.tol, nerv: !!tr.nerv, like, hate },
     prod: first ? 'lotus' : wpick(prods, prods.map((p, i) => 1 + i * 0.6)), qty: first ? 2 : amb ? 25 : big ? 12 : rint(1, Math.min(6, 2 + Math.floor(L / 2))), minQ, big, amb,
     dist: first ? 'centrum' : wpick(ds, ds.map((d) => (d === 'centrum' || d === 'oude' ? 3 : 2))), spot: null, npc: null,
   };
