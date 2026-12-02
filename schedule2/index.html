@@ -1021,6 +1021,7 @@ const LABS = [
   { n: 'Mega-lab', price: 1500000, lvl: 8, W: 9.5, D: 7.4, pots: 4, bx: 72, bz: -24 },
 ];
 const HOME_DOOR = { x: LABS[0].bx, z: LABS[0].bz + 16.8 };
+const GUNB = { cx: 24, cz: 24 };       // het blok met de wapenwinkel
 const MARKET = { cx: -24, cz: -24 };   // het blok met de supermarkt
 const MKT_SPOT = { x: MARKET.cx + 7.1, z: MARKET.cz + 4.9 };
 function genBlock(cx, cz) {
@@ -1028,6 +1029,7 @@ function genBlock(cx, cz) {
   const sw = new THREE.Mesh(new THREE.BoxGeometry(36, 0.16, 36), sidewalkMat); sw.position.set(cx, 0.0, cz); scene.add(sw);
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) { lampPts.push([cx + sx * 16.8, cz + sz * 16.8]); }
   if (LABS.some((l) => l.bx === cx && l.bz === cz)) return;
+  if (cx === GUNB.cx && cz === GUNB.cz) return;   // hier komt de wapenwinkel (initGunShop)
   if (cx === MARKET.cx && cz === MARKET.cz) return;   // hier komt de supermarkt (initMarket)
   const r = rng;
   const lots = [[-8, -8], [8, -8], [-8, 8], [8, 8]];
@@ -1056,6 +1058,33 @@ for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) genBlock(nodeC(i) + 24, 
 
 // de lab-huizen: elk lab is een eigen huis in de stad
 const labHouses = [];
+const doors = [];
+function makeHingedDoor(px, pz, w, h, mat, solid) {   // deur in een muur die naar +z kijkt, scharnier links, zwaait naar buiten
+  const pivot = new THREE.Group(); pivot.position.set(px - w / 2, 0.1, pz); scene.add(pivot);
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.28), mat); m.position.set(w / 2, h / 2, 0); pivot.add(m);
+  const d = { pivot, cx: px, cz: pz, open: 0, target: 0, hold: 0, auto: false, inside: null, solid: !!solid, col: solid ? { x0: px - w / 2, x1: px + w / 2, z0: pz - 0.4, z1: pz + 0.4 } : null, inColl: false };
+  if (d.col) { colliders.push(d.col); d.inColl = true; }
+  doors.push(d); return d;
+}
+const doorPulse = (d, secs) => { if (d) d.hold = Math.max(d.hold, secs); };
+function doorsFrame(dt) {
+  for (const d of doors) {
+    if (d.auto) {
+      const inB = !!(d.inside && d.inside()), near = !P.inCar && !P.inside && Math.hypot(P.x - d.cx, P.z - (d.cz + 1.6)) < 3.2;
+      d.locked = chase && !inB;            // met de politie achter je aan kun je er niet naar binnen
+      d.target = near && !d.locked ? 1 : 0;
+    } else { d.hold = Math.max(0, d.hold - dt); d.target = d.hold > 0 ? 1 : 0; }
+    const was = d.open; d.open += clamp(d.target - d.open, -dt * 2.2, dt * 2.2);
+    if (was < 0.05 && d.open >= 0.05 && d.target) sfx.door();
+    d.pivot.rotation.y = -d.open * Math.PI * 0.5;
+    if (d.col) {   // een open deur blokkeert je niet meer
+      if (d.open > 0.35 && d.inColl) { const i = colliders.indexOf(d.col); if (i >= 0) colliders.splice(i, 1); d.inColl = false; }
+      else if (d.open <= 0.35 && !d.inColl && Math.hypot(P.x - d.cx, P.z - d.cz) > 1.3) { colliders.push(d.col); d.inColl = true; }
+    }
+    if (d.lamp) d.lamp.color.setHex(d.locked ? 0xff2b3a : 0x39ff88);
+  }
+  const h = labHouses[S.lab.tier]; if (h && h.fm) h.fm.color.setHex(chase ? 0xff2b3a : 0xff2bd6);   // je lab-deur is rood als de politie je volgt
+}
 function labSign(x, y, z, w, h) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ transparent: true, toneMapped: false, depthWrite: false, side: THREE.DoubleSide }));
   m.position.set(x, y, z); scene.add(m);
@@ -1069,14 +1098,15 @@ function setLabSign(s, text, col) {
 LABS.forEach((LB, t) => {
   const hx = LB.bx, bz = LB.bz, di = districtAt(hx, bz);
   addBuilding(hx, bz + 7.5, 22, 15, 8 + t * 2.4, di, t === 0 ? 1 : t % 3);
-  box(3.2, 3.4, 0.5, plain(0x0c0d14, 0.5), hx, 1.8, bz + 15.2);
+  box(3.2, 3.4, 0.2, plain(0x000000, 1), hx, 1.8, bz + 15.05);   // donker gat achter de deur
+  const ldoor = makeHingedDoor(hx, bz + 15.25, 3.2, 3.4, plain(0x2a2d3a, 0.5, 0.4));
   const fm = new THREE.MeshBasicMaterial({ color: 0xff2bd6, toneMapped: false });
   box(3.8, 0.25, 0.3, fm, hx, 3.65, bz + 15.3); box(0.25, 3.5, 0.3, fm, hx - 1.9, 1.85, bz + 15.3); box(0.25, 3.5, 0.3, fm, hx + 1.9, 1.85, bz + 15.3);
   const sign = labSign(hx, 6.6, bz + 15.2, 14, 3.2), small = labSign(hx - 8.8, 3.2, bz + 15.2, 3.4, 0.9);
   addBuilding(hx, bz - 10, 28, 14, 17, di, 0);
   const ring = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.5, 32), new THREE.MeshBasicMaterial({ color: 0xff2bd6, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
   ring.rotation.x = -Math.PI / 2; ring.position.set(hx, 0.14, bz + 17.4); scene.add(ring);
-  labHouses.push({ sign, small, fm, ring });
+  labHouses.push({ sign, small, fm, ring, door: ldoor });
 });
 const priceTxt = (p) => (p >= 1e6 ? '€' + (p / 1e6) + 'M' : '€' + p / 1e3 + 'K');
 function labDoorVisuals() {
@@ -1648,21 +1678,38 @@ function bust(reason) {
 }
 
 // ================= Wapenshop, schieten en zakkenrollen =================
-const GUNSHOP = { x: 5.2, z: 72 };
+const GUNSHOP = { x: GUNB.cx, z: GUNB.cz + 1.2 };   // plek voor de toonbank (binnen)
 const WEAPONS = {
   pistol: { n: 'Pistool', e: '🔫', price: 500, lvl: 2, pack: 24, packPrice: 120, start: 12, dmg: 1, rate: 0.38, range: 48, pellets: 1, spread: 0.012, auto: false, desc: 'Betrouwbaar en goedkoop. 3 schoten voor een agent.' },
   shotgun: { n: 'Shotgun', e: '💥', price: 2200, lvl: 4, pack: 12, packPrice: 180, start: 8, dmg: 1, rate: 0.95, range: 26, pellets: 7, spread: 0.07, auto: false, desc: 'Dodelijk van dichtbij, 1 schot is vaak genoeg. Kort bereik.' },
   smg: { n: 'Machinepistool', e: '🔫', price: 5500, lvl: 6, pack: 60, packPrice: 300, start: 40, dmg: 0.5, rate: 0.085, range: 38, pellets: 1, spread: 0.03, auto: true, desc: 'Houd de knop ingedrukt voor vuur. Snel door je kogels heen.' },
 };
-{ // het wapenwinkeltje op het trottoir
-  const g = new THREE.Group();
-  box(3.2, 3.0, 2.4, plain(0x23262f, 0.6, 0.4), GUNSHOP.x + 3.2, 1.5, GUNSHOP.z, g);
-  box(0.3, 2.2, 1.4, emis(0xff3b4a, 1.4), GUNSHOP.x + 1.5, 1.2, GUNSHOP.z, g);
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: neonTex('WAPENSHOP', '#ff3b4a', 512, 128), transparent: true, depthWrite: false, fog: false }));
-  sp.scale.set(3.4, 0.85, 1); sp.position.set(GUNSHOP.x + 1.2, 3.6, GUNSHOP.z); g.add(sp);
+// ---- wapenwinkel: een echt gebouw met een deur die vanzelf open en dicht gaat (op slot als de politie je volgt) ----
+function initGunShop() {
+  const { cx, cz } = GUNB, g = new THREE.Group(), wall = plain(0x3a3d4a, 0.8, 0.2), dark = plain(0x15161c, 0.7);
+  box(16, 0.1, 12, plain(0x2a2c34, 0.5, 0.2), cx, 0.1, cz, g);
+  const Wl = (w, h, d, x, z) => { box(w, h, d, wall, x, h / 2 + 0.1, z, g); colliders.push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 }); };
+  Wl(16.4, 3.8, 0.4, cx, cz - 6); Wl(0.4, 3.8, 12.4, cx - 8, cz); Wl(0.4, 3.8, 12.4, cx + 8, cz);
+  Wl(6.4, 3.8, 0.4, cx - 4.8, cz + 6); Wl(6.4, 3.8, 0.4, cx + 4.8, cz + 6);
+  box(3.2, 0.8, 0.4, wall, cx, 3.5, cz + 6, g);                            // boven de deur
+  box(16.6, 0.4, 12.6, dark, cx, 4.05, cz, g);                              // dak
+  box(0.14, 3.2, 0.2, emis(0xff3b4a, 1.4), cx - 1.7, 1.7, cz + 6.2, g); box(0.14, 3.2, 0.2, emis(0xff3b4a, 1.4), cx + 1.7, 1.7, cz + 6.2, g); box(3.5, 0.14, 0.2, emis(0xff3b4a, 1.4), cx, 3.3, cz + 6.2, g);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: neonTex('WAPENSHOP', '#ff3b4a', 768, 192), transparent: true, depthWrite: false, fog: false }));
+  sp.scale.set(6, 1.5, 1); sp.position.set(cx, 5.0, cz + 6.6); g.add(sp);
+  const lamp = new THREE.MeshBasicMaterial({ color: 0x39ff88, toneMapped: false }); box(0.5, 0.25, 0.2, lamp, cx, 3.8, cz + 6.3, g);   // groen = open, rood = op slot
+  // toonbank en rekken met wapens
+  box(8, 1.05, 1.1, plain(0x2b2e3a, 0.6, 0.4), cx, 0.62, cz - 0.9, g); box(8.2, 0.08, 1.3, plain(0x8a93a6, 0.3, 0.8), cx, 1.19, cz - 0.9, g);
+  colliders.push({ x0: cx - 4.1, x1: cx + 4.1, z0: cz - 1.6, z1: cz - 0.2 });
+  for (let k = 0; k < 8; k++) { const x = cx - 6.3 + k * 1.8; box(1.0, 0.1, 0.5, dark, x, 2.2, cz - 5.6, g); box(0.9, 0.14, 0.12, plain(0x0a0a0e, 0.4, 0.8), x, 2.32, cz - 5.55, g); box(0.16, 0.34, 0.12, plain(0x0a0a0e, 0.4, 0.8), x - 0.3, 2.12, cz - 5.55, g); box(0.1, 0.05, 1.0, emis(0xff3b4a, 0.9), x, 1.93, cz - 5.85, g); }
+  for (let k = 0; k < 5; k++) { box(0.7, 0.4, 0.5, plain([0xe8282f, 0xffd23c, 0x2f6fd1][k % 3], 0.6), cx - 7.3, 0.4 + (k % 3) * 0.45, cz - 3 + (k >> 1) * 1.6, g); }
   scene.add(g);
-  colliders.push({ x0: GUNSHOP.x + 1.6, x1: GUNSHOP.x + 4.8, z0: GUNSHOP.z - 1.2, z1: GUNSHOP.z + 1.2 });
+  const pl = new THREE.PointLight(0xffd9c0, 1.0, 16, 1.5); pl.position.set(cx, 3.3, cz); scene.add(pl);
+  const keeper = makeHuman(0x30343f, false, 0x15161c); keeper.position.set(cx, 0.1, cz - 2.4); keeper.rotation.y = 0;
+  const tg = new THREE.Sprite(new THREE.SpriteMaterial({ map: neonTex('WAPENS', '#ff3b4a', 384, 96), transparent: true, depthWrite: false, fog: false })); tg.scale.set(1.6, 0.4, 1); tg.position.y = 2.35; keeper.add(tg);
+  const door = makeHingedDoor(cx, cz + 6.15, 3.2, 3.2, plain(0x4a1b20, 0.5, 0.4), true);
+  door.auto = true; door.lamp = lamp; door.inside = () => Math.abs(P.x - cx) < 7.8 && P.z > cz - 6 && P.z < cz + 5.8;
 }
+initGunShop();
 // ---- supermarkt: een echt gebouw waar je naar binnen kunt, met een kassier achter de balie ----
 function initMarket() {
   const { cx, cz } = MARKET, g = new THREE.Group(), wall = plain(0xd7dae2, 0.9), dark = plain(0x23262f, 0.7);
@@ -2101,7 +2148,7 @@ function interactables() {
   }
   if (P.inCar) { out.push({ d: 0, t: 'Uitstappen', run: exitCar }); return out; }
   let d = Math.hypot(P.x - GUNSHOP.x, P.z - GUNSHOP.z);
-  if (d < 4.6) out.push({ d, t: '🔫 Wapenshop', run: () => openPanel('guns', P_guns) });
+  if (d < 2.7) out.push({ d, t: '🔫 Praat met de wapenhandelaar', run: () => openPanel('guns', P_guns) });
   const dm = Math.hypot(P.x - MKT_SPOT.x, P.z - MKT_SPOT.z);
   if (dm < 2.8) out.push({ d: dm, t: '🛒 Praat met de kassier', run: () => openPanel('market', P_market) });
   for (const w of peds) {
@@ -2127,10 +2174,10 @@ function interFrame() {
 function fadeDo(fn) { const f = $('fade'); f.style.opacity = 1; setTimeout(() => { fn(); f.style.opacity = 0; }, 360); }
 function enterLab() {
   if (chase) { toast('🚨 De politie ziet je! Raak ze eerst kwijt voordat je je lab in kan.', 'bad'); sfx.bad(); return; }
-  sfx.door(); fadeDo(() => { P.inside = true; P.x = IX; P.z = LABGEO.D - 1.9; P.yaw = 0; P.pitch = 0; P.vx = P.vz = 0; saveState(); });
+  doorPulse(labHouses[S.lab.tier].door, 1.6); sfx.door(); fadeDo(() => { P.inside = true; P.x = IX; P.z = LABGEO.D - 1.9; P.yaw = 0; P.pitch = 0; P.vx = P.vz = 0; saveState(); });
 }
 function leaveLab() {
-  sfx.door(); fadeDo(() => { P.inside = false; P.x = HOME_DOOR.x; P.z = HOME_DOOR.z + 2.6; P.yaw = Math.PI; P.pitch = 0; P.vx = P.vz = 0; });
+  fadeDo(() => { doorPulse(labHouses[S.lab.tier].door, 3); P.inside = false; P.x = HOME_DOOR.x; P.z = HOME_DOOR.z + 2.6; P.yaw = Math.PI; P.pitch = 0; P.vx = P.vz = 0; });
 }
 function enterCar() { P.inCar = true; C.vx = C.vz = 0; sfx.door(); closeTip(); }
 function exitCar() {
@@ -2641,7 +2688,7 @@ function drawMini() {
   ctx.fillStyle = '#0a0c12'; ctx.fillRect(0, 0, R * 2, R * 2);
   if (!P.inside) {
     ctx.setTransform(rx * sc, -fx * sc, rz * sc, -fz * sc, R, R); ctx.translate(-pp.x, -pp.z);
-    drawBlocks(ctx, 0.2); ctx.fillStyle = '#1f6b3a'; ctx.fillRect(MARKET.cx - 12, MARKET.cz - 8, 24, 16); ctx.fillStyle = '#2b2f3d'; roadsPath(ctx);
+    drawBlocks(ctx, 0.2); ctx.fillStyle = '#1f6b3a'; ctx.fillRect(MARKET.cx - 12, MARKET.cz - 8, 24, 16); ctx.fillStyle = '#7a2230'; ctx.fillRect(GUNB.cx - 8, GUNB.cz - 6, 16, 12); ctx.fillStyle = '#2b2f3d'; roadsPath(ctx);
     ctx.fillStyle = '#ff2bd6'; ctx.beginPath(); ctx.arc(HOME_DOOR.x, HOME_DOOR.z, 4.5, 0, TAU); ctx.fill();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
   }
@@ -2659,7 +2706,7 @@ function drawMini() {
     for (const o of activeOrders()) pin(o.spot.x, o.spot.z, '#ffd23c', o.id === wpId ? 9 : 6.5, true);
     for (const p of PROPS) if (S.props[p.id] != null) pin(p.x, p.z, '#39ff88', 6, true);
     for (const w of dealerNPCs) pin(w.x, w.z, '#b05cff', 6, true);
-    pin(GUNSHOP.x, GUNSHOP.z, '#ff3b4a', 6, true);
+    pin(GUNB.cx, GUNB.cz + 6, '#ff3b4a', 6, true);
     pin(MARKET.cx, MARKET.cz + 8, '#39ff88', 6, true);
     if (!P.inCar) pin(C.x, C.z, '#27e8ff', 4.5, false);
   }
@@ -2677,7 +2724,7 @@ function drawBig() {
   dot(HOME_DOOR.x, HOME_DOOR.z, '#ff2bd6', 5); ctx.fillStyle = '#fff'; ctx.fillText('🏠', HOME_DOOR.x, HOME_DOOR.z - 7);
   for (const o of activeOrders()) { dot(o.spot.x, o.spot.z, '#ffd23c', o.id === wpId ? 7 : 5); }
   for (const p of PROPS) if (S.props[p.id] != null) dot(p.x, p.z, '#39ff88', 5);
-  if (!P.inside) { for (const c of cops) dot(c.x, c.z, c.mode === 'chase' ? '#ff3050' : '#4a70ff', 3.5); dot(C.x, C.z, '#27e8ff', 3.5); ctx.fillStyle = '#1f6b3a'; ctx.fillRect(MARKET.cx - 12, MARKET.cz - 8, 24, 16); dot(MARKET.cx, MARKET.cz + 8, '#39ff88', 5); ctx.fillStyle = '#fff'; ctx.fillText('🛒', MARKET.cx, MARKET.cz + 1); dot(GUNSHOP.x, GUNSHOP.z, '#ff3b4a', 5); ctx.fillStyle = '#fff'; ctx.fillText('🔫', GUNSHOP.x, GUNSHOP.z - 7); for (const w of dealerNPCs) { dot(w.x, w.z, '#b05cff', 4.5); ctx.fillStyle = '#fff'; ctx.fillText('🕴️', w.x, w.z - 6); } }
+  if (!P.inside) { for (const c of cops) dot(c.x, c.z, c.mode === 'chase' ? '#ff3050' : '#4a70ff', 3.5); dot(C.x, C.z, '#27e8ff', 3.5); ctx.fillStyle = '#1f6b3a'; ctx.fillRect(MARKET.cx - 12, MARKET.cz - 8, 24, 16); dot(MARKET.cx, MARKET.cz + 8, '#39ff88', 5); ctx.fillStyle = '#fff'; ctx.fillText('🛒', MARKET.cx, MARKET.cz + 1); ctx.fillStyle = '#7a2230'; ctx.fillRect(GUNB.cx - 8, GUNB.cz - 6, 16, 12); dot(GUNB.cx, GUNB.cz + 6, '#ff3b4a', 5); ctx.fillStyle = '#fff'; ctx.fillText('🔫', GUNB.cx, GUNB.cz + 1); for (const w of dealerNPCs) { dot(w.x, w.z, '#b05cff', 4.5); ctx.fillStyle = '#fff'; ctx.fillText('🕴️', w.x, w.z - 6); } }
   const pp = here(); dot(pp.x, pp.z, '#fff', 5);
 }
 
@@ -2858,7 +2905,7 @@ function dealerFrame(w, dt, t) {
   if (w.ph === 'toHome') {
     if (!w.wps.length) dealerPath(w, HOME_DOOR.x, HOME_DOOR.z + 1.2);
     walking = true; if (dealerWalk(w, dt)) {
-      if (totalOf(S.stash) > 0) { w.ph = 'inLab'; w.inLab = true; w.lt = 0; w.took = false; w.x = HOME_DOOR.x; w.z = HOME_DOOR.z + 1.2; }
+      if (totalOf(S.stash) > 0) { doorPulse(labHouses[S.lab.tier].door, 1.8); w.ph = 'inLab'; w.inLab = true; w.lt = 0; w.took = false; w.x = HOME_DOOR.x; w.z = HOME_DOOR.z + 1.2; }
       else { w.ph = 'wait'; w.timer = 8; }
     }
   } else if (w.ph === 'wait') {
@@ -2875,7 +2922,7 @@ function dealerFrame(w, dt, t) {
       for (const key of sortedKeys(S.stash).filter((k) => !isSp(k)).reverse()) { if (room <= 0) break; const n = Math.min(room, S.stash[key]); if (n > 0) { addInv(S.stash, key, -n); w.carry.push({ key, n }); room -= n; } }
     }
     if (w.lt >= 5.6) {
-      w.inLab = false; w.x = HOME_DOOR.x; w.z = HOME_DOOR.z + 1.5; w.wps = [];
+      doorPulse(labHouses[S.lab.tier].door, 1.8); w.inLab = false; w.x = HOME_DOOR.x; w.z = HOME_DOOR.z + 1.5; w.wps = [];
       if (w.carry.length) { w.ph = 'toCustomer'; const ds = DKEYS.filter((d) => DIST[d].lvl <= lvl()); w.dest = randomSpot(pick(ds)) || { x: 0, z: 0 }; dealerPath(w, w.dest.x, w.dest.z); }
       else { w.ph = 'wait'; w.timer = 10; }
     }
@@ -3007,6 +3054,7 @@ function sim(dt, t) {
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, (now - last) / 1000); last = now; const t = now / 1000;
+  doorsFrame(dt);
   if (playing) {
     if (!worldPaused()) sim(dt, t);
     mgFrame(dt);
@@ -3124,7 +3172,7 @@ ArcadeCore.cheat('🚨 Politie weg', () => { heat = 0; });
 // begin: stad bevolken en de titelscène laten draaien
 spawnTraffic(12); spawnPeds(20); spawnCops(2, 2);
 buildCar(); setLabTier(0); hudFrame();
-if (location.hash === '#debug') window.__s2 = { kokMissingNow: () => (S.recipe ? kokMissing(S.recipe) : []), payReceive, bagCapNow: () => bagCap(), rob, phpNow: () => php, tryShoot, heatNow: () => heat, interactables, labBoxes, dealerNPCs, peds, drug, useDrug, cookNPCs, labItems, IXv: () => IX, get S() { return S; }, P, C, orders, cops, footCops, traffic, actions, keys, openPanel, openDeal, newOrder, acceptOrder, start, bust, THREE, scene, camera, renderer, get heat() { return heat; }, set heat(v) { heat = v; }, get chase() { return chase; }, setRain(v) { rain = rainTarget = v; rainT = 999; }, buildCar, parkCar, labItemsRefresh, setLabTier, enterLab, leaveLab, enterCar, exitCar, P_cook, cookUI, gain, addXP, saveState, orderList: () => orders, interactables };
+if (location.hash === '#debug') window.__s2 = { setHeat: (v) => { heat = v; }, doors, colliders, labHouses, enterLab, kokMissingNow: () => (S.recipe ? kokMissing(S.recipe) : []), payReceive, bagCapNow: () => bagCap(), rob, phpNow: () => php, tryShoot, heatNow: () => heat, interactables, labBoxes, dealerNPCs, peds, drug, useDrug, cookNPCs, labItems, IXv: () => IX, get S() { return S; }, P, C, orders, cops, footCops, traffic, actions, keys, openPanel, openDeal, newOrder, acceptOrder, start, bust, THREE, scene, camera, renderer, get heat() { return heat; }, set heat(v) { heat = v; }, get chase() { return chase; }, setRain(v) { rain = rainTarget = v; rainT = 999; }, buildCar, parkCar, labItemsRefresh, setLabTier, enterLab, leaveLab, enterCar, exitCar, P_cook, cookUI, gain, addXP, saveState, orderList: () => orders, interactables };
 requestAnimationFrame(frame);
   </script>
   <script type="module" src="../auth.js?v=57423dce63"></script>
