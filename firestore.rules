@@ -1,0 +1,88 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null && request.auth.uid == '31VKCKOiG2aeKpngX2R75Cv7YkY2';
+    }
+    // namenfilter: een nieuwe naam mag geen scheldwoord, racistisch woord of 'jonker' bevatten (een bestaande naam houden mag)
+    function nameOk() {
+      let n = request.resource.data.get('name', null);
+      return n == null
+        || (resource != null && n == resource.data.get('name', null))
+        || (n is string && !n.lower().matches('.*(kanker|kanke|kankr|kenker|kanka|kkr|tyfus|tyfes|tiefus|tyfu|tering|tiering|tyering|pest|klere|kolere|cholera|pokke|aids|tbc|kut|lul|hoer|fuck|fuk|kech|jonker|jonkr|jonke|neger|negr|nigger|niger|nigga|niga|nigr|negro|nikker|nikkr|roetmop|hitler|nazi([^r]|$)).*'));
+    }
+    // maximale scores op de ranglijst: alles daarboven is valsspelen
+    function scoresOk() {
+      let s = request.resource.data.get('scores', {});
+      let d = request.resource.data.get('days', {});
+      return s.get('race', 0) <= 20 && s.get('pool', 0) <= 8 && s.get('basket', 0) <= 400
+        && s.get('penalty', 0) <= 1000 && s.get('stack', 0) <= 10000 && s.get('tycoon', 0) <= 1000
+        && s.get('snake', 0) <= 100000 && s.get('klimmer', 0) <= 100000 && s.get('2048', 0) <= 3932100
+        && s.get('meteoren', 0) <= 1000000 && s.get('runner', 0) <= 1000000 && s.get('td', 0) <= 1000000
+        && s.get('vier', 0) <= 100000
+        && d.get('klimmer', {}).get('v', 0) <= 100000;
+    }
+    match /users/{uid} {
+      allow read: if request.auth != null && (request.auth.uid == uid || isAdmin());
+      allow create, update: if isAdmin() || (request.auth != null && request.auth.uid == uid && nameOk());
+      allow delete: if request.auth != null && (request.auth.uid == uid || isAdmin());
+    }
+    match /leaderboard/{uid} {
+      allow read: if true;
+      allow create, update: if isAdmin() || (request.auth != null && request.auth.uid == uid && nameOk() && scoresOk());
+      allow delete: if request.auth != null && (request.auth.uid == uid || isAdmin());
+    }
+    match /site/{doc} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /suggestions/{id} {
+      allow read: if true;
+      allow create: if request.auth != null
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'open'
+        && request.resource.data.text is string
+        && request.resource.data.text.size() >= 5
+        && request.resource.data.text.size() <= 300
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 40
+        && request.resource.data.created == request.time
+        && request.resource.data.keys().hasOnly(['text', 'name', 'uid', 'status', 'created']);
+      allow update, delete: if isAdmin();
+      // 👍 stemmen: ingelogde spelers mogen alleen zichzelf toevoegen aan of weghalen uit 'votes'
+      allow update: if request.auth != null
+        && resource.data.status in ['open', 'gepland']
+        && resource.data.uid != request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['votes'])
+        && request.resource.data.votes is list
+        && request.resource.data.votes.size() == request.resource.data.votes.toSet().size()
+        && request.resource.data.votes.toSet().difference(resource.data.get('votes', []).toSet()).hasOnly([request.auth.uid])
+        && resource.data.get('votes', []).toSet().difference(request.resource.data.votes.toSet()).hasOnly([request.auth.uid]);
+    }
+    // 💸 geld sturen tussen spelers (Schedule 2): de afzender maakt een overdracht, de ontvanger zet hem op 'claimed'
+    match /transfers/{id} {
+      allow create: if request.auth != null
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.to is string
+        && request.resource.data.to != request.auth.uid
+        && request.resource.data.amount is int
+        && request.resource.data.amount >= 10
+        && request.resource.data.amount <= 50000
+        && request.resource.data.claimed == false
+        && request.resource.data.fromName is string
+        && request.resource.data.fromName.size() <= 40
+        && request.resource.data.toName is string
+        && request.resource.data.toName.size() <= 40
+        && request.resource.data.created == request.time
+        && request.resource.data.keys().hasOnly(['from', 'fromName', 'to', 'toName', 'amount', 'claimed', 'created']);
+      allow read: if request.auth != null
+        && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid || isAdmin());
+      allow update: if request.auth != null
+        && resource.data.to == request.auth.uid
+        && resource.data.claimed == false
+        && request.resource.data.claimed == true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['claimed']);
+      allow delete: if isAdmin();
+    }
+  }
+}

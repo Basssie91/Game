@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="nl">
 <head>
-<meta name="site-build" content="f23fe81926">
+<meta name="site-build" content="20291f3104">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>Schedule 2 · Game Arcade</title>
@@ -2495,14 +2495,16 @@ function renderPhone() {
     const L = lvl(), nxt = XPT[L + 1];
     b.innerHTML = `<div class="card"><h3>${LNAME[L]} <span class="chip">Level ${L}</span></h3><div class="bar"><i style="width:${nxt ? (S.xp - XPT[L]) / (nxt - XPT[L]) * 100 : 100}%"></i></div><div class="mini" style="margin-top:4px">${nxt ? `${S.xp - XPT[L]}/${nxt - XPT[L]} XP tot level ${L + 1}` : 'Maximaal level!'}</div></div>
       <div class="card"><div class="sgrow"><span>Zaak</span><b>${S.biz ? S.biz.replace(/</g, '&lt;') : '–'}</b></div><div class="sgrow"><span>Cash</span><b class="good">${eur(S.cash)}</b></div><div class="sgrow"><span>Totaal verdiend</span><b>${eur(S.earned)}</b></div><div class="sgrow"><span>Deals</span><b>${S.st.deals}</b></div><div class="sgrow"><span>Gepakt</span><b>${S.st.busted}×</b></div></div>
-      <div class="card"><h3>Ontgrendeld</h3><div class="mini">${PIDS.map((p) => `${PRODUCTS[p].lvl <= L ? PRODUCTS[p].e : '🔒'} ${PRODUCTS[p].lvl <= L ? PRODUCTS[p].n : 'Level ' + PRODUCTS[p].lvl}`).join('<br>')}</div><div class="mini" style="margin-top:6px">${DKEYS.map((d) => (DIST[d].lvl <= L ? '🗺️ ' + DIST[d].n : '🔒 Level ' + DIST[d].lvl)).join(' · ')}</div></div>`;
+      <div class="card"><h3>Ontgrendeld</h3><div class="mini">${PIDS.map((p) => `${PRODUCTS[p].lvl <= L ? PRODUCTS[p].e : '🔒'} ${PRODUCTS[p].lvl <= L ? PRODUCTS[p].n : 'Level ' + PRODUCTS[p].lvl}`).join('<br>')}</div><div class="mini" style="margin-top:6px">${DKEYS.map((d) => (DIST[d].lvl <= L ? '🗺️ ' + DIST[d].n : '🔒 Level ' + DIST[d].lvl)).join(' · ')}</div></div>${payCardHTML()}`;
   }
   renderPhoneDot();
 }
+phoneEl.addEventListener('keydown', (e) => { if (e.target.tagName === 'INPUT') e.stopPropagation(); });
 phoneEl.addEventListener('click', (e) => {
   const t = e.target.closest('[data-t]');
   if (t) { sfx.click(); if (t.dataset.t === 'x') return closePhone(); phoneTab = t.dataset.t; return renderPhone(); }
   const a = e.target.closest('[data-pa]'); if (!a) return;
+  if (a.dataset.pa === 'paysend') { paySend(); return; }
   if (a.dataset.pa === 'kokadd') { if (toggleKokAdd(a.dataset.p)) { sfx.click(); saveState(); } return renderPhone(); }
   if (a.dataset.pa === 'rest') { S.cookRest = !S.cookRest; sfx.click(); toast(S.cookRest ? '😴 Je kok gaat even rusten' : '☀️ Je kok gaat weer aan het werk', 'good'); saveState(); return renderPhone(); }
   if (a.dataset.pa === 'kok') { setKokRecipe(a.dataset.p); sfx.click(); toast(`👨‍🍳 Kok gaat nu ${PRODUCTS[a.dataset.p].n} koken`, 'good'); saveState(); return renderPhone(); }
@@ -2598,6 +2600,56 @@ function objective() {
   return 'Wacht op klanten, of upgrade je zaak bij de computer';
 }
 // Geld van de admin (komt via je account binnen; telt niet mee voor je record)
+// ---- Geld sturen aan andere spelers (alleen ingelogd, via de naam op de ranglijst) ----
+const PAYKEY = 'arcade_pay_done';
+const payDone = () => { try { return new Set(JSON.parse(localStorage.getItem(PAYKEY)) || []); } catch (e) { return new Set(); } };
+const payMark = (id) => { try { localStorage.setItem(PAYKEY, JSON.stringify([...payDone(), id].slice(-80))); } catch (e) { /* */ } };
+function payCardHTML() {
+  const ok = window.ArcadePay && ArcadePay.ready();
+  return `<div class="card"><h3>💸 Geld sturen</h3>${ok ? `<div class="mini">Je bent ingelogd als <b>${ArcadePay.myName().replace(/</g, '&lt;')}</b>. Typ de naam van een andere speler (de naam op de ranglijst). Die speler moet ook ingelogd zijn.</div>
+    <input id="payName" maxlength="16" placeholder="Spelersnaam" style="width:100%;margin-top:8px;padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:#0b0d15;color:#fff;font-size:13px">
+    <input id="payAmt" type="number" min="10" max="50000" step="10" placeholder="Bedrag (€10 tot €50.000)" style="width:100%;margin-top:6px;padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:#0b0d15;color:#fff;font-size:13px">
+    <button class="btn" style="margin-top:8px;padding:7px 12px;font-size:13px" data-pa="paysend">💸 Versturen</button><div class="mini" id="payMsg" style="margin-top:6px"></div>`
+    : '<div class="mini bad">Je moet ingelogd zijn (en een spelersnaam hebben) om geld te sturen of te ontvangen. Log in op het startscherm van Game Arcade.</div>'}</div>`;
+}
+let payBusy = false;
+async function paySend() {
+  const msg = $('payMsg'), say = (t, bad) => { msg.className = 'mini ' + (bad ? 'bad' : 'good'); msg.textContent = t; };
+  if (payBusy) return; if (!window.ArcadePay || !ArcadePay.ready()) return say('Je moet ingelogd zijn om geld te sturen.', true);
+  const name = $('payName').value.trim(), amt = Math.round(Number($('payAmt').value));
+  if (!name) return say('Vul de naam van de speler in.', true);
+  if (!(amt >= 10 && amt <= 50000)) return say('Het bedrag moet tussen €10 en €50.000 liggen.', true);
+  if (amt > S.cash) return say('Zoveel geld heb je niet.', true);
+  let sent; try { sent = (JSON.parse(localStorage.getItem('arcade_pay_sent')) || []).filter((t) => Date.now() - t < 864e5); } catch (e) { sent = []; }
+  if (sent.length >= 10) return say('Je hebt vandaag al 10 keer geld gestuurd. Probeer het morgen weer.', true);
+  payBusy = true; say('Bezig…');
+  try {
+    const to = await ArcadePay.find(name);
+    if (!to) { say('Geen speler gevonden met die naam. Hij of zij moet ingelogd zijn en een naam hebben.', true); payBusy = false; return; }
+    if (to.name.toLowerCase() === ArcadePay.myName().toLowerCase()) { say('Je kunt niet naar jezelf sturen.', true); payBusy = false; return; }
+    await ArcadePay.send(to, amt);
+    S.cash -= amt; sent.push(Date.now()); try { localStorage.setItem('arcade_pay_sent', JSON.stringify(sent)); } catch (e) { /* */ }
+    saveState(); sfx.cash(); say(`✅ ${eur(amt)} gestuurd aan ${to.name}. Hij of zij krijgt het zodra Schedule 2 open is.`, false); $('payAmt').value = '';
+    toast(`💸 Je stuurde ${eur(amt)} naar ${to.name}`, 'good');
+  } catch (e) {
+    const perm = e && (e.code === 'permission-denied' || /permission|insufficient/i.test(e.message || ''));
+    say(perm ? 'Geld sturen staat nog niet aan (de beheerder moet eerst de regels in Firebase aanpassen). Er is niks van je af gegaan.' : 'Versturen mislukt. Probeer het later opnieuw. Er is niks van je af gegaan.', true);
+  }
+  payBusy = false;
+}
+let payPoll = 0;
+async function payReceive() {
+  if (!playing || !window.ArcadePay || !ArcadePay.ready()) return;
+  let list; try { list = await ArcadePay.incoming(); } catch (e) { return; }
+  const done = payDone();
+  for (const t of list) {
+    if (done.has(t.id)) { try { await ArcadePay.claim(t.id); } catch (e) { /* later */ } continue; }
+    payMark(t.id); S.cash += t.amount; saveState();
+    sfx.cash(); toast(`💸 <b>${String(t.from).replace(/</g, '&lt;')}</b> stuurde je <b>${eur(t.amount)}</b>!`, 'good');
+    try { await ArcadePay.claim(t.id); } catch (e) { /* de lijst onthoudt dat het al verwerkt is */ }
+  }
+}
+setInterval(payReceive, 20000);
 function giftPoll() {
   if (!playing || !window.ArcadeGifts) return;
   for (const g of ArcadeGifts.pending('schedule2')) {
@@ -2962,9 +3014,9 @@ ArcadeCore.cheat('🚨 Politie weg', () => { heat = 0; });
 // begin: stad bevolken en de titelscène laten draaien
 spawnTraffic(12); spawnPeds(20); spawnCops(2, 2);
 buildCar(); setLabTier(0); hudFrame();
-if (location.hash === '#debug') window.__s2 = { bagCapNow: () => bagCap(), rob, phpNow: () => php, tryShoot, heatNow: () => heat, interactables, labBoxes, dealerNPCs, peds, drug, useDrug, cookNPCs, labItems, IXv: () => IX, get S() { return S; }, P, C, orders, cops, footCops, traffic, actions, keys, openPanel, openDeal, newOrder, acceptOrder, start, bust, THREE, scene, camera, renderer, get heat() { return heat; }, set heat(v) { heat = v; }, get chase() { return chase; }, setRain(v) { rain = rainTarget = v; rainT = 999; }, buildCar, parkCar, labItemsRefresh, setLabTier, enterLab, leaveLab, enterCar, exitCar, P_cook, cookUI, gain, addXP, saveState, orderList: () => orders, interactables };
+if (location.hash === '#debug') window.__s2 = { payReceive, bagCapNow: () => bagCap(), rob, phpNow: () => php, tryShoot, heatNow: () => heat, interactables, labBoxes, dealerNPCs, peds, drug, useDrug, cookNPCs, labItems, IXv: () => IX, get S() { return S; }, P, C, orders, cops, footCops, traffic, actions, keys, openPanel, openDeal, newOrder, acceptOrder, start, bust, THREE, scene, camera, renderer, get heat() { return heat; }, set heat(v) { heat = v; }, get chase() { return chase; }, setRain(v) { rain = rainTarget = v; rainT = 999; }, buildCar, parkCar, labItemsRefresh, setLabTier, enterLab, leaveLab, enterCar, exitCar, P_cook, cookUI, gain, addXP, saveState, orderList: () => orders, interactables };
 requestAnimationFrame(frame);
   </script>
-  <script type="module" src="../auth.js?v=f23fe81926"></script>
+  <script type="module" src="../auth.js?v=20291f3104"></script>
 </body>
 </html>

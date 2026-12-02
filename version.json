@@ -1,10 +1,14 @@
 {
- "build": "f23fe81926",
- "note": "Schedule 2: riskante deals van 25",
+ "build": "20291f3104",
+ "note": "Schedule 2: geld sturen tussen spelers",
  "log": [
   {
    "d": "2026-12-02",
    "items": [
+    {
+     "t": "💸 Schedule 2: geld sturen naar andere spelers via je telefoon (tabblad Profiel). Typ de naam van de speler en een bedrag. Alleen voor ingelogde spelers: wie niet is ingelogd kan niet sturen of ontvangen",
+     "g": "schedule2"
+    },
     {
      "t": "🚨 Schedule 2: soms komt er een riskante deal van 25 stuks (+35% betaald). Agenten staan dan op de plek te wachten, maar ze doen niks tot jij de deal hebt gedaan. Daarna zitten ze achter je aan, en die kun je gewoon kwijtraken",
      "g": "schedule2"

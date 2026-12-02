@@ -213,6 +213,35 @@ window.ArcadeGifts = {
   done: (id) => { try { localStorage.setItem(GDONE, JSON.stringify([...giftsDone(), id].slice(-80))); } catch (e) { /* */ } },
 };
 
+// ---------- Geld sturen tussen spelers (via je telefoon in Schedule 2). Alleen voor ingelogde spelers met een naam. ----------
+const PAY_MAX = 50000, PAY_MIN = 10;
+window.ArcadePay = {
+  ready: () => !!(user && myName && fb && !killed),
+  myName: () => myName,
+  // zoek een speler op naam (de naam van de ranglijst)
+  async find(name) {
+    const want = String(name || '').trim().toLowerCase(); if (!want) return null;
+    const snap = await fb.getDocs(fb.collection(fb.db, 'leaderboard')); let hit = null;
+    snap.forEach((d) => { const n = d.data().name; if (n && String(n).toLowerCase() === want) hit = { uid: d.id, name: n }; });
+    return hit;
+  },
+  async send(to, amount) {
+    if (!window.ArcadePay.ready()) throw new Error('niet-ingelogd');
+    amount = Math.round(amount);
+    if (!(amount >= PAY_MIN && amount <= PAY_MAX)) throw new Error('bedrag');
+    if (to.uid === user.uid) throw new Error('zelf');
+    const id = 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    await fb.setDoc(fb.doc(fb.db, 'transfers', id), { from: user.uid, fromName: myName, to: to.uid, toName: to.name, amount, claimed: false, created: fb.serverTimestamp() });
+    return id;
+  },
+  async incoming() {
+    if (!window.ArcadePay.ready()) return [];
+    const snap = await fb.getDocs(fb.query(fb.collection(fb.db, 'transfers'), fb.where('to', '==', user.uid), fb.where('claimed', '==', false)));
+    return snap.docs.map((d) => ({ id: d.id, amount: d.data().amount, from: d.data().fromName || 'Iemand' }));
+  },
+  async claim(id) { await fb.updateDoc(fb.doc(fb.db, 'transfers', id), { claimed: true }); },
+};
+
 // ---------- Openbare ranglijst (ook gelezen door de Discord-bot) ----------
 const BOARD = ['td', 'meteoren', 'runner', 'snake', '2048', 'stack', 'tycoon', 'basket', 'penalty', 'pool', 'klimmer', 'schedule2', 'motorstunt'];
 function scoresOf(d) {
