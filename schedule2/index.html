@@ -2681,13 +2681,16 @@ actions.buy = (d) => {
 function labVisual() { labMeshes.pots.forEach((p, i) => { p.grp.visible = i < potCount(); }); }
 
 // ---------- Bed ----------
+const canSleep = () => S.tm >= 20 * 60 || S.tm < 5 * 60;   // alleen 's nachts: tussen 20:00 en 05:00
 function P_bed() {
-  $('panel').innerHTML = `<h2>🛏️ Bed <button class="x" data-a="close">✕</button></h2><div class="sub">Slapen zet de klok op 07:00 en slaat je spel op. Je batches koken door.</div>
-    <div class="card"><div class="sgrow"><span>Nu</span><b>Dag ${S.day} · ${clockTxt()}</b></div></div>
-    <div class="row"><button class="btn big" data-a="sleep">😴 Slapen tot 07:00</button><button class="btn alt" data-a="saveNow">💾 Alleen opslaan</button></div>`;
+  const ok = canSleep();
+  $('panel').innerHTML = `<h2>🛏️ Bed <button class="x" data-a="close">✕</button></h2><div class="sub">Slapen zet de klok op 07:00 en slaat je spel op. Je batches koken door. Slapen kan alleen tussen <b>20:00 en 05:00</b>.</div>
+    <div class="card"><div class="sgrow"><span>Nu</span><b>Dag ${S.day} · ${clockTxt()}</b></div>${ok ? '' : '<p class="bad" style="margin:8px 0 0">Het is nog te vroeg om te slapen. Je kunt pas slapen vanaf 20:00.</p>'}</div>
+    <div class="row"><button class="btn big" data-a="sleep" ${ok ? '' : 'disabled'}>😴 Slapen tot 07:00</button><button class="btn alt" data-a="saveNow">💾 Alleen opslaan</button></div>`;
 }
 actions.saveNow = () => { saveState(); toast('💾 Opgeslagen', 'good'); };
 actions.sleep = () => {
+  if (!canSleep()) { toast('😴 Je kunt alleen slapen tussen 20:00 en 05:00', 'bad'); sfx.bad(); return; }
   closePanel(); $('fade').style.opacity = 1;
   setTimeout(() => {
     const mins = S.tm < 420 ? 420 - S.tm : 1440 - S.tm + 420, crossed = true;
@@ -3334,7 +3337,7 @@ ArcadeCore.cheat('🚨 Politie weg', () => { heat = 0; });
 // begin: stad bevolken en de titelscène laten draaien
 spawnTraffic(12); spawnPeds(20); spawnCops(2, 2);
 buildCar(); setLabTier(0); hudFrame();
-if (location.hash === '#debug') window.__s2 = { P_atm, bust, portalRT, renderer, lp: () => labPortal && { vis: labPortal.visible, y: labPortal.position.toArray(), p: labPortal.parent && labPortal.parent.type, rtw: portalRT.width }, setHeat: (v) => { heat = v; }, doors, colliders, labHouses, enterLab, kokMissingNow: () => (S.recipe ? kokMissing(S.recipe) : []), payReceive, bagCapNow: () => bagCap(), rob, phpNow: () => php, tryShoot, heatNow: () => heat, interactables, labBoxes, dealerNPCs, peds, drug, useDrug, cookNPCs, labItems, IXv: () => IX, get S() { return S; }, P, C, orders, cops, footCops, traffic, actions, keys, openPanel, openDeal, newOrder, acceptOrder, start, bust, THREE, scene, camera, renderer, get heat() { return heat; }, set heat(v) { heat = v; }, get chase() { return chase; }, setRain(v) { rain = rainTarget = v; rainT = 999; }, buildCar, parkCar, labItemsRefresh, setLabTier, enterLab, leaveLab, enterCar, exitCar, P_cook, cookUI, gain, addXP, saveState, orderList: () => orders, interactables };
+if (location.hash === '#debug') window.__s2 = { P_bed, P_atm, bust, portalRT, renderer, lp: () => labPortal && { vis: labPortal.visible, y: labPortal.position.toArray(), p: labPortal.parent && labPortal.parent.type, rtw: portalRT.width }, setHeat: (v) => { heat = v; }, doors, colliders, labHouses, enterLab, kokMissingNow: () => (S.recipe ? kokMissing(S.recipe) : []), payReceive, bagCapNow: () => bagCap(), rob, phpNow: () => php, tryShoot, heatNow: () => heat, interactables, labBoxes, dealerNPCs, peds, drug, useDrug, cookNPCs, labItems, IXv: () => IX, get S() { return S; }, P, C, orders, cops, footCops, traffic, actions, keys, openPanel, openDeal, newOrder, acceptOrder, start, bust, THREE, scene, camera, renderer, get heat() { return heat; }, set heat(v) { heat = v; }, get chase() { return chase; }, setRain(v) { rain = rainTarget = v; rainT = 999; }, buildCar, parkCar, labItemsRefresh, setLabTier, enterLab, leaveLab, enterCar, exitCar, P_cook, cookUI, gain, addXP, saveState, orderList: () => orders, interactables };
 requestAnimationFrame(frame);
   </script>
   <script type="module" src="../auth.js?v=57423dce63"></script>
