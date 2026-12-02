@@ -2517,6 +2517,8 @@ let hotSel = 0, moveN = 'all', selSlot = null, dragFrom = null, lastShift = fals
 function syncSlots(inv, arr, minLen) {
   if (inv === S.bag) { const c = Math.floor(S.cash); if (c > 0) inv['cash:eur'] = c; else delete inv['cash:eur']; }   // je cash staat altijd in 1 vakje
   while (arr.length < minLen) arr.push(null);
+  for (let i = minLen; i < arr.length; i++) if (arr[i]) { const e = arr.findIndex((x, j) => j < minLen && !x); if (e >= 0) { arr[e] = arr[i]; arr[i] = null; } }   // oude opslag: spullen ver onderin terug naar boven
+  while (arr.length > minLen && !arr[arr.length - 1]) arr.pop();
   for (let i = 0; i < arr.length; i++) if (arr[i] && !inv[arr[i]]) arr[i] = null;
   for (const k of sortedKeys(inv)) if (!arr.includes(k)) { let i = isCash(k) && inv === S.bag && !arr[arr.length - 1] ? arr.length - 1 : arr.findIndex((x) => !x); if (i < 0) i = arr.length; arr[i] = k; }
 }
@@ -2592,7 +2594,8 @@ function moveItem(f, t) {
   const have = inv(f.inv)[key]; let n = moveN === 'all' ? have : Math.min(+moveN, have);
   if (t.inv === 'bag' && !isSp(key)) { const room = bagCap() - totalOf(S.bag); if (room <= 0) { toast('🎒 Je rugzak is vol', 'bad'); return; } n = Math.min(n, room); }
   addInv(inv(f.inv), key, -n); addInv(inv(t.inv), key, n);
-  const ta = arr(t.inv); if (!ta.includes(key) && !ta[t.i]) ta[t.i] = key;
+  const ta = arr(t.inv);
+  if (!ta.includes(key)) { let i = t.i >= 0 && t.i < ta.length && !ta[t.i] ? t.i : ta.findIndex((x) => !x); if (i < 0) i = ta.length; ta[i] = key; }   // snel verplaatsen (Shift+klik) zet het in het eerste lege vakje, bovenaan
   sfx.click();
 }
 function slotMove(f, t) { moveItem(f, t); selSlot = null; syncAll(); rerender(); }

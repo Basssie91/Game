@@ -1,10 +1,14 @@
 {
  "build": "57423dce63",
- "note": "Schedule 2: geld witwassen, cash en bank",
+ "note": "Schedule 2: inventory begint bovenaan",
  "log": [
   {
    "d": "2026-12-02",
    "items": [
+    {
+     "t": "🎒 Schedule 2: spullen die je met Shift+klik naar je kast of tas verplaatst komen nu bovenaan in het eerste lege vakje, niet meer helemaal onderin",
+     "g": "schedule2"
+    },
     {
      "t": "💵 Schedule 2: geld witwassen! Je geld is nu cash dat als 1 vakje in je tas zit. Word je opgepakt, dan pakt de politie al je cash af. Leg het veilig in je lab-kast, of zet het op de bank bij de nieuwe pinautomaat (naast de supermarkt). Per dag mag je maar een beperkt bedrag storten: met Witwas-bedrijven (computer, tabblad Zaak) verhoog je die daglimiet. Je ziet nu cash en bank in je HUD. Al je bestaande geld is omgezet naar cash in je tas",
      "g": "schedule2"
