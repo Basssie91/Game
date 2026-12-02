@@ -26,6 +26,7 @@ button { font-family: inherit; }
 .box { background: var(--bg); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; backdrop-filter: blur(6px); }
 #biz { font-size: 12px; font-weight: 900; letter-spacing: 1.5px; color: var(--p); text-transform: uppercase; margin-bottom: 4px; text-shadow: 0 0 10px rgba(255,43,214,0.6); min-height: 0; }
 #biz:empty { display: none; }
+#bank { margin-top: 4px; font-size: 13px; font-weight: 800; color: #9ad0ff; }
 #cash { font-size: 30px; font-weight: 900; color: var(--g); text-shadow: 0 0 14px rgba(57,255,136,0.55); letter-spacing: 0.5px; line-height: 1; }
 #cash small { font-size: 12px; color: #8b93a3; font-weight: 700; text-shadow: none; margin-left: 6px; }
 .repRow { display: flex; justify-content: space-between; font-size: 12px; font-weight: 800; color: #cfd4de; margin-top: 8px; }
@@ -207,6 +208,7 @@ input[type=range] { width: 100%; accent-color: var(--p); height: 24px; }
       <div class="box">
         <div id="biz"></div>
         <div id="cash">€ 0</div>
+        <div id="bank">🏦 €0</div>
         <div class="repRow"><span id="repName">Level 0</span><span id="repNext"></span></div>
         <div class="bar"><i id="repBar"></i></div>
         <div id="clock"><span id="clk">Dag 1 · 16:00</span><span id="dn">🌙</span></div>
@@ -699,6 +701,7 @@ const UPG = {
   tires: { g: 'auto', n: 'Banden & ophanging', e: '🛞', costs: [500, 1800, 6000], d: 'Meer grip: de auto stuurt en remt veel beter.' },
   stealth: { g: 'auto', n: 'Zwarte ramen & nummerplaat', e: '🕶️', costs: [900, 3500, 11000, 30000], d: 'De politie ziet je minder snel: -12% opvallen per level.' },
   pack: { g: 'zaak', n: 'Rugzak', e: '🎒', costs: [1500, 6000], d: 'Meer ruimte in je tas: 12 → 18 → 25 stuks (dit is het maximum).' },
+  wash: { g: 'zaak', n: 'Witwas-bedrijven', e: '🧺', costs: [3000, 12000, 40000, 120000], d: 'Je boekt cash als omzet van een eigen bedrijf (wasstraat, kapper, pizzeria, casino). Zo mag je meer storten bij de pinautomaat: €1.000 → €3.000 → €8.000 → €20.000 → €50.000 per dag.' },
   pots: { g: 'lab', n: 'Kookpotten', e: '🍲', costs: [800, 3000, 11000], d: 'Een extra pot: meerdere batches tegelijk.' },
   batch: { g: 'lab', n: 'Batchgrootte', e: '📦', costs: [500, 1800, 6000, 18000], d: '+2 stuks per batch.' },
   speed: { g: 'lab', n: 'Kooktijd', e: '⏱️', costs: [400, 1400, 5000, 16000], d: 'Batches zijn sneller klaar (-13% per level).' },
@@ -711,7 +714,7 @@ const UPG = {
 
 // ---------- Opslag ----------
 const SAVEKEY = 'arcade_schedule2_save';
-const newState = () => ({ v: 1, props: {}, biz: '', bs: [], ss: [], lab: { tier: 0, has: { pot: false, stash: false, bed: false, comp: false } }, cash: 450, earned: 0, xp: 0, day: 1, tm: 20 * 60 + 40, up: {}, stash: {}, bag: {}, pots: [], recipe: null, cookStock: {}, weapons: {}, ammo: {}, wsel: null, cookRest: false, unl: {}, st: { deals: 0, sold: 0, busted: 0, cooked: 0 }, saved: Date.now() });
+const newState = () => ({ v: 1, props: {}, biz: '', bs: [], ss: [], lab: { tier: 0, has: { pot: false, stash: false, bed: false, comp: false } }, cash: 450, earned: 0, xp: 0, day: 1, tm: 20 * 60 + 40, up: {}, stash: {}, bag: {}, pots: [], recipe: null, cookStock: {}, bank: 0, atm: { d: 0, used: 0 }, cashV2: true, weapons: {}, ammo: {}, wsel: null, cookRest: false, unl: {}, st: { deals: 0, sold: 0, busted: 0, cooked: 0 }, saved: Date.now() });
 let S = newState();
 const hasSave = () => { try { const o = JSON.parse(localStorage.getItem(SAVEKEY)); return !!(o && o.v); } catch (e) { return false; } };
 function loadState() {
@@ -726,6 +729,8 @@ function loadState() {
       S.lab = { tier: tr, has: { pot: true, stash: true, bed: true, comp: true } };
     }
     S.lab.has = Object.assign({ pot: false, stash: false, bed: false, comp: false }, S.lab.has);
+    if (o.cashV2 === undefined) { S.cashV2 = true; S.bank = 0; setTimeout(() => toast('💵 Al je geld zit nu als <b>cash</b> in je tas. Leg het veilig in je lab-kast of zet het op de bank bij de pinautomaat (naast de supermarkt)!', 'msg'), 3500); }
+    S.bank = S.bank || 0; S.atm = S.atm || { d: 0, used: 0 };
     S.weapons = S.weapons || {}; S.ammo = S.ammo || {};
     for (const id in S.ammo) if (S.ammo[id] > 0) S.bag['amo:' + id] = (S.bag['amo:' + id] || 0) + S.ammo[id];
     S.ammo = {};
@@ -768,8 +773,9 @@ const addMult = (adds) => adds.reduce((m, a) => m * ADDS[a].mult, 1);
 const isGun = (k) => typeof k === 'string' && k.startsWith('gun:');
 const isIng = (k) => typeof k === 'string' && k.startsWith('ing:');
 const isAmo = (k) => typeof k === 'string' && k.startsWith('amo:');
-const isSp = (k) => isGun(k) || isIng(k) || isAmo(k);   // geen product: wapen of ingrediënt
-const gunsOnly = (inv) => { const o = {}; for (const k in inv) if (isSp(k)) o[k] = inv[k]; return o; };
+const isCash = (k) => typeof k === 'string' && k.startsWith('cash:');
+const isSp = (k) => isGun(k) || isIng(k) || isAmo(k) || isCash(k);   // geen product: wapen of ingrediënt
+const gunsOnly = (inv) => { const o = {}; for (const k in inv) if (isSp(k) && !isCash(k)) o[k] = inv[k]; return o; };
 const GUN_SVG = {
   pistol: '<rect x="8" y="9" width="44" height="11" rx="2.5" fill="#566078" stroke="#14161d" stroke-width="1.6"/><rect x="10" y="11" width="38" height="2.2" fill="#8c97b2"/><rect x="52" y="11" width="7" height="6" rx="1" fill="#2a2e38" stroke="#14161d" stroke-width="1.2"/><rect x="43" y="5.5" width="4" height="3.5" fill="#2a2e38"/><rect x="12" y="5.5" width="3" height="3.5" fill="#2a2e38"/><path d="M12 20h24v5H12z" fill="#3b4254" stroke="#14161d" stroke-width="1.4"/><path d="M24 25h13l-3 14H21z" fill="#2c303c" stroke="#14161d" stroke-width="1.6" stroke-linejoin="round"/><path d="M20 25q0 8 8 5" fill="none" stroke="#14161d" stroke-width="2"/><rect x="29" y="13.5" width="9" height="3" rx="1" fill="#ff7a2b"/>',
   shotgun: '<rect x="3" y="11" width="44" height="5" rx="2" fill="#6b7387" stroke="#14161d" stroke-width="1.4"/><rect x="3" y="17" width="40" height="3.6" rx="1.6" fill="#555d72" stroke="#14161d" stroke-width="1.2"/><rect x="22" y="19" width="15" height="7" rx="2.5" fill="#9a5a2f" stroke="#14161d" stroke-width="1.4"/><rect x="40" y="10" width="13" height="12" rx="2" fill="#3b4254" stroke="#14161d" stroke-width="1.5"/><path d="M52 12l11 4-2 15-9-6z" fill="#9a5a2f" stroke="#14161d" stroke-width="1.5" stroke-linejoin="round"/><path d="M41 22l3 8h-4l-2-6z" fill="#2c303c" stroke="#14161d" stroke-width="1.3"/><rect x="3" y="8.5" width="3" height="2.6" fill="#ff7a2b"/><rect x="5" y="12" width="36" height="1.6" fill="#a7b0c6"/>',
@@ -784,11 +790,12 @@ const gunIcon = (id, w = 64) => `<svg viewBox="0 0 64 40" width="${w}" height="$
 const ammoIcon = (id, w = 42) => `<svg viewBox="0 0 32 32" width="${w}" height="${w}" style="vertical-align:middle;display:block">${AMMO_SVG[id] || ''}</svg>`;
 const AMMO = { pistol: { n: 'Pistoolkogels', e: '🔸', price: 5 }, shotgun: { n: 'Hagelpatronen', e: '🟠', price: 15 }, smg: { n: 'SMG-kogels', e: '🔹', price: 5 } };
 const ammoOf = (id) => S.bag['amo:' + id] || 0;
-const unitValue = (k) => { if (isAmo(k)) return AMMO[k.slice(4)].price * 0.5; if (isIng(k)) return ingPrice(k.slice(4)) * 0.5; if (isGun(k)) return (WEAPONS[k.slice(4)] || { price: 0 }).price * 0.5; const o = pk(k); return PRODUCTS[o.p].price * QMULT[o.q] * addMult(o.adds); };
+const unitValue = (k) => { if (isCash(k)) return 0; if (isAmo(k)) return AMMO[k.slice(4)].price * 0.5; if (isIng(k)) return ingPrice(k.slice(4)) * 0.5; if (isGun(k)) return (WEAPONS[k.slice(4)] || { price: 0 }).price * 0.5; const o = pk(k); return PRODUCTS[o.p].price * QMULT[o.q] * addMult(o.adds); };
 const fxOf = (k) => isSp(k) ? [] : [...new Set(pk(k).adds.map((a) => ADDS[a].fx))];
 const totalOf = (inv) => Object.keys(inv).reduce((a, k) => a + (isSp(k) ? 0 : inv[k]), 0);   // wapens en ingrediënten nemen geen ruimte in
 const addInv = (inv, k, n) => { inv[k] = (inv[k] || 0) + n; if (inv[k] <= 0) delete inv[k]; };
-const label = (k) => { if (isAmo(k)) { const A = AMMO[k.slice(4)]; return `${A.e} ${A.n}`; } if (isIng(k)) { const I = INGS[k.slice(4)]; return `${I.e} ${I.n}`; } if (isGun(k)) { const W = WEAPONS[k.slice(4)]; return `${W.e} ${W.n}`; } const o = pk(k); return `${PRODUCTS[o.p].e} ${PRODUCTS[o.p].n} <span class="stars">${'★'.repeat(o.q)}</span> ${fxOf(k).map((f) => FX[f][0]).join('')}`; };
+const eurShort = (n) => n >= 1e6 ? '€' + (n / 1e6).toFixed(n >= 1e7 ? 0 : 1).replace('.', ',') + 'M' : n >= 1e4 ? '€' + Math.round(n / 1e3) + 'K' : '€' + Math.round(n).toLocaleString('nl-NL');
+const label = (k) => { if (isCash(k)) return '💵 Cash'; if (isAmo(k)) { const A = AMMO[k.slice(4)]; return `${A.e} ${A.n}`; } if (isIng(k)) { const I = INGS[k.slice(4)]; return `${I.e} ${I.n}`; } if (isGun(k)) { const W = WEAPONS[k.slice(4)]; return `${W.e} ${W.n}`; } const o = pk(k); return `${PRODUCTS[o.p].e} ${PRODUCTS[o.p].n} <span class="stars">${'★'.repeat(o.q)}</span> ${fxOf(k).map((f) => FX[f][0]).join('')}`; };
 const sortedKeys = (inv) => Object.keys(inv).sort((a, b) => unitValue(b) - unitValue(a));
 
 // ---------- Geluid ----------
@@ -1514,8 +1521,8 @@ function setLabTier(tier) {
 }
 function buyItem(k) {
   const it = ITEMS[k]; if (S.lab.has[k]) return;
-  if (S.cash < it.p) { toast(`Je hebt ${eur(it.p)} nodig voor een ${it.n.toLowerCase()}`, 'bad'); sfx.bad(); return; }
-  S.cash -= it.p; S.lab.has[k] = true; labItemsRefresh(); sfx.buy(); toast(`${it.e} ${it.n} geplaatst in je lab!`, 'good'); saveState();
+  if (!canPay(it.p)) { toast(`Je hebt ${eur(it.p)} nodig voor een ${it.n.toLowerCase()}`, 'bad'); sfx.bad(); return; }
+  pay(it.p); S.lab.has[k] = true; labItemsRefresh(); sfx.buy(); toast(`${it.e} ${it.n} geplaatst in je lab!`, 'good'); saveState();
 }
 
 // ================= Spelstatus =================
@@ -1542,6 +1549,9 @@ function toast(t, kind = '') {
   setTimeout(() => el.remove(), 3800);
 }
 function gain(n) { S.cash += n; S.earned += n; }
+const wealth = () => S.cash + S.bank;                     // online betalen kan met bank én cash
+const canPay = (n) => wealth() >= n;
+function pay(n) { const b = Math.min(S.bank, n); S.bank -= b; S.cash -= n - b; }   // eerst van de bank, dan cash
 function addXP(n) {
   const old = lvl(); S.xp += n; const L = lvl();
   if (L > old) {
@@ -1744,19 +1754,19 @@ function copsSeeDeal() {
 }
 function bust(reason) {
   if (busting) return; busting = true; sfx.bad();
-  const had = totalOf(S.bag), fine = Math.round(Math.min(S.cash * 0.2, 9000));
+  const had = totalOf(S.bag), seized = Math.floor(S.cash);   // al je cash op zak wordt afgepakt
   $('fade').style.opacity = 1;
   setTimeout(() => {
-    S.cash -= fine; S.bag = gunsOnly(S.bag); S.st.busted++; heat = 0; susp = 0; caughtT = 0; chase = false; php = 100; armedChase = false; rob.w = null;
+    S.cash = 0; S.bag = gunsOnly(S.bag); S.st.busted++; heat = 0; susp = 0; caughtT = 0; chase = false; php = 100; armedChase = false; rob.w = null;
     for (const c of cops.concat(footCops)) setPatrol(c);
     P.inCar = false; P.inside = false; P.x = HOME_DOOR.x; P.z = HOME_DOOR.z + 2.7; P.yaw = Math.PI; P.pitch = 0; P.vx = P.vz = 0; parkCar();
     S.tm += 150; for (const o of orders.slice()) if (o.state === 'active') dropOrder(o);
     saveState(); busting = false; $('fade').style.opacity = 0;
     openPanel('busted', () => {
       $('panel').innerHTML = `<h2>${reason === 'shot' ? '🩸 Neergeschoten!' : '🚔 Gepakt!'}</h2><div class="sub">${reason === 'shot' ? 'De politie heeft je neergeschoten. Een ambulance bracht je naar huis.' : 'De politie heeft je aangehouden en je naar huis gebracht.'}</div>
-        <div class="card"><div class="sgrow"><span>Boete</span><b class="bad">-${eur(fine)}</b></div><div class="sgrow"><span>Inbeslaggenomen uit je tas</span><b class="bad">${had} stuks</b></div>
-        <div class="sgrow"><span>Voorraad in je kast</span><b class="good">Veilig ✓</b></div></div>
-        <div class="mini" style="margin-bottom:12px">Tip: neem niet te veel mee en let op agenten voordat je een deal doet.</div>
+        <div class="card"><div class="sgrow"><span>💵 Cash afgepakt</span><b class="bad">-${eur(seized)}</b></div><div class="sgrow"><span>Inbeslaggenomen uit je tas</span><b class="bad">${had} stuks</b></div>
+        <div class="sgrow"><span>Voorraad en cash in je kast</span><b class="good">Veilig ✓</b></div><div class="sgrow"><span>Geld op de bank</span><b class="good">Veilig ✓ (${eur(S.bank)})</b></div></div>
+        <div class="mini" style="margin-bottom:12px">Tip: leg je cash in je lab-kast of zet het op de bank voordat je de straat op gaat.</div>
         <button class="btn big" data-a="close">Verder</button>`;
     });
   }, 420);
@@ -1795,6 +1805,30 @@ function initGunShop() {
   door.auto = true; door.lamp = lamp; door.inside = () => Math.abs(P.x - cx) < 7.8 && P.z > cz - 6 && P.z < cz + 5.8;
 }
 initGunShop();
+// ---- pinautomaat naast de supermarkt: cash storten (witwassen) en opnemen ----
+const ATM = { x: MARKET.cx + 14.5, z: MARKET.cz + 9.8 };
+{
+  const g = new THREE.Group();
+  box(1.0, 2.1, 0.7, plain(0x2b2e3a, 0.5, 0.6), ATM.x, 1.15, ATM.z, g); box(0.8, 0.5, 0.05, emis(0x39ff88, 0.9), ATM.x, 1.55, ATM.z + 0.38, g); box(0.5, 0.1, 0.05, emis(0xffffff, 0.6), ATM.x, 1.15, ATM.z + 0.38, g);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: neonTex('ATM', '#39ff88', 256, 96), transparent: true, depthWrite: false, fog: false })); sp.scale.set(1.3, 0.5, 1); sp.position.set(ATM.x, 2.6, ATM.z); g.add(sp);
+  scene.add(g); colliders.push({ x0: ATM.x - 0.5, x1: ATM.x + 0.5, z0: ATM.z - 0.35, z1: ATM.z + 0.35 });
+}
+const WASHLIM = [1000, 3000, 8000, 20000, 50000];
+const washLimit = () => WASHLIM[Math.min(WASHLIM.length - 1, U('wash'))];
+function atmLeft() { if (S.atm.d !== S.day) { S.atm.d = S.day; S.atm.used = 0; } return Math.max(0, washLimit() - S.atm.used); }
+function P_atm() {
+  const left = atmLeft(), lim = washLimit();
+  $('panel').innerHTML = `<h2>🏧 Pinautomaat <button class="x" data-a="close">✕</button></h2><div class="sub">Zet je cash op de bank: dan kan de politie het niet afpakken. Per dag mag je maar een beperkt bedrag storten (anders valt het op). Meer limiet krijg je met <b>Witwas-bedrijven</b> bij de computer (tabblad Zaak).</div>
+    <div class="card"><div class="sgrow"><span>💵 Cash op zak</span><b class="good">${eur(S.cash)}</b></div><div class="sgrow"><span>🏦 Op de bank</span><b class="good">${eur(S.bank)}</b></div>
+      <div class="sgrow"><span>Vandaag nog te storten</span><b class="${left > 0 ? '' : 'bad'}">${eur(left)} <small>(daglimiet ${eur(lim)})</small></b></div></div>
+    <div class="mini" style="margin:10px 0 6px">STORTEN (cash &rarr; bank)</div><div class="row">${[100, 1000, 10000, 'all'].map((v) => `<button class="btn" data-a="atmDep" data-n="${v}" ${S.cash < 1 || left < 1 ? 'disabled' : ''}>${v === 'all' ? 'Zoveel mogelijk' : eur(v)}</button>`).join('')}</div>
+    <div class="mini" style="margin:10px 0 6px">OPNEMEN (bank &rarr; cash)</div><div class="row">${[100, 1000, 10000, 'all'].map((v) => `<button class="btn alt" data-a="atmWd" data-n="${v}" ${S.bank < 1 ? 'disabled' : ''}>${v === 'all' ? 'Alles' : eur(v)}</button>`).join('')}</div>`;
+}
+function regCashActions() {
+actions.cashN = (d) => { cashN = d.n === 'all' ? 'all' : +d.n; rerender(); };
+actions.atmDep = (d) => { const left = atmLeft(), want = d.n === 'all' ? Infinity : +d.n, amt = Math.floor(Math.min(want, S.cash, left)); if (amt < 1) { toast(left < 1 ? 'Je daglimiet is op. Probeer het morgen weer.' : 'Je hebt geen cash', 'bad'); sfx.bad(); return; } S.cash -= amt; S.bank += amt; S.atm.used += amt; sfx.cash(); toast(`🏦 ${eur(amt)} op de bank gezet`, 'good'); saveState(); rerender(); };
+actions.atmWd = (d) => { const want = d.n === 'all' ? Infinity : +d.n, amt = Math.floor(Math.min(want, S.bank)); if (amt < 1) return; S.bank -= amt; S.cash += amt; sfx.cash(); toast(`💵 ${eur(amt)} opgenomen (cash kan worden afgepakt!)`, 'msg'); saveState(); rerender(); };
+}
 // ---- supermarkt: een echt gebouw waar je naar binnen kunt, met een kassier achter de balie ----
 function initMarket() {
   const { cx, cz } = MARKET, g = new THREE.Group(), wall = plain(0xd7dae2, 0.9), dark = plain(0x23262f, 0.7);
@@ -2233,6 +2267,8 @@ function interactables() {
   if (P.inCar) { out.push({ d: 0, t: 'Uitstappen', run: exitCar }); return out; }
   let d = Math.hypot(P.x - GUNSHOP.x, P.z - GUNSHOP.z);
   if (d < 2.7) out.push({ d, t: '🔫 Praat met de wapenhandelaar', run: () => openPanel('guns', P_guns) });
+  const da = Math.hypot(P.x - ATM.x, P.z - (ATM.z + 1.3));
+  if (da < 1.8) out.push({ d: da, t: '🏧 Pinautomaat', run: () => openPanel('atm', P_atm) });
   const dm = Math.hypot(P.x - MKT_SPOT.x, P.z - MKT_SPOT.z);
   if (dm < 2.8) out.push({ d: dm, t: '🛒 Praat met de kassier', run: () => openPanel('market', P_market) });
   for (const w of peds) {
@@ -2309,8 +2345,8 @@ function collectPot(i, silent) {
 let lastDealerDay = 0;
 function payWages() {
   const n = Math.min(U('cook'), potCount()); if (!n) return;
-  const w = Math.min(S.cash, n * (60 + 60 * labTier())); if (w < 1) return;
-  S.cash -= w; toast(`👥 Loon betaald aan je ${n === 1 ? 'kok' : n + ' koks'}: <b>-${eur(w)}</b>`);
+  const w = Math.min(wealth(), n * (60 + 60 * labTier())); if (w < 1) return;
+  pay(w); toast(`👥 Loon betaald aan je ${n === 1 ? 'kok' : n + ' koks'}: <b>-${eur(w)}</b>`);
 }
 function dealerRun() {
   const n = U('dealer'); if (!n) return;
@@ -2326,7 +2362,7 @@ function dealerRun() {
 
 // ================= Paneel-systeem =================
 const actions = {};
-regStealActions();
+regStealActions(); regCashActions();
 let panelFn = null;
 function openPanel(name, fn) {
   if (phoneOpen) closePhone(true);
@@ -2479,16 +2515,17 @@ function mgFinish() {
 // ---------- Inventory (ox-stijl): rugzak + kast, slepen en neerzetten ----------
 let hotSel = 0, moveN = 'all', selSlot = null, dragFrom = null, lastShift = false;
 function syncSlots(inv, arr, minLen) {
-  for (let i = 0; i < arr.length; i++) if (arr[i] && !inv[arr[i]]) arr[i] = null;
-  for (const k of sortedKeys(inv)) if (!arr.includes(k)) { let i = arr.findIndex((x) => !x); if (i < 0) i = arr.length; arr[i] = k; }
+  if (inv === S.bag) { const c = Math.floor(S.cash); if (c > 0) inv['cash:eur'] = c; else delete inv['cash:eur']; }   // je cash staat altijd in 1 vakje
   while (arr.length < minLen) arr.push(null);
+  for (let i = 0; i < arr.length; i++) if (arr[i] && !inv[arr[i]]) arr[i] = null;
+  for (const k of sortedKeys(inv)) if (!arr.includes(k)) { let i = isCash(k) && inv === S.bag && !arr[arr.length - 1] ? arr.length - 1 : arr.findIndex((x) => !x); if (i < 0) i = arr.length; arr[i] = k; }
 }
 const bagSlotsN = () => Math.ceil(bagCap() / 5) * 5;
 function syncAll() { syncSlots(S.bag, S.bs, bagSlotsN()); syncSlots(S.stash, S.ss, Math.max(25, Math.ceil((Object.keys(S.stash).length + 5) / 5) * 5)); }
 function slotHTML(inv, i, k, n) {
   const o = k && !isSp(k) ? pk(k) : null, hot = inv === 'bag' && i < 5;
-  const tip = k && isAmo(k) ? `${AMMO[k.slice(4)].n} · ${eur(AMMO[k.slice(4)].price)} per stuk` : k && isIng(k) ? `${INGS[k.slice(4)].n} · ${eur(ingPrice(k.slice(4)))} per stuk · geef het aan je kok` : k && isGun(k) ? `${WEAPONS[k.slice(4)].n} · zet hem in je hotbar en kies met 1-5` : k ? `${PRODUCTS[o.p].n} · ${QNAME[o.q]} (${'★'.repeat(o.q)}) · ${fxOf(k).map((f) => FX[f][1]).join(', ') || 'geen effect'} · ${eur(unitValue(k))} p/st` : '';
-  return `<div class="slot ${k ? 'has' : ''} ${hot ? 'hot' : ''} ${selSlot && selSlot.inv === inv && selSlot.i === i ? 'selSlot' : ''}" data-a="slot" data-inv="${inv}" data-i="${i}" draggable="${k ? 'true' : 'false'}" title="${tip}">${hot ? `<span class="sn">${i + 1}</span>` : ''}${k && isAmo(k) ? `<span class="sc">${n}x</span><span class="si">${ammoIcon(k.slice(4))}</span><span class="sl">${AMMO[k.slice(4)].n}</span>` : k && isIng(k) ? `<span class="sc">${n}x</span><span class="si">${INGS[k.slice(4)].e}</span><span class="sl">${INGS[k.slice(4)].n}</span>` : k && isGun(k) ? `<span class="si">${gunIcon(k.slice(4))}</span><span class="sst">${ammoOf(k.slice(4))}🔸</span><span class="sl">${WEAPONS[k.slice(4)].n}</span>` : k ? `<span class="sc">${n}x</span><span class="si">${PRODUCTS[o.p].e}</span><span class="sst">${'★'.repeat(o.q)}</span><span class="sl">${PRODUCTS[o.p].n}</span>` : ''}</div>`;
+  const tip = k && isCash(k) ? `Cash · ${eur(n)} · de politie pakt het af als je wordt gepakt. Leg het veilig in je lab-kast of zet het op de bank.` : k && isAmo(k) ? `${AMMO[k.slice(4)].n} · ${eur(AMMO[k.slice(4)].price)} per stuk` : k && isIng(k) ? `${INGS[k.slice(4)].n} · ${eur(ingPrice(k.slice(4)))} per stuk · geef het aan je kok` : k && isGun(k) ? `${WEAPONS[k.slice(4)].n} · zet hem in je hotbar en kies met 1-5` : k ? `${PRODUCTS[o.p].n} · ${QNAME[o.q]} (${'★'.repeat(o.q)}) · ${fxOf(k).map((f) => FX[f][1]).join(', ') || 'geen effect'} · ${eur(unitValue(k))} p/st` : '';
+  return `<div class="slot ${k ? 'has' : ''} ${hot ? 'hot' : ''} ${selSlot && selSlot.inv === inv && selSlot.i === i ? 'selSlot' : ''}" data-a="slot" data-inv="${inv}" data-i="${i}" draggable="${k ? 'true' : 'false'}" title="${tip}">${hot ? `<span class="sn">${i + 1}</span>` : ''}${k && isCash(k) ? `<span class="si">💵</span><span class="sc" style="color:#5dff9a">${eurShort(n)}</span><span class="sl">Cash</span>` : k && isAmo(k) ? `<span class="sc">${n}x</span><span class="si">${ammoIcon(k.slice(4))}</span><span class="sl">${AMMO[k.slice(4)].n}</span>` : k && isIng(k) ? `<span class="sc">${n}x</span><span class="si">${INGS[k.slice(4)].e}</span><span class="sl">${INGS[k.slice(4)].n}</span>` : k && isGun(k) ? `<span class="si">${gunIcon(k.slice(4))}</span><span class="sst">${ammoOf(k.slice(4))}🔸</span><span class="sl">${WEAPONS[k.slice(4)].n}</span>` : k ? `<span class="sc">${n}x</span><span class="si">${PRODUCTS[o.p].e}</span><span class="sst">${'★'.repeat(o.q)}</span><span class="sl">${PRODUCTS[o.p].n}</span>` : ''}</div>`;
 }
 function P_inv() {
   syncAll();
@@ -2496,7 +2533,7 @@ function P_inv() {
   $('panel').innerHTML = `<h2>🎒 Inventory <button class="x" data-a="close">✕</button></h2><div class="sub">Sleep items naar een ander vakje, of klik een item en dan een vakje. Shift+klik verplaatst snel. De eerste 5 vakjes zijn je hotbar (toets 1-5).</div>
     <div class="invwrap"><div class="invcol"><div class="invh"><b>🎒 Rugzak</b><span class="${bag >= cap ? 'bad' : ''}">${bag}/${cap}</span></div><div class="wbar"><i style="width:${Math.min(100, bag / cap * 100)}%"></i></div>
       <div class="igrid">${S.bs.map((k, i) => slotHTML('bag', i, k, k ? S.bag[k] : 0)).join('')}</div></div>
-    <div class="invmid"><div class="mini">AANTAL</div>${[['1', 1], ['5', 5], ['Alles', 'all']].map(([l, v]) => `<button class="btn ${moveN === v ? '' : 'alt'}" data-a="mvN" data-n="${v}">${l}</button>`).join('')}</div>
+    <div class="invmid"><div class="mini">AANTAL</div>${[['1', 1], ['5', 5], ['Alles', 'all']].map(([l, v]) => `<button class="btn ${moveN === v ? '' : 'alt'}" data-a="mvN" data-n="${v}">${l}</button>`).join('')}<div class="mini" style="margin-top:10px">GELD</div>${[['€100', 100], ['€1K', 1000], ['€10K', 10000], ['Alles', 'all']].map(([l, v]) => `<button class="btn ${cashN === v ? '' : 'alt'}" data-a="cashN" data-n="${v}">${l}</button>`).join('')}</div>
     <div class="invcol">${lab ? `<div class="invh"><b>📦 Kast</b><span>${st} stuks</span></div><div class="wbar"><i style="width:100%;opacity:0.35"></i></div><div class="igrid">${S.ss.map((k, i) => slotHTML('st', i, k, k ? S.stash[k] : 0)).join('')}</div>` : `<div class="invh"><b>📦 Kast</b><span>–</span></div><div class="wbar"><i style="width:0"></i></div><div class="noinv">Je kast staat in je lab.<br>Ga naar binnen om spullen mee te nemen of weg te leggen.</div>`}</div></div>`;
 }
 let shopN = 1;
@@ -2536,6 +2573,14 @@ function P_store(title, sub, bulk) {
       <div class="igrid">${shopCtx.keys.map((k, i) => shopSlotHTML(i, k)).join('')}</div></div></div>`;
 }
 actions.shN = (d) => { shopN = +d.n; rerender(); };
+let cashN = 1000;
+function moveCash(from, to) {
+  if (to === 'st' && !P.inside) return;
+  const have = from === 'bag' ? Math.floor(S.cash) : (S.stash['cash:eur'] || 0), amt = cashN === 'all' ? have : Math.min(cashN, have);
+  if (amt <= 0) return;
+  if (from === 'bag') { S.cash -= amt; S.stash['cash:eur'] = (S.stash['cash:eur'] || 0) + amt; } else { addInv(S.stash, 'cash:eur', -amt); S.cash += amt; }
+  sfx.cash(); toast(to === 'st' ? `🔒 ${eur(amt)} veilig in je kast gelegd` : `💵 ${eur(amt)} uit je kast gepakt (let op: de politie kan het afpakken)`, to === 'st' ? 'good' : 'msg');
+}
 function moveItem(f, t) {
   if (f.inv === 'shop') { if (t.inv === 'bag') buyShopKey(shopCtx.keys[f.i], shopN); return; }
   if (t.inv === 'shop') return;
@@ -2543,6 +2588,7 @@ function moveItem(f, t) {
   if (t.inv === 'st' && !P.inside) return;
   const key = arr(f.inv)[f.i]; if (!key || (f.inv === t.inv && f.i === t.i)) return;
   if (f.inv === t.inv) { const a = arr(f.inv), o = a[t.i]; a[t.i] = key; a[f.i] = o || null; return; }
+  if (isCash(key)) { moveCash(f.inv, t.inv); return; }
   const have = inv(f.inv)[key]; let n = moveN === 'all' ? have : Math.min(+moveN, have);
   if (t.inv === 'bag' && !isSp(key)) { const room = bagCap() - totalOf(S.bag); if (room <= 0) { toast('🎒 Je rugzak is vol', 'bad'); return; } n = Math.min(n, room); }
   addInv(inv(f.inv), key, -n); addInv(inv(t.inv), key, n);
@@ -2564,7 +2610,7 @@ $('panel').addEventListener('dragend', () => { dragFrom = null; });
 function toggleInv() { if (panelName === 'inv') closePanel(); else if (!panelName && !phoneOpen && !pauseOv) { selSlot = null; openPanel('inv', P_inv); } }
 function hotbarFrame() {
   syncSlots(S.bag, S.bs, bagSlotsN()); let h = '';
-  for (let i = 0; i < 5; i++) { const k = S.bs[i]; h += `<div class="hb ${k ? '' : 'empty'} ${i === hotSel ? 'sel' : ''}" ${k ? `title="${isAmo(k) ? AMMO[k.slice(4)].n : isIng(k) ? INGS[k.slice(4)].n : isGun(k) ? WEAPONS[k.slice(4)].n : PRODUCTS[pk(k).p].n}"` : ''}><span class="n">${i + 1}</span>${k ? `<span class="e">${isAmo(k) ? ammoIcon(k.slice(4), 26) : isIng(k) ? INGS[k.slice(4)].e : isGun(k) ? gunIcon(k.slice(4), 36) : PRODUCTS[pk(k).p].e}</span>` : ''}</div>`; }
+  for (let i = 0; i < 5; i++) { const k = S.bs[i]; h += `<div class="hb ${k ? '' : 'empty'} ${i === hotSel ? 'sel' : ''}" ${k ? `title="${isCash(k) ? 'Cash' : isAmo(k) ? AMMO[k.slice(4)].n : isIng(k) ? INGS[k.slice(4)].n : isGun(k) ? WEAPONS[k.slice(4)].n : PRODUCTS[pk(k).p].n}"` : ''}><span class="n">${i + 1}</span>${k ? `<span class="e">${isCash(k) ? '💵' : isAmo(k) ? ammoIcon(k.slice(4), 26) : isIng(k) ? INGS[k.slice(4)].e : isGun(k) ? gunIcon(k.slice(4), 36) : PRODUCTS[pk(k).p].e}</span>` : ''}</div>`; }
   if (h !== hotbarFrame.last) { $('hotbar').innerHTML = h; hotbarFrame.last = h; }
 }
 // ---------- Computer: upgrades ----------
@@ -2579,14 +2625,14 @@ function P_shop() {
       const here2 = t === cur, old = t < cur, lock = lvl() < l.lvl;
       body += `<div class="card" ${here2 ? 'style="border-color:var(--g)"' : ''}><div class="row sp"><h3>🏠 ${l.n} <span class="chip">${Math.round(l.W * 2)}×${Math.round(l.D * 2)} m</span> <span class="chip">${l.pots} ${l.pots === 1 ? 'pot' : 'potten'}</span></h3>${here2 ? '<span class="chip" style="background:var(--g);color:#04140b">✅ Jouw lab</span>' : old ? '<span class="chip">Verlaten</span>' : ''}</div>
         <p>Bonus: +${t} stuk per batch · -${t * 6}% kooktijd · +${t / 2}★ kwaliteit · +${t * 8}% verkoopprijs${t ? '' : ' (je beginlab)'}</p>
-        ${t > cur ? `<button class="btn" data-a="buyLab" data-t="${t}" ${lock || S.cash < l.price ? 'disabled' : ''}>${lock ? '🔒 Level ' + l.lvl : 'Koop en verhuis · ' + eur(l.price)}</button>` : ''}</div>`;
+        ${t > cur ? `<button class="btn" data-a="buyLab" data-t="${t}" ${lock || !canPay(l.price) ? 'disabled' : ''}>${lock ? '🔒 Level ' + l.lvl : 'Koop en verhuis · ' + eur(l.price)}</button>` : ''}</div>`;
     });
   } else if (shopTab === 'vast') {
     const due = propDue();
     body = `<div class="card"><div class="row sp"><span>Huur om op te halen</span><b class="good" style="font-size:20px">${eur(due)}</b><button class="btn" data-a="rentAll" ${due < 1 ? 'disabled' : ''}>Alles ophalen</button></div><p style="margin-top:8px">Elk pand brengt elke speeldag huur op (max. 3 dagen blijft staan). Je kunt ze ook ophalen door er in de stad naartoe te lopen. In een wijk waar je een pand hebt, ziet de politie je minder snel.</p></div>`;
     for (const p of PROPS) {
       const own = S.props[p.id] != null, lock = lvl() < p.lvl;
-      body += `<div class="card"><div class="row sp"><h3>${p.e} ${p.n} <span class="chip">${DIST[p.d].n}</span></h3>${own ? '<span class="chip" style="background:var(--g);color:#04140b">✅ Van jou</span>' : ''}</div><p>Huur <b>${eur(p.rent)}</b> per dag${own ? ` · nu klaar: <b class="good">${eur(S.props[p.id])}</b>` : ` · prijs <b>${eur(p.price)}</b>`}</p>${own ? '' : `<button class="btn" data-a="buyProp" data-p="${p.id}" ${lock || S.cash < p.price ? 'disabled' : ''}>${lock ? '🔒 Level ' + p.lvl : 'Koop · ' + eur(p.price)}</button>`}</div>`;
+      body += `<div class="card"><div class="row sp"><h3>${p.e} ${p.n} <span class="chip">${DIST[p.d].n}</span></h3>${own ? '<span class="chip" style="background:var(--g);color:#04140b">✅ Van jou</span>' : ''}</div><p>Huur <b>${eur(p.rent)}</b> per dag${own ? ` · nu klaar: <b class="good">${eur(S.props[p.id])}</b>` : ` · prijs <b>${eur(p.price)}</b>`}</p>${own ? '' : `<button class="btn" data-a="buyProp" data-p="${p.id}" ${lock || !canPay(p.price) ? 'disabled' : ''}>${lock ? '🔒 Level ' + p.lvl : 'Koop · ' + eur(p.price)}</button>`}</div>`;
     }
   } else if (shopTab === 'stats') {
     body = `<div class="card"><div class="sgrow"><span>Totaal verdiend</span><b class="good">${eur(S.earned)}</b></div><div class="sgrow"><span>Panden</span><b>${PROPS.filter((p) => S.props[p.id] != null).length}/${PROPS.length}</b></div><div class="sgrow"><span>Deals gedaan</span><b>${S.st.deals}</b></div><div class="sgrow"><span>Stuks verkocht</span><b>${S.st.sold}</b></div><div class="sgrow"><span>Batches gekookt</span><b>${S.st.cooked}</b></div><div class="sgrow"><span>Keer gepakt</span><b>${S.st.busted}</b></div><div class="sgrow"><span>Voertuig</span><b>${veh().n} · ${Math.round(carTop() * 3.6)} km/u · tas ${bagCap()}</b></div><div class="sgrow"><span>Level</span><b>${lvl()} · ${LNAME[lvl()]}</b></div></div>`;
@@ -2596,10 +2642,10 @@ function P_shop() {
       const L = U(k), max = u.costs.length, cost = u.costs[L], req = k === 'veh' ? (VEH[L + 1] || {}).req || 0 : (u.req || 0), lock = L < max && lvl() < req, labCap = (k === 'pots' && L < max && 1 + L >= LABS[S.lab.tier].pots) || (k === 'cook' && L < max && L >= potCount());
       const nm = k === 'veh' ? (L < max ? `${VEH[L].n} → ${VEH[L + 1].n}` : VEH[L].n) : u.n;
       body += `<div class="card"><div class="row sp"><h3>${u.e} ${nm}</h3><span class="pips">${Array.from({ length: max }, (_, i) => `<i class="${i < L ? 'on' : ''}"></i>`).join('')}</span></div><p>${u.d}</p>
-        ${L >= max ? '<span class="chip">MAX</span>' : `<button class="btn" data-a="buy" data-k="${k}" ${lock || labCap || S.cash < cost ? 'disabled' : ''}>${lock ? '🔒 Level ' + req : labCap ? (k === 'cook' ? '🔒 Eerst een extra pot (groter lab)' : '🔒 Groter lab nodig') : 'Koop · ' + eur(cost)}</button>`}</div>`;
+        ${L >= max ? '<span class="chip">MAX</span>' : `<button class="btn" data-a="buy" data-k="${k}" ${lock || labCap || !canPay(cost) ? 'disabled' : ''}>${lock ? '🔒 Level ' + req : labCap ? (k === 'cook' ? '🔒 Eerst een extra pot (groter lab)' : '🔒 Groter lab nodig') : 'Koop · ' + eur(cost)}</button>`}</div>`;
     }
   }
-  $('panel').innerHTML = `<h2>💻 Computer <button class="x" data-a="close">✕</button></h2><div class="sub">Je hebt <b class="good">${eur(S.cash)}</b>. Alles wat je koopt blijft bewaard.</div>
+  $('panel').innerHTML = `<h2>💻 Computer <button class="x" data-a="close">✕</button></h2><div class="sub">Je hebt <b class="good">${eur(S.cash)}</b> cash en <b class="good">${eur(S.bank)}</b> op de bank (online betaal je eerst van je bank). Alles wat je koopt blijft bewaard.</div>
     <div class="card"><h3>🏷️ Naam van je zaak</h3><p>${S.biz ? 'Nu: <b>' + S.biz.replace(/</g, '&lt;') + '</b>' : 'Je zaak heeft nog geen naam.'} Een (nieuwe) naam kost €100.</p><div class="row"><input id="bizIn" maxlength="20" placeholder="Bijv. Neon Garage" value="" style="flex:1;min-width:140px;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:#0e111b;color:#fff;font:700 14px inherit"><button class="btn" data-a="bizName" ${S.cash < 100 ? 'disabled' : ''}>Geef naam · €100</button></div></div>
     <div class="tabs">${tabs.map(([k, n]) => `<button class="${shopTab === k ? 'on' : ''}" data-a="shopTab" data-t="${k}">${n}</button>`).join('')}</div>${body}`;
 }
@@ -2609,22 +2655,22 @@ actions.bizName = () => {
   if (n.length < 2) return toast('Kies een naam van minstens 2 tekens', 'bad');
   if (BADW.test(n.replace(/[^a-z]/gi, ''))) return toast('Die naam mag niet. Kies iets anders.', 'bad');
   if (n === S.biz) return toast('Zo heet je zaak al', 'bad');
-  if (S.cash < 100) return toast('Je hebt €100 nodig', 'bad');
-  S.cash -= 100; S.biz = n; sfx.buy(); toast(`🏷️ Je zaak heet nu <b>${n.replace(/</g, '&lt;')}</b>`, 'good'); saveState(); rerender();
+  if (!canPay(100)) return toast('Je hebt €100 nodig', 'bad');
+  pay(100); S.biz = n; sfx.buy(); toast(`🏷️ Je zaak heet nu <b>${n.replace(/</g, '&lt;')}</b>`, 'good'); saveState(); rerender();
 };
 actions.shopTab = (d) => { shopTab = d.t; rerender(); };
 actions.buyLab = (d) => {
-  const t = +d.t, l = LABS[t]; if (!l || t <= S.lab.tier || lvl() < l.lvl || S.cash < l.price) return;
-  S.cash -= l.price; const had = (S.up.cook || 0) + (S.up.dealer || 0); S.up.cook = 0; S.up.dealer = 0; setLabTier(t); P.x = IX; P.z = LABGEO.D - 1.9; P.yaw = 0; P.vx = P.vz = 0;
+  const t = +d.t, l = LABS[t]; if (!l || t <= S.lab.tier || lvl() < l.lvl || !canPay(l.price)) return;
+  pay(l.price); const had = (S.up.cook || 0) + (S.up.dealer || 0); S.up.cook = 0; S.up.dealer = 0; setLabTier(t); P.x = IX; P.z = LABGEO.D - 1.9; P.yaw = 0; P.vx = P.vz = 0;
   sfx.buy(); toast(`🏠 Je bent verhuisd naar je nieuwe lab: <b>${l.n}</b>!${had ? '<br><span class="mini">Je medewerkers zijn vertrokken: neem nieuwe aan bij de computer (Personeel).</span>' : ''}`, 'good'); saveState(); closePanel();
 };
-actions.buyProp = (d) => { const p = PROPS.find((x) => x.id === d.p); if (!p || S.props[p.id] != null || S.cash < p.price || lvl() < p.lvl) return; S.cash -= p.price; S.props[p.id] = 0; sfx.buy(); toast(`🏠 Je hebt een ${p.n} gekocht in ${DIST[p.d].n}!`, 'good'); saveState(); rerender(); };
+actions.buyProp = (d) => { const p = PROPS.find((x) => x.id === d.p); if (!p || S.props[p.id] != null || !canPay(p.price) || lvl() < p.lvl) return; pay(p.price); S.props[p.id] = 0; sfx.buy(); toast(`🏠 Je hebt een ${p.n} gekocht in ${DIST[p.d].n}!`, 'good'); saveState(); rerender(); };
 actions.rentAll = () => { let v = 0; for (const p of PROPS) if (S.props[p.id] != null) { v += Math.floor(S.props[p.id]); S.props[p.id] = 0; } if (v < 1) return; gain(v); sfx.cash(); toast(`🏠 Huur opgehaald: <b>+${eur(v)}</b>`, 'good'); saveState(); rerender(); };
 actions.buy = (d) => {
-  const k = d.k, u = UPG[k], L = U(k), cost = u.costs[L]; if (cost == null || S.cash < cost) return;
+  const k = d.k, u = UPG[k], L = U(k), cost = u.costs[L]; if (cost == null || !canPay(cost)) return;
   if (k === 'pots' && 1 + L >= LABS[S.lab.tier].pots) { toast('Je hebt een groter lab nodig voor meer potten', 'bad'); return; }
   if (k === 'cook' && L >= potCount()) { toast('Elke kok heeft een eigen pot nodig', 'bad'); return; }
-  S.cash -= cost; S.up[k] = L + 1;
+  pay(cost); S.up[k] = L + 1;
   if (k === 'veh') { buildCar(); parkCar(); toast(`🚗 Nieuwe auto: ${veh().n}, je staat buiten geparkeerd`, 'good'); }
   if (k === 'pots' || k === 'batch') labVisual();
   sfx.buy(); saveState(); rerender();
@@ -2740,7 +2786,7 @@ function renderPhone() {
   } else {
     const L = lvl(), nxt = XPT[L + 1];
     b.innerHTML = `<div class="card"><h3>${LNAME[L]} <span class="chip">Level ${L}</span></h3><div class="bar"><i style="width:${nxt ? (S.xp - XPT[L]) / (nxt - XPT[L]) * 100 : 100}%"></i></div><div class="mini" style="margin-top:4px">${nxt ? `${S.xp - XPT[L]}/${nxt - XPT[L]} XP tot level ${L + 1}` : 'Maximaal level!'}</div></div>
-      <div class="card"><div class="sgrow"><span>Zaak</span><b>${S.biz ? S.biz.replace(/</g, '&lt;') : '–'}</b></div><div class="sgrow"><span>Cash</span><b class="good">${eur(S.cash)}</b></div><div class="sgrow"><span>Totaal verdiend</span><b>${eur(S.earned)}</b></div><div class="sgrow"><span>Deals</span><b>${S.st.deals}</b></div><div class="sgrow"><span>Gepakt</span><b>${S.st.busted}×</b></div></div>
+      <div class="card"><div class="sgrow"><span>Zaak</span><b>${S.biz ? S.biz.replace(/</g, '&lt;') : '–'}</b></div><div class="sgrow"><span>💵 Cash op zak</span><b class="good">${eur(S.cash)}</b></div><div class="sgrow"><span>🏦 Bank</span><b class="good">${eur(S.bank)}</b></div><div class="sgrow"><span>🔒 Cash in je kast</span><b>${eur(S.stash['cash:eur'] || 0)}</b></div><div class="sgrow"><span>Vandaag nog te storten</span><b>${eur(atmLeft())}</b></div><div class="sgrow"><span>Totaal verdiend</span><b>${eur(S.earned)}</b></div><div class="sgrow"><span>Deals</span><b>${S.st.deals}</b></div><div class="sgrow"><span>Gepakt</span><b>${S.st.busted}×</b></div></div>
       <div class="card"><h3>Ontgrendeld</h3><div class="mini">${PIDS.map((p) => `${PRODUCTS[p].lvl <= L ? PRODUCTS[p].e : '🔒'} ${PRODUCTS[p].lvl <= L ? PRODUCTS[p].n : 'Level ' + PRODUCTS[p].lvl}`).join('<br>')}</div><div class="mini" style="margin-top:6px">${DKEYS.map((d) => (DIST[d].lvl <= L ? '🗺️ ' + DIST[d].n : '🔒 Level ' + DIST[d].lvl)).join(' · ')}</div></div>${payCardHTML()}`;
     setTimeout(payLoadNames, 0);
   }
@@ -2806,6 +2852,7 @@ function drawMini() {
     for (const w of dealerNPCs) pin(w.x, w.z, '#b05cff', 6, true);
     pin(GUNB.cx, GUNB.cz + 6, '#ff3b4a', 6, true);
     pin(MARKET.cx, MARKET.cz + 8, '#39ff88', 6, true);
+    pin(ATM.x, ATM.z, '#7df9ff', 4.5, false);
     if (!P.inCar) pin(C.x, C.z, '#27e8ff', 4.5, false);
   }
   ctx.restore();
@@ -2916,7 +2963,7 @@ function giftPoll() {
 setInterval(giftPoll, 4000);
 function hudFrame() {
   const L = lvl(), nxt = XPT[L + 1];
-  hotbarFrame(); $('cash').innerHTML = eur(S.cash); if ($('biz').textContent !== (S.biz || '')) $('biz').textContent = S.biz || '';
+  hotbarFrame(); $('cash').innerHTML = '💵 ' + eur(S.cash); { const kc = S.stash['cash:eur'] || 0; $('bank').innerHTML = '🏦 ' + eur(S.bank) + (kc > 0 ? ` <span style="color:#ffd23f">· 🔒 ${eurShort(kc)}</span>` : ''); } if ($('biz').textContent !== (S.biz || '')) $('biz').textContent = S.biz || '';
   $('repName').textContent = `Lvl ${L} · ${LNAME[L]}`; $('repNext').textContent = nxt ? `${S.xp - XPT[L]}/${nxt - XPT[L]}` : 'MAX';
   $('repBar').style.width = (nxt ? (S.xp - XPT[L]) / (nxt - XPT[L]) * 100 : 100) + '%';
   $('clk').textContent = `Dag ${S.day} · ${clockTxt()}`; $('dn').textContent = dayF() > 0.5 ? '☀️' : '🌙';
@@ -3284,7 +3331,7 @@ ArcadeCore.cheat('🚨 Politie weg', () => { heat = 0; });
 // begin: stad bevolken en de titelscène laten draaien
 spawnTraffic(12); spawnPeds(20); spawnCops(2, 2);
 buildCar(); setLabTier(0); hudFrame();
-if (location.hash === '#debug') window.__s2 = { portalRT, renderer, lp: () => labPortal && { vis: labPortal.visible, y: labPortal.position.toArray(), p: labPortal.parent && labPortal.parent.type, rtw: portalRT.width }, setHeat: (v) => { heat = v; }, doors, colliders, labHouses, enterLab, kokMissingNow: () => (S.recipe ? kokMissing(S.recipe) : []), payReceive, bagCapNow: () => bagCap(), rob, phpNow: () => php, tryShoot, heatNow: () => heat, interactables, labBoxes, dealerNPCs, peds, drug, useDrug, cookNPCs, labItems, IXv: () => IX, get S() { return S; }, P, C, orders, cops, footCops, traffic, actions, keys, openPanel, openDeal, newOrder, acceptOrder, start, bust, THREE, scene, camera, renderer, get heat() { return heat; }, set heat(v) { heat = v; }, get chase() { return chase; }, setRain(v) { rain = rainTarget = v; rainT = 999; }, buildCar, parkCar, labItemsRefresh, setLabTier, enterLab, leaveLab, enterCar, exitCar, P_cook, cookUI, gain, addXP, saveState, orderList: () => orders, interactables };
+if (location.hash === '#debug') window.__s2 = { bust, portalRT, renderer, lp: () => labPortal && { vis: labPortal.visible, y: labPortal.position.toArray(), p: labPortal.parent && labPortal.parent.type, rtw: portalRT.width }, setHeat: (v) => { heat = v; }, doors, colliders, labHouses, enterLab, kokMissingNow: () => (S.recipe ? kokMissing(S.recipe) : []), payReceive, bagCapNow: () => bagCap(), rob, phpNow: () => php, tryShoot, heatNow: () => heat, interactables, labBoxes, dealerNPCs, peds, drug, useDrug, cookNPCs, labItems, IXv: () => IX, get S() { return S; }, P, C, orders, cops, footCops, traffic, actions, keys, openPanel, openDeal, newOrder, acceptOrder, start, bust, THREE, scene, camera, renderer, get heat() { return heat; }, set heat(v) { heat = v; }, get chase() { return chase; }, setRain(v) { rain = rainTarget = v; rainT = 999; }, buildCar, parkCar, labItemsRefresh, setLabTier, enterLab, leaveLab, enterCar, exitCar, P_cook, cookUI, gain, addXP, saveState, orderList: () => orders, interactables };
 requestAnimationFrame(frame);
   </script>
   <script type="module" src="../auth.js?v=57423dce63"></script>
