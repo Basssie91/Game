@@ -1,10 +1,14 @@
 {
  "build": "57423dce63",
- "note": "Schedule 2: naadloos in en uit je lab lopen",
+ "note": "Schedule 2: zwarte muur voor de lab-deur weg",
  "log": [
   {
    "d": "2026-12-02",
    "items": [
+    {
+     "t": "🪟 Schedule 2: de zwarte muur voor de deur van je lab is weg. Vanuit je lab zie je nu gewoon de straat door de glazen deur",
+     "g": "schedule2"
+    },
     {
      "t": "🚶 Schedule 2: geen teleport meer bij je lab! Je loopt gewoon door de glazen deur naar binnen en weer naar buiten, zonder zwart scherm. Je ziet de straat vanuit je lab door de deuropening en je lab van buiten. Met de politie achter je aan blijft de deur op slot",
      "g": "schedule2"
