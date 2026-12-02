@@ -1738,6 +1738,9 @@ function initMarket() {
   colliders.push({ x0: cx + 4.1, x1: cx + 10.1, z0: cz + 2.65, z1: cz + 3.95 });
   box(0.6, 0.35, 0.5, dark, cx + 4.9, 1.4, cz + 3.3, g); box(0.5, 0.3, 0.05, emis(0x39ff88, 0.9), cx + 4.9, 1.6, cz + 3.1, g);
   scene.add(g);
+  const lamp = new THREE.MeshBasicMaterial({ color: 0x39ff88, toneMapped: false }); box(0.5, 0.25, 0.2, lamp, cx, 3.5, cz + 8.25);   // groen = open, rood = op slot
+  const door = makeHingedDoor(cx, cz + 8.15, 3.2, 3.0, plain(0x4a6a58, 0.5, 0.3), true);
+  door.auto = true; door.lamp = lamp; door.inside = () => Math.abs(P.x - cx) < 11.8 && P.z > cz - 8 && P.z < cz + 7.8;
   const pl1 = new THREE.PointLight(0xfff2dd, 1.1, 18, 1.5), pl2 = pl1.clone(); pl1.position.set(cx - 6, 3.6, cz); pl2.position.set(cx + 6, 3.6, cz); scene.add(pl1, pl2);
   const c = makeHuman(0xe8e8f0, false, 0x2a2d3a); c.position.set(cx + 7.1, 0.1, cz + 2.0); c.rotation.y = 0;
   box(0.36, 0.55, 0.05, plain(0x2f9a4a), 0, 1.0, 0.15, c);
