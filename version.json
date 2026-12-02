@@ -1,10 +1,22 @@
 {
  "build": "57423dce63",
- "note": "Schedule 2: extra klantnamen",
+ "note": "Schedule 2: supermarkt, Witte Sneeuw en voorraad voor je kok",
  "log": [
   {
    "d": "2026-12-02",
    "items": [
+    {
+     "t": "❄️ Schedule 2: nieuwe drug Witte Sneeuw (poeder, vanaf level 5)! Met F sneller rennen en makkelijker zakkenrollen",
+     "g": "schedule2"
+    },
+    {
+     "t": "🛒 Schedule 2: supermarkt! Een echt gebouw in de stad met een kassier achter de balie. Sleep producten van rechts naar links om grondstoffen en ingrediënten te kopen, de prijs staat erbij",
+     "g": "schedule2"
+    },
+    {
+     "t": "👨‍🍳 Schedule 2: je kok heeft nu voorraad nodig. Koop grondstoffen in de supermarkt en geef ze aan je kok (praten in je lab). Hij kan onbeperkt dragen, maar elke batch gebruikt wat op. In je telefoon kun je zijn voorraad bekijken",
+     "g": "schedule2"
+    },
     {
      "t": "👥 Schedule 2: nieuwe klanten Pim, Josh, Thijmen en Bas sturen je nu ook berichten, en ze komen vaker voorbij dan de andere klanten",
      "g": "schedule2"
