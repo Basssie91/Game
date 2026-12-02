@@ -1,10 +1,14 @@
 {
  "build": "57423dce63",
- "note": "Schedule 2: wapen-icoontjes en loop-door-deur bij je lab",
+ "note": "Schedule 2: glazen deuren en kijken in je lab",
  "log": [
   {
    "d": "2026-12-02",
    "items": [
+    {
+     "t": "🪟 Schedule 2: alle deuren zijn nu van glas (doorzichtig). Je kunt van buiten door de deur van je lab naar binnen kijken, net als bij de supermarkt en de wapenwinkel",
+     "g": "schedule2"
+    },
     {
      "t": "🚪 Schedule 2: je lab heeft nu een deur waar je gewoon doorheen loopt, net als de wapenwinkel en supermarkt. Je hoeft niet meer op E te drukken: de deur gaat vanzelf open en je loopt naar binnen (en weer naar buiten). Met de politie achter je aan zit hij op slot",
      "g": "schedule2"

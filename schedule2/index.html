@@ -1075,15 +1075,43 @@ for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) genBlock(nodeC(i) + 24, 
 
 // de lab-huizen: elk lab is een eigen huis in de stad
 const labHouses = [];
+// Portaal: de binnenkant van je lab (op een andere plek in de wereld) wordt opnieuw getekend en achter het glas van de deur getoond
+const portalRT = new THREE.WebGLRenderTarget(64, 64, { type: THREE.HalfFloatType });
+const portalCam = new THREE.PerspectiveCamera(), portalPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0), _pv2 = new THREE.Vector2();
+const portalMat = new THREE.ShaderMaterial({ uniforms: { tex: { value: portalRT.texture }, res: { value: new THREE.Vector2(1, 1) } },
+  vertexShader: 'void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: 'uniform sampler2D tex; uniform vec2 res; void main(){ gl_FragColor = vec4(texture2D(tex, gl_FragCoord.xy / res).rgb, 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' });
 const doors = [];
-function makeHingedDoor(px, pz, w, h, mat, solid) {   // deur in een muur die naar +z kijkt, scharnier links, zwaait naar buiten
+const GLASS = new THREE.MeshStandardMaterial({ color: 0xa8e4ff, transparent: true, opacity: 0.2, roughness: 0.05, metalness: 0.4, depthWrite: false });
+const DFRAME = new THREE.MeshStandardMaterial({ color: 0x2a2d3a, roughness: 0.4, metalness: 0.7 });
+function makeHingedDoor(px, pz, w, h, mat, solid) {   // glazen deur in een muur die naar +z kijkt, scharnier links, zwaait naar buiten
   const pivot = new THREE.Group(); pivot.position.set(px - w / 2, 0.1, pz); scene.add(pivot);
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.28), mat); m.position.set(w / 2, h / 2, 0); pivot.add(m);
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.06), GLASS); m.position.set(w / 2, h / 2, 0); pivot.add(m);
+  for (const [bw, bh, bx, by] of [[w, 0.14, w / 2, h - 0.07], [w, 0.14, w / 2, 0.07], [0.14, h, 0.07, h / 2], [0.14, h, w - 0.07, h / 2], [w, 0.08, w / 2, h * 0.52]]) { const f = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, 0.1), DFRAME); f.position.set(bx, by, 0); pivot.add(f); }
+  const hd = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.55, 0.14), plain(0xd9dee8, 0.3, 0.9)); hd.position.set(w - 0.3, h * 0.45, 0); pivot.add(hd);
   const d = { pivot, cx: px, cz: pz, open: 0, target: 0, hold: 0, auto: false, inside: null, solid: !!solid, col: solid ? { x0: px - w / 2, x1: px + w / 2, z0: pz - 0.4, z1: pz + 0.4 } : null, inColl: false };
   if (d.col) { colliders.push(d.col); d.inColl = true; }
   doors.push(d); return d;
 }
 const doorPulse = (d, secs) => { if (d) d.hold = Math.max(d.hold, secs); };
+function portalPass() {
+  for (const hh of labHouses) hh.portal.visible = false;
+  const h = labHouses[S.lab.tier], d = h && h.door;
+  if (!d || !playing || P.inside || !window.__portal) return;
+  const cp = camera.position, bx = d.cx, faceZ = d.cz - 0.25;
+  if (cp.z < faceZ + 0.3 || cp.z > faceZ + 45 || Math.abs(cp.x - bx) > 35) return;
+  const sz = renderer.getDrawingBufferSize(_pv2), w = Math.max(2, sz.x >> 1), hh2 = Math.max(2, sz.y >> 1);
+  if (portalRT.width !== w || portalRT.height !== hh2) portalRT.setSize(w, hh2);
+  portalMat.uniforms.res.value.set(sz.x, sz.y);
+  portalCam.fov = camera.fov; portalCam.aspect = camera.aspect; portalCam.near = 0.1; portalCam.far = 80; portalCam.updateProjectionMatrix();
+  portalCam.quaternion.copy(camera.quaternion); portalCam.position.set(IX + (cp.x - bx), cp.y, LABGEO.D + (cp.z - faceZ)); portalCam.updateMatrixWorld(true);
+  portalPlane.constant = LABGEO.D - 0.02;
+  h.portal.visible = false;
+  renderer.clippingPlanes = [portalPlane]; renderer.setRenderTarget(portalRT); renderer.render(scene, portalCam);
+  renderer.setRenderTarget(null); renderer.clippingPlanes = [];
+  h.portal.visible = true;
+}
+window.__portal = true;
 function doorsFrame(dt) {
   for (const d of doors) {
     if (d.auto) {
@@ -1117,7 +1145,8 @@ function setLabSign(s, text, col) {
 LABS.forEach((LB, t) => {
   const hx = LB.bx, bz = LB.bz, di = districtAt(hx, bz);
   addBuilding(hx, bz + 7.5, 22, 15, 8 + t * 2.4, di, t === 0 ? 1 : t % 3);
-  box(3.2, 3.4, 0.2, plain(0x000000, 1), hx, 1.8, bz + 15.05);   // donker gat achter de deur
+  box(3.2, 3.4, 0.2, plain(0x000000, 1), hx, 1.8, bz + 15.05);   // donker gat achter de deur (als het portaal uit staat)
+  const portal = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 3.4), portalMat); portal.position.set(hx, 1.8, bz + 15.16); portal.visible = false; scene.add(portal);
   const ldoor = makeHingedDoor(hx, bz + 15.25, 3.2, 3.4, plain(0x2a2d3a, 0.5, 0.4));
   ldoor.auto = true; ldoor.labTier = t; ldoor.inside = () => false; ldoor.lamp = new THREE.MeshBasicMaterial({ color: 0x39ff88, toneMapped: false }); box(0.5, 0.25, 0.2, ldoor.lamp, hx, 4.0, bz + 15.4);
   const fm = new THREE.MeshBasicMaterial({ color: 0xff2bd6, toneMapped: false });
@@ -1126,7 +1155,7 @@ LABS.forEach((LB, t) => {
   addBuilding(hx, bz - 10, 28, 14, 17, di, 0);
   const ring = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.5, 32), new THREE.MeshBasicMaterial({ color: 0xff2bd6, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
   ring.rotation.x = -Math.PI / 2; ring.position.set(hx, 0.14, bz + 17.4); scene.add(ring);
-  labHouses.push({ sign, small, fm, ring, door: ldoor });
+  labHouses.push({ sign, small, fm, ring, door: ldoor, portal });
 });
 const priceTxt = (p) => (p >= 1e6 ? '€' + (p / 1e6) + 'M' : '€' + p / 1e3 + 'K');
 function labDoorVisuals() {
@@ -3108,6 +3137,7 @@ function frame(now) {
   lighting(); labFrame(t); cameraFrame(dt, t); rainFrame(dt);
   stars.position.copy(camera.position); moon.position.copy(camera.position);
   if (playing) wpFrame();
+  portalPass();
   renderer.render(scene, camera);
 }
 
