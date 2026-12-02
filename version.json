@@ -1,10 +1,18 @@
 {
  "build": "f23fe81926",
- "note": "Schedule 2: wapenshop en zakkenrollen",
+ "note": "Schedule 2: rugzak-upgrade en wapens in de hotbar",
  "log": [
   {
    "d": "2026-12-02",
    "items": [
+    {
+     "t": "🎒 Schedule 2: nieuwe Rugzak-upgrade bij de computer (tabblad Zaak): je tas groeit van 12 naar 18 en daarna 25 stuks (het maximum). De kofferbak-upgrade en de auto geven geen tas-ruimte meer, wie die al had krijgt het geld terug",
+     "g": "schedule2"
+    },
+    {
+     "t": "🔫 Schedule 2: wapens zijn nu echte items! Een gekocht wapen komt in je tas en moet in je hotbar staan (Tab). Je pakt het dan met 1-5. De Q-toets is weg",
+     "g": "schedule2"
+    },
     {
      "t": "🔫 Schedule 2: wapenshop op de kaart! Koop een pistool (€500), shotgun (€2.200) of machinepistool (€5.500) en kogels. Schieten met de linkermuisknop, wisselen met Q. Pas op: schiet je op de politie, dan krijg je meteen 5 sterren en schieten ze terug",
      "g": "schedule2"

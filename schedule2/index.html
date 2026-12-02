@@ -683,11 +683,11 @@ const PROPS = [
   { id: 'toren', e: '🏙️', n: 'Wolkenkrabber', d: 'centrum', price: 5000000, rent: 500000, lvl: 8, x: -40, z: -7.6 },
 ];
 const UPG = {
-  veh: { g: 'auto', n: 'Voertuig', e: '🚗', costs: [2500, 12000, 45000, 160000], d: 'Een betere auto: sneller, ruimer en stoerder.' },
+  veh: { g: 'auto', n: 'Voertuig', e: '🚗', costs: [2500, 12000, 45000, 160000], d: 'Een betere auto: sneller en stoerder.' },
   motor: { g: 'auto', n: 'Motor tuning', e: '⚙️', costs: [600, 2200, 7500, 22000], d: '+8% topsnelheid en acceleratie per level.' },
   tires: { g: 'auto', n: 'Banden & ophanging', e: '🛞', costs: [500, 1800, 6000], d: 'Meer grip: de auto stuurt en remt veel beter.' },
   stealth: { g: 'auto', n: 'Zwarte ramen & nummerplaat', e: '🕶️', costs: [900, 3500, 11000, 30000], d: 'De politie ziet je minder snel: -12% opvallen per level.' },
-  trunk: { g: 'auto', n: 'Extra kofferbak', e: '🧳', costs: [400, 1500, 5000], d: '+6 plekken in je tas.' },
+  pack: { g: 'zaak', n: 'Rugzak', e: '🎒', costs: [1500, 6000], d: 'Meer ruimte in je tas: 12 → 18 → 25 stuks (dit is het maximum).' },
   pots: { g: 'lab', n: 'Kookpotten', e: '🍲', costs: [800, 3000, 11000], d: 'Een extra pot: meerdere batches tegelijk.' },
   batch: { g: 'lab', n: 'Batchgrootte', e: '📦', costs: [500, 1800, 6000, 18000], d: '+2 stuks per batch.' },
   speed: { g: 'lab', n: 'Kooktijd', e: '⏱️', costs: [400, 1400, 5000, 16000], d: 'Batches zijn sneller klaar (-13% per level).' },
@@ -715,6 +715,9 @@ function loadState() {
       S.lab = { tier: tr, has: { pot: true, stash: true, bed: true, comp: true } };
     }
     S.lab.has = Object.assign({ pot: false, stash: false, bed: false, comp: false }, S.lab.has);
+    S.weapons = S.weapons || {}; S.ammo = S.ammo || {};
+    if (S.up && S.up.trunk) { const cc = [400, 1500, 5000]; let r = 0; for (let i = 0; i < S.up.trunk; i++) r += cc[i] || 0; S.cash += r; delete S.up.trunk; setTimeout(() => toast(`🎒 De kofferbak-upgrade is vervangen door de Rugzak. Je kreeg ${eur(r)} terug.`, 'good'), 3000); }
+    for (const id in S.weapons) if (S.weapons[id] && !S.bag['gun:' + id] && !(S.stash && S.stash['gun:' + id])) S.bag['gun:' + id] = 1;
     const el = Math.max(0, Math.min(3600 * 6, (Date.now() - (o.saved || Date.now())) / 1000));   // potten koken door terwijl je weg bent
     S.pots = (S.pots || []).map((p) => (p ? Object.assign(p, { left: Math.max(0, p.left - el) }) : null));
     return true;
@@ -735,7 +738,8 @@ const lvl = () => { let l = 0; for (let i = 0; i < XPT.length; i++) if (S.xp >= 
 const veh = () => VEH[U('veh')];
 const carTop = () => veh().top * (1 + 0.08 * U('motor')) * dfx('car');
 const carAcc = () => veh().acc * (1 + 0.08 * U('motor'));
-const bagCap = () => veh().cap + 6 * U('trunk');
+const BAGCAP = [12, 18, 25];
+const bagCap = () => BAGCAP[Math.min(2, U('pack'))];
 const labTier = () => S.lab.tier;
 const potCount = () => Math.min(1 + U('pots'), LABS[labTier()].pots);
 const batchUnits = () => 3 + 2 * U('batch') + labTier();
@@ -748,11 +752,13 @@ const stealthF = () => (1 - 0.12 * U('stealth')) * dfx('stealth');
 const mkKey = (p, q, adds) => p + '|' + q + '|' + adds.slice().sort().join(',');
 const pk = (k) => { const a = k.split('|'); return { p: a[0], q: +a[1], adds: a[2] ? a[2].split(',') : [] }; };
 const addMult = (adds) => adds.reduce((m, a) => m * ADDS[a].mult, 1);
-const unitValue = (k) => { const o = pk(k); return PRODUCTS[o.p].price * QMULT[o.q] * addMult(o.adds); };
-const fxOf = (k) => [...new Set(pk(k).adds.map((a) => ADDS[a].fx))];
-const totalOf = (inv) => Object.values(inv).reduce((a, b) => a + b, 0);
+const isGun = (k) => typeof k === 'string' && k.startsWith('gun:');
+const gunsOnly = (inv) => { const o = {}; for (const k in inv) if (isGun(k)) o[k] = inv[k]; return o; };
+const unitValue = (k) => { if (isGun(k)) return (WEAPONS[k.slice(4)] || { price: 0 }).price * 0.5; const o = pk(k); return PRODUCTS[o.p].price * QMULT[o.q] * addMult(o.adds); };
+const fxOf = (k) => isGun(k) ? [] : [...new Set(pk(k).adds.map((a) => ADDS[a].fx))];
+const totalOf = (inv) => Object.keys(inv).reduce((a, k) => a + (isGun(k) ? 0 : inv[k]), 0);   // wapens nemen geen ruimte in
 const addInv = (inv, k, n) => { inv[k] = (inv[k] || 0) + n; if (inv[k] <= 0) delete inv[k]; };
-const label = (k) => { const o = pk(k); return `${PRODUCTS[o.p].e} ${PRODUCTS[o.p].n} <span class="stars">${'★'.repeat(o.q)}</span> ${fxOf(k).map((f) => FX[f][0]).join('')}`; };
+const label = (k) => { if (isGun(k)) { const W = WEAPONS[k.slice(4)]; return `${W.e} ${W.n}`; } const o = pk(k); return `${PRODUCTS[o.p].e} ${PRODUCTS[o.p].n} <span class="stars">${'★'.repeat(o.q)}</span> ${fxOf(k).map((f) => FX[f][0]).join('')}`; };
 const sortedKeys = (inv) => Object.keys(inv).sort((a, b) => unitValue(b) - unitValue(a));
 
 // ---------- Geluid ----------
@@ -1587,7 +1593,7 @@ function bust(reason) {
   const had = totalOf(S.bag), fine = Math.round(Math.min(S.cash * 0.2, 9000));
   $('fade').style.opacity = 1;
   setTimeout(() => {
-    S.cash -= fine; S.bag = {}; S.st.busted++; heat = 0; susp = 0; caughtT = 0; chase = false; php = 100; armedChase = false; rob.w = null;
+    S.cash -= fine; S.bag = gunsOnly(S.bag); S.st.busted++; heat = 0; susp = 0; caughtT = 0; chase = false; php = 100; armedChase = false; rob.w = null;
     for (const c of cops.concat(footCops)) setPatrol(c);
     P.inCar = false; P.inside = false; P.x = HOME_DOOR.x; P.z = HOME_DOOR.z + 2.7; P.yaw = Math.PI; P.pitch = 0; P.vx = P.vz = 0; parkCar();
     S.tm += 150; for (const o of orders.slice()) if (o.state === 'active') dropOrder(o);
@@ -1621,20 +1627,17 @@ const WEAPONS = {
 let php = 100, hurtT = 0, armedChase = false, fireCd = 0, mouseDown = false, recoil = 0, noHit = 0;
 const tracers = [];
 const weaponOwned = () => Object.keys(WEAPONS).filter((k) => S.weapons[k]);
-function cycleWeapon() {
-  const own = weaponOwned(); if (!own.length) { toast('Je hebt nog geen wapen. Koop er een bij de wapenshop (🔫 op je kaart)', 'bad'); return; }
-  const i = S.wsel ? own.indexOf(S.wsel) : -1; S.wsel = i + 1 < own.length ? own[i + 1] : null;
-  sfx.click(); toast(S.wsel ? `${WEAPONS[S.wsel].e} ${WEAPONS[S.wsel].n} in de hand (${S.ammo[S.wsel] || 0} kogels)` : '✋ Wapen weggestoken');
-}
+const curWeapon = () => { const k = S.bs[hotSel]; return isGun(k) && S.bag[k] ? k.slice(4) : null; };
+function cycleWeapon() { /* wapens kies je nu via je hotbar (1-5) */ }
 function P_guns() {
   const L = lvl();
-  $('panel').innerHTML = `<h2>🔫 Wapenshop <button class="x" data-a="close">✕</button></h2><div class="sub">"Geen vragen, wel cash." Schiet je op de politie, dan krijg je meteen 5 sterren en schieten ze terug. Wissel van wapen met <b>Q</b>, schiet met de linkermuisknop.</div>` +
-    Object.keys(WEAPONS).map((id) => { const W = WEAPONS[id], own = S.weapons[id], lock = W.lvl > L; return `<div class="card"><h3>${W.e} ${W.n} ${own ? '<span class="chip">in bezit</span>' : ''}</h3><div class="mini">${W.desc}</div><div class="row" style="margin-top:8px">${own ? `<button class="btn alt" data-a="gunEq" data-w="${id}">${S.wsel === id ? '✅ In de hand' : 'In de hand nemen'}</button><button class="btn" data-a="gunAmmo" data-w="${id}" ${S.cash < W.packPrice ? 'disabled' : ''}>+${W.pack} kogels · ${eur(W.packPrice)}</button><span class="mini">Je hebt er ${S.ammo[id] || 0}</span>` : `<button class="btn" data-a="gunBuy" data-w="${id}" ${lock || S.cash < W.price ? 'disabled' : ''}>${lock ? '🔒 Level ' + W.lvl : 'Kopen · ' + eur(W.price)}</button>`}</div></div>`; }).join('');
+  $('panel').innerHTML = `<h2>🔫 Wapenshop <button class="x" data-a="close">✕</button></h2><div class="sub">"Geen vragen, wel cash." Schiet je op de politie, dan krijg je meteen 5 sterren en schieten ze terug. Een gekocht wapen komt in je tas. Zet het in je <b>hotbar</b> (Tab, de eerste 5 vakjes) en kies het met <b>1-5</b>. Schieten met de linkermuisknop.</div>` +
+    Object.keys(WEAPONS).map((id) => { const W = WEAPONS[id], own = S.weapons[id], lock = W.lvl > L; return `<div class="card"><h3>${W.e} ${W.n} ${own ? '<span class="chip">in bezit</span>' : ''}</h3><div class="mini">${W.desc}</div><div class="row" style="margin-top:8px">${own ? `<span class="chip sel">In je tas</span><button class="btn" data-a="gunAmmo" data-w="${id}" ${S.cash < W.packPrice ? 'disabled' : ''}>+${W.pack} kogels · ${eur(W.packPrice)}</button><span class="mini">Je hebt er ${S.ammo[id] || 0}</span>` : `<button class="btn" data-a="gunBuy" data-w="${id}" ${lock || S.cash < W.price ? 'disabled' : ''}>${lock ? '🔒 Level ' + W.lvl : 'Kopen · ' + eur(W.price)}</button>`}</div></div>`; }).join('');
 }
 function regGunActions() {
-actions.gunBuy = (d) => { const W = WEAPONS[d.w]; if (!W || S.weapons[d.w] || lvl() < W.lvl || S.cash < W.price) return; S.cash -= W.price; S.weapons[d.w] = true; S.ammo[d.w] = (S.ammo[d.w] || 0) + W.start; S.wsel = d.w; sfx.buy(); toast(`${W.e} ${W.n} gekocht (${W.start} kogels)`, 'good'); saveState(); rerender(); };
+actions.gunBuy = (d) => { const W = WEAPONS[d.w]; if (!W || S.weapons[d.w] || lvl() < W.lvl || S.cash < W.price) return; S.cash -= W.price; S.weapons[d.w] = true; S.ammo[d.w] = (S.ammo[d.w] || 0) + W.start; addInv(S.bag, 'gun:' + d.w, 1); syncSlots(S.bag, S.bs, bagSlotsN()); sfx.buy(); toast(`${W.e} ${W.n} gekocht (${W.start} kogels). Zet hem in je hotbar met Tab!`, 'good'); saveState(); rerender(); };
 actions.gunAmmo = (d) => { const W = WEAPONS[d.w]; if (!W || !S.weapons[d.w] || S.cash < W.packPrice) return; S.cash -= W.packPrice; S.ammo[d.w] = (S.ammo[d.w] || 0) + W.pack; sfx.buy(); saveState(); rerender(); };
-actions.gunEq = (d) => { if (S.weapons[d.w]) { S.wsel = d.w; sfx.click(); rerender(); } };
+actions.gunEq = () => {};
 }
 
 // ---- schieten ----
@@ -1680,7 +1683,7 @@ function killCop(w) {
   toast(w.kind === 'cop' ? '💥 Politieauto uitgeschakeld! Alle eenheden komen op je af!' : '💀 Agent neergeschoten! Alle eenheden komen op je af!', 'bad'); sfx.bad();
 }
 function tryShoot() {
-  const id = S.wsel; if (!id || fireCd > 0 || !playing) return; const W = WEAPONS[id];
+  const id = curWeapon(); if (!id || fireCd > 0 || !playing) return; const W = WEAPONS[id];
   if (P.inside || P.inCar || panelName || phoneOpen || pauseOv || busting) return;
   if (!(S.ammo[id] > 0)) { toast('Geen kogels meer! Koop er bij de wapenshop.', 'bad'); fireCd = 0.6; sfx.click(); return; }
   S.ammo[id]--; fireCd = W.rate; recoil = 1; sfx.shot(id); shake = Math.max(shake, id === 'shotgun' ? 0.35 : 0.14);
@@ -1708,7 +1711,8 @@ function tryShoot() {
 function hurt(n) { php -= n; hurtT = 0.25; sfx.bad(); shake = Math.max(shake, 0.4); if (php <= 0) { php = 100; bust('shot'); } }
 function weaponFrame(dt) {
   fireCd = Math.max(0, fireCd - dt); recoil = Math.max(0, recoil - dt * 7);
-  if (S.wsel && (touchIn.fire || (mouseDown && WEAPONS[S.wsel].auto))) tryShoot();
+  const cw = curWeapon();
+  if (cw && (touchIn.fire || (mouseDown && WEAPONS[cw].auto))) tryShoot();
   for (let i = tracers.length - 1; i >= 0; i--) { const t = tracers[i]; t.life -= dt; t.ln.material.opacity = Math.max(0, t.life / 0.07); if (t.life <= 0) { scene.remove(t.ln); t.ln.geometry.dispose(); tracers.splice(i, 1); } }
   // agenten schieten terug als jij begonnen bent
   if (!chase || P.inside) armedChase = false;
@@ -1721,14 +1725,14 @@ function weaponFrame(dt) {
   $('hurt').style.opacity = hurtT > 0 ? 1 : String(Math.max(0, (100 - php) / 100) * 0.9);
   pickFrame(dt);
   // wapen in beeld
-  const show = !!S.wsel && !P.inCar && !P.inside && playing && !panelName && !phoneOpen;
+  const show = !!cw && !P.inCar && !P.inside && playing && !panelName && !phoneOpen;
   gunVM.visible = show;
-  if (show) { if (gunVM.userData.id !== S.wsel) gunVM.userData.build(S.wsel); gunVM.position.set(0.24, -0.22 + recoil * 0.02, -0.5 + recoil * 0.07); gunVM.rotation.x = recoil * 0.12; }
+  if (show) { if (gunVM.userData.id !== cw) gunVM.userData.build(cw); gunVM.position.set(0.24, -0.22 + recoil * 0.02, -0.5 + recoil * 0.07); gunVM.rotation.x = recoil * 0.12; }
 }
 function wepHud() {
-  const el = $('wep'); if (!S.wsel) { if (el.style.display !== 'none') el.style.display = 'none'; return; }
-  el.style.display = 'block'; const W = WEAPONS[S.wsel];
-  el.innerHTML = `${W.e} ${W.n}<span style="float:right">${S.ammo[S.wsel] || 0} kogels</span><div class="mini">Q = wisselen${php < 100 ? ' · ❤️ ' + Math.round(php) : ''}</div>`;
+  const el = $('wep'), cw = curWeapon(); if (!cw) { if (el.style.display !== 'none') el.style.display = 'none'; return; }
+  el.style.display = 'block'; const W = WEAPONS[cw];
+  el.innerHTML = `${W.e} ${W.n}<span style="float:right">${S.ammo[cw] || 0} kogels</span><div class="mini">1-5 = wisselen${php < 100 ? ' · ❤️ ' + Math.round(php) : ''}</div>`;
 }
 addEventListener('mousedown', (e) => { if (e.button === 0 && playing && document.pointerLockElement === canvas) { mouseDown = true; tryShoot(); } });
 addEventListener('mouseup', (e) => { if (e.button === 0) mouseDown = false; });
@@ -1830,8 +1834,8 @@ const drug = { act: null, t: 0, dur: 0, dose: {} };
 const dfx = (k) => { const d = drug.act && drug.t > 0 ? DRUGS[drug.act] : null; return d && d[k] ? d[k] : 1; };
 function useDrug() {
   if (!playing || busting || worldPaused()) return;
-  const hk = S.bs[hotSel], keys2 = sortedKeys(S.bag).filter((k) => S.bag[k] > 0);
-  const key = hk && S.bag[hk] > 0 ? hk : keys2[0];
+  const hk = S.bs[hotSel], keys2 = sortedKeys(S.bag).filter((k) => S.bag[k] > 0 && !isGun(k));
+  const key = hk && S.bag[hk] > 0 && !isGun(hk) ? hk : keys2[0];
   if (!key) { toast('🎒 Je hebt niks bij je om te gebruiken', 'bad'); return; }
   const o = pk(key), D = DRUGS[o.p]; if (!D) return;
   addInv(S.bag, key, -1); syncSlots(S.bag, S.bs, bagSlotsN());
@@ -1863,7 +1867,7 @@ function dieOverdose(prod) {
   const fine = Math.round(Math.min(S.cash * 0.2, 90000)), had = totalOf(S.bag), why = DRUGS[prod].death;
   $('fade').style.opacity = 1;
   setTimeout(() => {
-    S.cash -= fine; S.bag = {}; S.bs = []; S.st.died = (S.st.died || 0) + 1; heat = 0; susp = 0; caughtT = 0; chase = false;
+    S.cash -= fine; S.bag = gunsOnly(S.bag); S.bs = []; S.st.died = (S.st.died || 0) + 1; heat = 0; susp = 0; caughtT = 0; chase = false;
     drug.act = null; drug.t = 0; drug.dose = {};
     for (const c of cops.concat(footCops)) setPatrol(c);
     P.inCar = false; P.inside = false; P.x = HOME_DOOR.x; P.z = HOME_DOOR.z + 2.7; P.yaw = Math.PI; P.pitch = 0; P.vx = P.vz = 0; parkCar();
@@ -2098,7 +2102,7 @@ function payWages() {
 }
 function dealerRun() {
   const n = U('dealer'); if (!n) return;
-  const keys2 = sortedKeys(S.stash).reverse(); let sold = 0, money = 0;
+  const keys2 = sortedKeys(S.stash).filter((k) => !isGun(k)).reverse(); let sold = 0, money = 0;
   for (let k = 0; k < n * 4 && keys2.length; k++) {
     const key = keys2.find((x) => S.stash[x] > 0); if (!key) break;
     addInv(S.stash, key, -1); money += unitValue(key) * 0.75; sold++;
@@ -2252,9 +2256,9 @@ function syncSlots(inv, arr, minLen) {
 const bagSlotsN = () => Math.ceil(bagCap() / 5) * 5;
 function syncAll() { syncSlots(S.bag, S.bs, bagSlotsN()); syncSlots(S.stash, S.ss, Math.max(25, Math.ceil((Object.keys(S.stash).length + 5) / 5) * 5)); }
 function slotHTML(inv, i, k, n) {
-  const o = k ? pk(k) : null, hot = inv === 'bag' && i < 5;
-  const tip = k ? `${PRODUCTS[o.p].n} · ${QNAME[o.q]} (${'★'.repeat(o.q)}) · ${fxOf(k).map((f) => FX[f][1]).join(', ') || 'geen effect'} · ${eur(unitValue(k))} p/st` : '';
-  return `<div class="slot ${k ? 'has' : ''} ${hot ? 'hot' : ''} ${selSlot && selSlot.inv === inv && selSlot.i === i ? 'selSlot' : ''}" data-a="slot" data-inv="${inv}" data-i="${i}" draggable="${k ? 'true' : 'false'}" title="${tip}">${hot ? `<span class="sn">${i + 1}</span>` : ''}${k ? `<span class="sc">${n}x</span><span class="si">${PRODUCTS[o.p].e}</span><span class="sst">${'★'.repeat(o.q)}</span><span class="sl">${PRODUCTS[o.p].n}</span>` : ''}</div>`;
+  const o = k && !isGun(k) ? pk(k) : null, hot = inv === 'bag' && i < 5;
+  const tip = k && isGun(k) ? `${WEAPONS[k.slice(4)].n} · zet hem in je hotbar en kies met 1-5` : k ? `${PRODUCTS[o.p].n} · ${QNAME[o.q]} (${'★'.repeat(o.q)}) · ${fxOf(k).map((f) => FX[f][1]).join(', ') || 'geen effect'} · ${eur(unitValue(k))} p/st` : '';
+  return `<div class="slot ${k ? 'has' : ''} ${hot ? 'hot' : ''} ${selSlot && selSlot.inv === inv && selSlot.i === i ? 'selSlot' : ''}" data-a="slot" data-inv="${inv}" data-i="${i}" draggable="${k ? 'true' : 'false'}" title="${tip}">${hot ? `<span class="sn">${i + 1}</span>` : ''}${k && isGun(k) ? `<span class="si">${WEAPONS[k.slice(4)].e}</span><span class="sst">${S.ammo[k.slice(4)] || 0}🔸</span><span class="sl">${WEAPONS[k.slice(4)].n}</span>` : k ? `<span class="sc">${n}x</span><span class="si">${PRODUCTS[o.p].e}</span><span class="sst">${'★'.repeat(o.q)}</span><span class="sl">${PRODUCTS[o.p].n}</span>` : ''}</div>`;
 }
 function P_inv() {
   syncAll();
@@ -2271,7 +2275,7 @@ function moveItem(f, t) {
   const key = arr(f.inv)[f.i]; if (!key || (f.inv === t.inv && f.i === t.i)) return;
   if (f.inv === t.inv) { const a = arr(f.inv), o = a[t.i]; a[t.i] = key; a[f.i] = o || null; return; }
   const have = inv(f.inv)[key]; let n = moveN === 'all' ? have : Math.min(+moveN, have);
-  if (t.inv === 'bag') { const room = bagCap() - totalOf(S.bag); if (room <= 0) { toast('🎒 Je rugzak is vol', 'bad'); return; } n = Math.min(n, room); }
+  if (t.inv === 'bag' && !isGun(key)) { const room = bagCap() - totalOf(S.bag); if (room <= 0) { toast('🎒 Je rugzak is vol', 'bad'); return; } n = Math.min(n, room); }
   addInv(inv(f.inv), key, -n); addInv(inv(t.inv), key, n);
   const ta = arr(t.inv); if (!ta.includes(key) && !ta[t.i]) ta[t.i] = key;
   sfx.click();
@@ -2291,7 +2295,7 @@ $('panel').addEventListener('dragend', () => { dragFrom = null; });
 function toggleInv() { if (panelName === 'inv') closePanel(); else if (!panelName && !phoneOpen && !pauseOv) { selSlot = null; openPanel('inv', P_inv); } }
 function hotbarFrame() {
   syncSlots(S.bag, S.bs, bagSlotsN()); let h = '';
-  for (let i = 0; i < 5; i++) { const k = S.bs[i]; h += `<div class="hb ${k ? '' : 'empty'} ${i === hotSel ? 'sel' : ''}" ${k ? `title="${PRODUCTS[pk(k).p].n}"` : ''}><span class="n">${i + 1}</span>${k ? `<span class="e">${PRODUCTS[pk(k).p].e}</span>` : ''}</div>`; }
+  for (let i = 0; i < 5; i++) { const k = S.bs[i]; h += `<div class="hb ${k ? '' : 'empty'} ${i === hotSel ? 'sel' : ''}" ${k ? `title="${isGun(k) ? WEAPONS[k.slice(4)].n : PRODUCTS[pk(k).p].n}"` : ''}><span class="n">${i + 1}</span>${k ? `<span class="e">${isGun(k) ? WEAPONS[k.slice(4)].e : PRODUCTS[pk(k).p].e}</span>` : ''}</div>`; }
   if (h !== hotbarFrame.last) { $('hotbar').innerHTML = h; hotbarFrame.last = h; }
 }
 // ---------- Computer: upgrades ----------
@@ -2681,7 +2685,7 @@ function dealerFrame(w, dt, t) {
     w.spd = (w.lt < 2.2 || w.lt > 3.4) ? 2.3 : 0; w.lhd = Math.atan2(st.x - door.x, st.z - door.z) + ((w.lt > 3.4) ? Math.PI : 0);
     if (!w.took && w.lt >= 2.8) {      // pakt echt spullen uit je kast
       w.took = true; let room = dealerCarry();
-      for (const key of sortedKeys(S.stash).reverse()) { if (room <= 0) break; const n = Math.min(room, S.stash[key]); if (n > 0) { addInv(S.stash, key, -n); w.carry.push({ key, n }); room -= n; } }
+      for (const key of sortedKeys(S.stash).filter((k) => !isGun(k)).reverse()) { if (room <= 0) break; const n = Math.min(room, S.stash[key]); if (n > 0) { addInv(S.stash, key, -n); w.carry.push({ key, n }); room -= n; } }
     }
     if (w.lt >= 5.6) {
       w.inLab = false; w.x = HOME_DOOR.x; w.z = HOME_DOOR.z + 1.5; w.wps = [];
@@ -2899,7 +2903,6 @@ addEventListener('keydown', (e) => {
   if (/^Digit[1-5]$/.test(e.code) && !panelName && !phoneOpen) { hotSel = +e.code[5] - 1; sfx.click(); return; }
   if (e.code === 'KeyE') { if (panelName || phoneOpen || pauseOv) return; if (curInter) curInter.run(); }
   if (e.code === 'KeyF') { if (panelName || phoneOpen || pauseOv) return; useDrug(); }
-  if (e.code === 'KeyQ') { if (panelName || phoneOpen || pauseOv) return; cycleWeapon(); }
 });
 addEventListener('keyup', (e) => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
@@ -2934,7 +2937,7 @@ ArcadeCore.cheat('🚨 Politie weg', () => { heat = 0; });
 // begin: stad bevolken en de titelscène laten draaien
 spawnTraffic(12); spawnPeds(20); spawnCops(2, 2);
 buildCar(); setLabTier(0); hudFrame();
-if (location.hash === '#debug') window.__s2 = { rob, phpNow: () => php, tryShoot, heatNow: () => heat, interactables, labBoxes, dealerNPCs, peds, drug, useDrug, cookNPCs, labItems, IXv: () => IX, get S() { return S; }, P, C, orders, cops, footCops, traffic, actions, keys, openPanel, openDeal, newOrder, acceptOrder, start, bust, THREE, scene, camera, renderer, get heat() { return heat; }, set heat(v) { heat = v; }, get chase() { return chase; }, setRain(v) { rain = rainTarget = v; rainT = 999; }, buildCar, parkCar, labItemsRefresh, setLabTier, enterLab, leaveLab, enterCar, exitCar, P_cook, cookUI, gain, addXP, saveState, orderList: () => orders, interactables };
+if (location.hash === '#debug') window.__s2 = { bagCapNow: () => bagCap(), rob, phpNow: () => php, tryShoot, heatNow: () => heat, interactables, labBoxes, dealerNPCs, peds, drug, useDrug, cookNPCs, labItems, IXv: () => IX, get S() { return S; }, P, C, orders, cops, footCops, traffic, actions, keys, openPanel, openDeal, newOrder, acceptOrder, start, bust, THREE, scene, camera, renderer, get heat() { return heat; }, set heat(v) { heat = v; }, get chase() { return chase; }, setRain(v) { rain = rainTarget = v; rainT = 999; }, buildCar, parkCar, labItemsRefresh, setLabTier, enterLab, leaveLab, enterCar, exitCar, P_cook, cookUI, gain, addXP, saveState, orderList: () => orders, interactables };
 requestAnimationFrame(frame);
   </script>
   <script type="module" src="../auth.js?v=f23fe81926"></script>
