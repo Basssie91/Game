@@ -2299,7 +2299,7 @@ function enterLab() {
 function leaveLab() {
   fadeDo(() => { doorPulse(labHouses[S.lab.tier].door, 3); P.inside = false; P.x = HOME_DOOR.x; P.z = HOME_DOOR.z + 2.6; P.yaw = Math.PI; P.pitch = 0; P.vx = P.vz = 0; });
 }
-function enterCar() { P.inCar = true; C.vx = C.vz = 0; sfx.door(); closeTip(); }
+function enterCar() { camLook.yaw = 0; camLook.pitch = 0; camLook.t = 0; P.inCar = true; C.vx = C.vz = 0; sfx.door(); closeTip(); }
 function exitCar() {
   const hd = C.hd, lx = Math.cos(hd), lz = -Math.sin(hd);
   P.x = C.x + lx * 2.5; P.z = C.z + lz * 2.5; pushOut(P, 0.5, colliders); P.yaw = hd + Math.PI; P.pitch = 0; P.vx = P.vz = 0; P.inCar = false; C.vx = C.vz = 0; sfx.door();
@@ -3148,6 +3148,7 @@ function labFrame(t) {
 
 // ================= Camera =================
 let camHd = 0, camX = 0, camZ = 0, fov = 72;
+const camLook = { yaw: 0, pitch: 0, t: 0 };   // rondkijken in de auto (muis); na 4 seconden zonder muis draait de camera vanzelf weer achter de auto
 const camTmp = new THREE.Vector3();
 function cameraFrame(dt, t) {
   if (!playing) {
@@ -3156,9 +3157,15 @@ function cameraFrame(dt, t) {
   if (P.inCar && !P.inside) {
     camHd += angDiff(camHd, C.hd) * Math.min(1, dt * 5);
     const spd = Math.hypot(C.vx, C.vz), back = 6.8 + spd * 0.06;
-    const tx = C.x - Math.sin(camHd) * back, tz = C.z - Math.cos(camHd) * back, k = 1 - Math.exp(-dt * 9);
+    // na 4 seconden zonder muisbeweging draait de camera vanzelf weer achter de auto (zoals in GTA V)
+    if ((performance.now() - camLook.t) / 1000 > 4) { const ek = 1 - Math.exp(-dt * 2.2); camLook.yaw -= camLook.yaw * ek; camLook.pitch -= camLook.pitch * ek; if (Math.abs(camLook.yaw) < 0.002) camLook.yaw = 0; if (Math.abs(camLook.pitch) < 0.002) camLook.pitch = 0; }
+    camLook.yaw = Math.atan2(Math.sin(camLook.yaw), Math.cos(camLook.yaw));
+    const hd2 = camHd + camLook.yaw, el = camLook.pitch, ch = Math.cos(el);
+    const tx = C.x - Math.sin(hd2) * back * ch, tz = C.z - Math.cos(hd2) * back * ch, k = 1 - Math.exp(-dt * 9);
     camX += (tx - camX) * k; camZ += (tz - camZ) * k;
-    camera.position.set(camX, 3.1 + spd * 0.02, camZ); camera.lookAt(C.x + Math.sin(camHd) * 6, 1.3, C.z + Math.cos(camHd) * 6);
+    camera.position.set(camX, 3.1 + spd * 0.02 + Math.sin(el) * back, camZ);
+    const look = camLook.yaw === 0 && el === 0 ? 6 : 3;
+    camera.lookAt(C.x + Math.sin(hd2) * look, 1.3, C.z + Math.cos(hd2) * look);
     fov += (66 + spd * 0.7 - fov) * Math.min(1, dt * 4);
   } else {
     const moving = Math.hypot(P.vx, P.vz);
@@ -3281,7 +3288,10 @@ document.addEventListener('pointerlockchange', () => {
 });
 addEventListener('mousemove', (e) => {
   if (!playing || panelName || phoneOpen || pauseOv) return;
-  if (document.pointerLockElement === canvas || (e.buttons & 1)) { P.yaw -= e.movementX * SENS; P.pitch = clamp(P.pitch - e.movementY * SENS, -1.45, 1.45); }
+  if (document.pointerLockElement === canvas || (e.buttons & 1)) {
+    if (P.inCar && !P.inside) { camLook.yaw -= e.movementX * SENS * 1.3; camLook.pitch = clamp(camLook.pitch + e.movementY * SENS * 1.1, -0.2, 1.15); if (e.movementX || e.movementY) camLook.t = performance.now(); return; }
+    P.yaw -= e.movementX * SENS; P.pitch = clamp(P.pitch - e.movementY * SENS, -1.45, 1.45);
+  }
 });
 addEventListener('keydown', (e) => {
   if (rebinding) {
@@ -3317,7 +3327,7 @@ if (IS_TOUCH) {
   st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
   const lp = $('lookpad'); let lid = null, lx = 0, ly = 0;
   lp.addEventListener('pointerdown', (e) => { lid = e.pointerId; lp.setPointerCapture(lid); lx = e.clientX; ly = e.clientY; });
-  lp.addEventListener('pointermove', (e) => { if (e.pointerId !== lid || panelName || phoneOpen) return; P.yaw -= (e.clientX - lx) * 0.006; P.pitch = clamp(P.pitch - (e.clientY - ly) * 0.006, -1.4, 1.4); lx = e.clientX; ly = e.clientY; });
+  lp.addEventListener('pointermove', (e) => { if (e.pointerId !== lid || panelName || phoneOpen) return; if (P.inCar && !P.inside) { camLook.yaw -= (e.clientX - lx) * 0.008; camLook.pitch = clamp(camLook.pitch + (e.clientY - ly) * 0.006, -0.2, 1.15); camLook.t = performance.now(); } else { P.yaw -= (e.clientX - lx) * 0.006; P.pitch = clamp(P.pitch - (e.clientY - ly) * 0.006, -1.4, 1.4); } lx = e.clientX; ly = e.clientY; });
   lp.addEventListener('pointerup', () => { lid = null; });
   $('tbF').addEventListener('pointerdown', () => { if (!panelName && !phoneOpen) useDrug(); });
   $('tbG').addEventListener('pointerdown', () => { touchIn.fire = true; if (!panelName && !phoneOpen) tryShoot(); });
@@ -3337,7 +3347,7 @@ ArcadeCore.cheat('🚨 Politie weg', () => { heat = 0; });
 // begin: stad bevolken en de titelscène laten draaien
 spawnTraffic(12); spawnPeds(20); spawnCops(2, 2);
 buildCar(); setLabTier(0); hudFrame();
-if (location.hash === '#debug') window.__s2 = { P_bed, P_atm, bust, portalRT, renderer, lp: () => labPortal && { vis: labPortal.visible, y: labPortal.position.toArray(), p: labPortal.parent && labPortal.parent.type, rtw: portalRT.width }, setHeat: (v) => { heat = v; }, doors, colliders, labHouses, enterLab, kokMissingNow: () => (S.recipe ? kokMissing(S.recipe) : []), payReceive, bagCapNow: () => bagCap(), rob, phpNow: () => php, tryShoot, heatNow: () => heat, interactables, labBoxes, dealerNPCs, peds, drug, useDrug, cookNPCs, labItems, IXv: () => IX, get S() { return S; }, P, C, orders, cops, footCops, traffic, actions, keys, openPanel, openDeal, newOrder, acceptOrder, start, bust, THREE, scene, camera, renderer, get heat() { return heat; }, set heat(v) { heat = v; }, get chase() { return chase; }, setRain(v) { rain = rainTarget = v; rainT = 999; }, buildCar, parkCar, labItemsRefresh, setLabTier, enterLab, leaveLab, enterCar, exitCar, P_cook, cookUI, gain, addXP, saveState, orderList: () => orders, interactables };
+if (location.hash === '#debug') window.__s2 = { camLook, P_bed, P_atm, bust, portalRT, renderer, lp: () => labPortal && { vis: labPortal.visible, y: labPortal.position.toArray(), p: labPortal.parent && labPortal.parent.type, rtw: portalRT.width }, setHeat: (v) => { heat = v; }, doors, colliders, labHouses, enterLab, kokMissingNow: () => (S.recipe ? kokMissing(S.recipe) : []), payReceive, bagCapNow: () => bagCap(), rob, phpNow: () => php, tryShoot, heatNow: () => heat, interactables, labBoxes, dealerNPCs, peds, drug, useDrug, cookNPCs, labItems, IXv: () => IX, get S() { return S; }, P, C, orders, cops, footCops, traffic, actions, keys, openPanel, openDeal, newOrder, acceptOrder, start, bust, THREE, scene, camera, renderer, get heat() { return heat; }, set heat(v) { heat = v; }, get chase() { return chase; }, setRain(v) { rain = rainTarget = v; rainT = 999; }, buildCar, parkCar, labItemsRefresh, setLabTier, enterLab, leaveLab, enterCar, exitCar, P_cook, cookUI, gain, addXP, saveState, orderList: () => orders, interactables };
 requestAnimationFrame(frame);
   </script>
   <script type="module" src="../auth.js?v=57423dce63"></script>
