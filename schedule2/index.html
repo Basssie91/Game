@@ -1556,6 +1556,7 @@ function toast(t, kind = '') {
   setTimeout(() => el.remove(), 3800);
 }
 function gain(n) { S.cash += n; S.earned += n; }
+function gainStash(n) { const m = Math.round(n); S.earned += m; S.stash['cash:eur'] = (S.stash['cash:eur'] || 0) + m; }   // geld van je dealer: gaat in je kast
 const wealth = () => S.cash + S.bank;                     // online betalen kan met bank én cash
 const canPay = (n) => wealth() >= n;
 function pay(n) { const b = Math.min(S.bank, n); S.bank -= b; S.cash -= n - b; }   // eerst van de bank, dan cash
@@ -2364,7 +2365,7 @@ function dealerRun() {
   }
   if (!sold) return;
   if (Math.random() < 0.06) { toast('🕴️ Je dealer is gepakt! Je verliest ' + sold + ' stuks.', 'bad'); return; }
-  gain(money); S.st.sold += sold; toast(`🕴️ Je dealer verkocht ${sold} stuks: <b>+${eur(money)}</b>`, 'good'); sfx.cash();
+  gainStash(money); S.st.sold += sold; toast(`🕴️ Je dealer verkocht ${sold} stuks: <b>+${eur(Math.round(money))}</b> (in je kast gelegd)`, 'good'); sfx.cash();
 }
 
 // ================= Paneel-systeem =================
@@ -3157,7 +3158,7 @@ function dealerFrame(w, dt, t) {
     if (w.timer <= 0) {
       let money = 0, sold = 0; for (const c of w.carry) { money += unitValue(c.key) * 0.72 * c.n; sold += c.n; } w.carry = [];
       if (Math.random() < 0.04) { toast(`🕴️ Je dealer is gepakt door de politie! Je verliest ${sold} stuks. Hij is over een minuut terug.`, 'bad'); sfx.bad(); w.ph = 'cells'; w.timer = 60; return; }
-      gain(money); S.st.sold += sold; toast(`🕴️ Je dealer verkocht ${sold} stuks: <b>+${eur(money)}</b>`, 'good'); sfx.cash();
+      gainStash(money); S.st.sold += sold; toast(`🕴️ Je dealer verkocht ${sold} stuks: <b>+${eur(Math.round(money))}</b> (in je kast gelegd)`, 'good'); sfx.cash();
       w.ph = 'toHome'; w.wps = [];
     }
   }
