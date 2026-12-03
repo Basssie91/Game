@@ -2561,9 +2561,9 @@ function buyShopKey(key, n) {
   if (I.lvl > lvl()) { toast(`🔒 ${I.n} is er pas vanaf level ${I.lvl}`, 'bad'); sfx.bad(); return; }
   if (I.owned) { toast(`Je hebt de ${I.n} al`, 'bad'); sfx.bad(); return; }
   if (!I.stack) n = 1;
-  const can = Math.floor(S.cash / I.price);
+  const can = Math.floor(wealth() / I.price);
   if (can < 1) { toast('Je hebt niet genoeg geld', 'bad'); sfx.bad(); return; }
-  n = Math.min(Math.max(1, n), can); S.cash -= I.price * n; addInv(S.bag, key, n);
+  n = Math.min(Math.max(1, n), can); pay(I.price * n); addInv(S.bag, key, n);
   if (isGun(key)) { S.weapons[id] = true; const W = WEAPONS[id]; addInv(S.bag, 'amo:' + id, W.start); toast(`${W.e} ${W.n} gekocht + ${W.start} kogels. Zet hem in je hotbar!`, 'good'); }
   else toast(`${isAmo(key) ? '🔫' : '🛒'} ${n}× ${I.n} gekocht (-${eur(I.price * n)})`, 'good');
   sfx.cash(); saveState();
@@ -2572,10 +2572,10 @@ function shopSlotHTML(i, key) {
   const I = shopInfo(key), lock = I.lvl > lvl(), dead = lock || I.owned;
   return `<div class="slot ${dead ? '' : 'has'} ${selSlot && selSlot.inv === 'shop' && selSlot.i === i ? 'selSlot' : ''}" data-a="slot" data-inv="shop" data-i="${i}" draggable="${dead ? 'false' : 'true'}" title="${I.n} · ${eur(I.price)}${I.stack ? ' per stuk' : ''}${lock ? ' · vanaf level ' + I.lvl : ''}" style="${dead ? 'opacity:.4' : ''}"><span class="si">${lock ? '🔒' : isGun(key) ? gunIcon(key.slice(4)) : isAmo(key) ? ammoIcon(key.slice(4)) : I.e}</span><span class="sc" style="color:#5dff9a">${I.owned ? '✓' : eur(I.price)}</span><span class="sl">${I.n}</span></div>`;
 }
-function P_market() { shopCtx = marketCtx; P_store('🛒 Supermarkt', 'Kassier: "Pak wat je nodig hebt." <b>Sleep</b> een product van <b>rechts naar links</b> naar je tas om het te kopen (of Shift+klik). De prijs per stuk staat erbij. Ingrediënten nemen geen ruimte in je tas in, geef ze daarna aan je kok.', true); }
+function P_market() { shopCtx = marketCtx; P_store('🛒 Supermarkt', 'Kassier: "Pak wat je nodig hebt." <b>Sleep</b> een product van <b>rechts naar links</b> naar je tas om het te kopen (of Shift+klik). Je kunt pinnen: je betaalt eerst met je bank, dan met cash. De prijs per stuk staat erbij. Ingrediënten nemen geen ruimte in je tas in, geef ze daarna aan je kok.', true); }
 function P_store(title, sub, bulk) {
   syncAll(); const cap = bagCap(), bag = totalOf(S.bag), qty = bulk ? [1, 5, 10, 25] : [1, 5, 10, 25, 50];
-  $('panel').innerHTML = `<h2>${title} <span class="mini" style="margin-left:auto;margin-right:10px">💰 ${eur(S.cash)}</span> <button class="x" data-a="close">✕</button></h2><div class="sub">${sub}</div>
+  $('panel').innerHTML = `<h2>${title} <span class="mini" style="margin-left:auto;margin-right:10px">💵 ${eur(S.cash)} · 🏦 ${eur(S.bank)}</span> <button class="x" data-a="close">✕</button></h2><div class="sub">${sub}</div>
     <div class="invwrap"><div class="invcol"><div class="invh"><b>🎒 Jouw tas</b><span class="${bag >= cap ? 'bad' : ''}">${bag}/${cap}</span></div><div class="wbar"><i style="width:${Math.min(100, bag / cap * 100)}%"></i></div>
       <div class="igrid">${S.bs.map((k, i) => slotHTML('bag', i, k, k ? S.bag[k] : 0)).join('')}</div></div>
     <div class="invmid"><div class="mini">AANTAL</div>${qty.map((v) => `<button class="btn ${shopN === v ? '' : 'alt'}" data-a="shN" data-n="${v}">${v}</button>`).join('')}<div class="mini" style="margin-top:8px">← sleep</div></div>

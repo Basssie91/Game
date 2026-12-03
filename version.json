@@ -1,10 +1,14 @@
 {
  "build": "57423dce63",
- "note": "Schedule 2: dealer legt geld in je kast",
+ "note": "Schedule 2: pinnen in winkels",
  "log": [
   {
    "d": "2026-12-03",
    "items": [
+    {
+     "t": "💳 Schedule 2: in de supermarkt en de wapenshop kun je nu ook betalen met je bankgeld. Je betaalt eerst met je bank, en daarna met cash",
+     "g": "schedule2"
+    },
     {
      "t": "🕴️ Schedule 2: het geld van je dealer komt nu veilig in je kast, niet meer in je zak. Zo kan de politie het niet afpakken",
      "g": "schedule2"
