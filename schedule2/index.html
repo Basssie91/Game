@@ -3427,6 +3427,11 @@ if (IS_TOUCH) {
 ArcadeCore.cheat('💰 +€10.000', () => { gain(10000); });
 ArcadeCore.cheat('⬆️ Een level omhoog', () => { if (lvl() < 9) addXP(XPT[lvl() + 1] - S.xp); });
 ArcadeCore.cheat('🚨 Politie weg', () => { heat = 0; });
+ArcadeCore.cheat('🧼 Voor iedereen witwassen', async () => {
+  if (!window.ArcadeAdminTools) return;
+  if (!confirm('Weet je het zeker? Al het cash (op zak en in de kast) van ALLE spelers gaat naar hun bank. Dit kan niet ongedaan worden gemaakt.')) return;
+  try { const n = await ArcadeAdminTools.launderAll(); toast(`🧼 Klaar: ${n} spelers krijgen hun cash op de bank`, 'good'); } catch (e) { toast('Witwassen mislukt: ' + (e && e.message || e), 'bad'); }
+});
 
 // begin: stad bevolken en de titelscène laten draaien
 spawnTraffic(12); spawnPeds(20); spawnCops(2, 2);

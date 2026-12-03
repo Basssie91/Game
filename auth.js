@@ -653,6 +653,20 @@ async function loadAnnouncement() {
 }
 
 // ---------- Admin-voordelen in games (alleen voor het admin-account) ----------
+// Cash van alle spelers op de bank laten zetten (Schedule 2). Werkt alleen voor het admin-account (Firestore-regels).
+window.ArcadeAdminTools = {
+  launderAll: async () => {
+    if (!user || user.uid !== ADMIN_UID) throw new Error('Alleen de admin');
+    const snap = await fb.getDocs(fb.collection(fb.db, 'users')), now = Date.now(); let n = 0;
+    for (const d of snap.docs) {
+      const raw = d.data(); if (raw.deleted) continue;
+      const list = (Array.isArray(raw.gifts) ? raw.gifts : []).filter((x) => x && now - x.t < 30 * 864e5).slice(-19);
+      list.push({ id: 'w' + now.toString(36) + Math.random().toString(36).slice(2, 6), game: 'schedule2', op: 'launder', amount: 0, t: now });
+      await fb.setDoc(fb.doc(fb.db, 'users', d.id), { gifts: list, updated: fb.serverTimestamp() }, { merge: true }); n++;
+    }
+    return n;
+  },
+};
 function adminTools() {
   if (IS_HUB || document.getElementById('cheatBtn')) return;
   window.__arcadeAdmin = true;
