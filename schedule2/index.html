@@ -171,6 +171,14 @@ input[type=range] { width: 100%; accent-color: var(--p); height: 24px; }
 .msgc { background: #12151f; border: 1px solid var(--line); border-radius: 16px 16px 16px 4px; padding: 10px 12px; margin-bottom: 10px; font-size: 13px; line-height: 1.4; }
 .msgc .who { font-weight: 900; color: var(--c); margin-bottom: 3px; display: flex; justify-content: space-between; }
 .msgc.act { border-color: var(--y); }
+.mapw { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; justify-content: center; }
+.mapw #bigmap { width: min(76vh, 92vw, 640px); flex: none; cursor: crosshair; }
+.mapl { flex: 1; min-width: 200px; font-size: 13px; }
+.mapl h3 { margin: 0 0 8px; font-size: 18px; }
+.mapl .lg { display: flex; gap: 9px; align-items: center; margin: 5px 0; }
+.mapl .lg i { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+.mapl .lg span { width: 22px; text-align: center; flex: none; }
+.mapl .row { margin-top: 12px; }
 #bigmap { width: 100%; aspect-ratio: 1; border-radius: 14px; background: #0a0c12; border: 1px solid var(--line); display: block; }
 
 /* titel */
@@ -235,7 +243,7 @@ input[type=range] { width: 100%; accent-color: var(--p); height: 24px; }
   <div id="touch">
     <div id="stick"><i id="knob"></i></div>
     <div id="lookpad"></div>
-    <div id="tb"><button id="tbE">E</button><button id="tbF">💊</button><button id="tbG">🔫</button><button id="tbP">📱</button><button id="tbI">🎒</button><button id="tbS">Ren</button><button id="tbB">Rem</button></div>
+    <div id="tb"><button id="tbE">E</button><button id="tbF">💊</button><button id="tbG">🔫</button><button id="tbP">📱</button><button id="tbI">🎒</button><button id="tbM">🗺️</button><button id="tbS">Ren</button><button id="tbB">Rem</button></div>
   </div>
 
   <div id="ov"><div id="panel"></div></div>
@@ -1538,7 +1546,7 @@ const DAYSEC = 480;   // een speeldag = 8 minuten
 const MINPS = 1440 / DAYSEC;
 const carSpeed = () => C.vx * Math.sin(C.hd) + C.vz * Math.cos(C.hd);
 const here = () => (P.inside ? { x: HOME_DOOR.x, z: HOME_DOOR.z + 3 } : P.inCar ? C : P);
-const worldPaused = () => !playing || pauseOv || phoneOpen || panelName === 'deal' || panelName === 'busted';
+const worldPaused = () => !playing || pauseOv || phoneOpen || panelName === 'deal' || panelName === 'busted' || panelName === 'map';
 const nightF = () => 1 - dayF();
 function dayF() { const h = S.tm / 60; return sstep(6, 8, h) * (1 - sstep(17.5, 19.5, h)); }
 const clockTxt = () => { const m = Math.floor(S.tm) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
@@ -2366,7 +2374,7 @@ regStealActions(); regCashActions();
 let panelFn = null;
 function openPanel(name, fn) {
   if (phoneOpen) closePhone(true);
-  panelName = name; panelFn = fn; $('ov').classList.add('open'); $('panel').className = name === 'inv' || name === 'market' || name === 'guns' ? 'wide' : ''; fn();
+  panelName = name; panelFn = fn; $('ov').classList.add('open'); $('panel').className = name === 'inv' || name === 'market' || name === 'guns' || name === 'map' ? 'wide' : ''; fn();
   if (document.pointerLockElement) document.exitPointerLock();
   for (const k in keys) keys[k] = false;
 }
@@ -2788,7 +2796,7 @@ function renderPhone() {
       return `<div class="card" style="display:flex;align-items:center;gap:8px;padding:8px 10px;${open ? '' : 'opacity:.45'}"><span style="font-size:22px">${open ? P0.e : '🔒'}</span><div style="flex:1"><b>${open ? P0.n : 'Level ' + P0.lvl}</b><div class="mini">${open ? (on ? 'Te koop · klanten mogen bestellen' : 'Niet te koop') : 'Nog niet ontgrendeld'}</div></div>${open ? `<button class="btn ${on ? '' : 'alt'}" style="padding:6px 12px;font-size:12px" data-pa="list" data-p="${p}">${on ? '✅ Aan' : '⛔ Uit'}</button>` : ''}</div>`;
     }).join('') + (listedProds().length ? '' : '<div class="mini bad" style="margin-top:8px">Je hebt alles uit staan: er komen geen nieuwe bestellingen.</div>');
   } else if (phoneTab === 'map') {
-    b.innerHTML = `<canvas id="bigmap" width="600" height="600"></canvas><div class="mini" style="margin-top:8px">🏠 = je lab · 🟡 = klant · 🟢 = jouw pand · 🟣 = je dealer · 🛒 = supermarkt · 🚓 = politie in de buurt</div>`;
+    b.innerHTML = `<canvas id="bigmap" width="600" height="600"></canvas><div class="mini" style="margin-top:8px">🏠 = je lab · 🟡 = klant · 🟢 = jouw pand · 🟣 = je dealer · 🛒 = supermarkt · 🚓 = politie in de buurt · 🔫 = wapenshop · 🏧 = pinautomaat · 🚗 = je auto · 📍 = waypoint (klik op de kaart, of druk M voor de grote kaart)</div>`;
   } else {
     const L = lvl(), nxt = XPT[L + 1];
     b.innerHTML = `<div class="card"><h3>${LNAME[L]} <span class="chip">Level ${L}</span></h3><div class="bar"><i style="width:${nxt ? (S.xp - XPT[L]) / (nxt - XPT[L]) * 100 : 100}%"></i></div><div class="mini" style="margin-top:4px">${nxt ? `${S.xp - XPT[L]}/${nxt - XPT[L]} XP tot level ${L + 1}` : 'Maximaal level!'}</div></div>
@@ -2827,6 +2835,68 @@ function drawBlocks(ctx, alpha) {
   for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) { const cx = nodeC(i) + 24, cz = nodeC(j) + 24; ctx.fillStyle = DIST[districtAt(cx, cz)].col; ctx.globalAlpha = alpha; ctx.fillRect(cx - 18, cz - 18, 36, 36); }
   ctx.globalAlpha = 1;
 }
+// ---- Waypoints en route ----
+const WPS = [];   // eigen waypoints {x, z}
+const MAXWP = 5, WPCOL = '#ff8a1f';
+const lineIdx = (v) => Math.max(0, Math.min(NODES - 1, Math.round(v / BLK + 3)));
+function snapRoad(x, z) {
+  const xi = nodeC(lineIdx(x)), zi = nodeC(lineIdx(z));
+  return Math.abs(x - xi) <= Math.abs(z - zi) ? { x: xi, z: Math.max(-144, Math.min(144, z)), v: true, i: lineIdx(x) } : { x: Math.max(-144, Math.min(144, x)), z: zi, v: false, i: lineIdx(z) };
+}
+// route langs de wegen van a naar b: [{x,z}, ...]
+function routeTo(a, b) {
+  const A = snapRoad(a.x, a.z), B = snapRoad(b.x, b.z), pts = [{ x: a.x, z: a.z }, { x: A.x, z: A.z }];
+  if ((A.v === B.v && A.i === B.i)) { pts.push({ x: B.x, z: B.z }); }
+  else {
+    // A en B staan loodrecht op elkaar: snijpunt is genoeg (geen omweg)
+    if (A.v !== B.v) { const c = A.v ? { x: A.x, z: B.z } : { x: B.x, z: A.z }; pts.push(c); }
+    else {
+      // beide wegen lopen evenwijdig: ga via de dichtstbijzijnde dwarsstraat
+      let bz = null; for (let k = 0; k < NODES; k++) { const m = A.v ? { x: A.x, z: nodeC(k) } : { x: nodeC(k), z: A.z }, n = A.v ? { x: B.x, z: nodeC(k) } : { x: nodeC(k), z: B.z }; const l = Math.hypot(m.x - A.x, m.z - A.z) + Math.hypot(n.x - m.x, n.z - m.z) + Math.hypot(n.x - B.x, n.z - B.z); if (!bz || l < bz.l) bz = { l, m, n }; }
+      pts.push(bz.m, bz.n);
+    }
+    pts.push({ x: B.x, z: B.z });
+  }
+  pts.push({ x: b.x, z: b.z });
+  return pts;
+}
+function routeAll() {
+  if (!WPS.length || P.inside) return null;
+  const pp = here(); let cur = { x: pp.x, z: pp.z }, all = [];
+  for (const w of WPS) { const r = routeTo(cur, w); all = all.length ? all.concat(r.slice(1)) : r; cur = w; }
+  return all;
+}
+function strokeRoute(ctx, r, w, col, dash) {
+  ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineJoin = ctx.lineCap = 'round'; if (dash) ctx.setLineDash(dash);
+  ctx.beginPath(); r.forEach((q, k) => (k ? ctx.lineTo(q.x, q.z) : ctx.moveTo(q.x, q.z))); ctx.stroke(); ctx.restore();
+}
+function wpReached() {
+  if (!WPS.length || P.inside) return;
+  const pp = here(); if (Math.hypot(WPS[0].x - pp.x, WPS[0].z - pp.z) < 9) { WPS.shift(); toast('📍 Waypoint bereikt!', 'good'); sfx.click(); }
+}
+function mapClick(e) {
+  const cv = e.target, r = cv.getBoundingClientRect(), S2 = cv.width, sc = S2 / 330;
+  const x = ((e.clientX - r.left) / r.width * S2 - S2 / 2) / sc, z = ((e.clientY - r.top) / r.height * S2 - S2 / 2) / sc;
+  const hit = WPS.findIndex((w) => Math.hypot(w.x - x, w.z - z) < 9);
+  if (hit >= 0) { WPS.splice(hit, 1); sfx.click(); return; }
+  if (WPS.length >= MAXWP) { toast(`Je kunt maximaal ${MAXWP} waypoints zetten. Klik op een waypoint om hem weg te halen.`, 'bad'); return; }
+  WPS.push({ x: Math.max(-158, Math.min(158, x)), z: Math.max(-158, Math.min(158, z)) }); sfx.click();
+}
+document.addEventListener('click', (e) => { if (e.target && e.target.id === 'bigmap') mapClick(e); });
+const MAPLEG = [['🏠', '#ff2bd6', 'Je lab (roze deur)'], ['🟡', '#ffd23c', 'Klant met bestelling'], ['🟢', '#39ff88', 'Pand dat jij bezit'], ['🕴️', '#b05cff', 'Je dealer'], ['🛒', '#39ff88', 'Supermarkt'], ['🔫', '#ff3b4a', 'Wapenshop'], ['🏧', '#7df9ff', 'Pinautomaat'], ['🚗', '#27e8ff', 'Jouw auto'], ['🚓', '#4a70ff', 'Politie (rood = achter je aan)'], ['⚪', '#ffffff', 'Jij'], ['📍', WPCOL, 'Jouw waypoint (met nummer)']];
+function mapPanel() {
+  $('panel').innerHTML = `<div class="mapw"><canvas id="bigmap" width="720" height="720"></canvas><div class="mapl"><h3>🗺️ Kaart</h3>
+    ${MAPLEG.map(([e, c, t]) => `<div class="lg"><span>${e}</span><i style="background:${c}"></i>${t}</div>`).join('')}
+    <div class="mini" style="margin-top:10px">Klik op de kaart om een waypoint te zetten (max ${MAXWP}). Klik op een waypoint om hem weg te halen. De route staat dan op je minimap.</div>
+    <div class="row"><button class="btn alt" data-a="wpClear">Alle waypoints wissen</button><button class="btn" data-a="close">Sluiten (M)</button></div></div></div>`;
+  drawBig();
+}
+actions.wpClear = () => { WPS.length = 0; };
+function toggleMap() { if (panelName === 'map') closePanel(); else if (!panelName && !pauseOv) openPanel('map', mapPanel); else if (phoneOpen && !pauseOv) openPanel('map', mapPanel); }
+addEventListener('keydown', (e) => {
+  if (e.code !== 'KeyM' || !playing || rebinding || e.target.tagName === 'INPUT') return;
+  e.stopImmediatePropagation(); e.preventDefault(); if (!e.repeat) toggleMap();
+}, true);
 const mmCtx = $('mm').getContext('2d');
 function drawMini() {
   const ctx = mmCtx, R = 178, sc = R / 92;
@@ -2839,6 +2909,7 @@ function drawMini() {
   if (!P.inside) {
     ctx.setTransform(rx * sc, -fx * sc, rz * sc, -fz * sc, R, R); ctx.translate(-pp.x, -pp.z);
     drawBlocks(ctx, 0.2); ctx.fillStyle = '#1f6b3a'; ctx.fillRect(MARKET.cx - 12, MARKET.cz - 8, 24, 16); ctx.fillStyle = '#7a2230'; ctx.fillRect(GUNB.cx - 8, GUNB.cz - 6, 16, 12); ctx.fillStyle = '#2b2f3d'; roadsPath(ctx);
+    { const rt = routeAll(); if (rt) { strokeRoute(ctx, rt, 7, 'rgba(0,0,0,0.55)'); strokeRoute(ctx, rt, 4, WPCOL); } }
     ctx.fillStyle = '#ff2bd6'; ctx.beginPath(); ctx.arc(HOME_DOOR.x, HOME_DOOR.z, 4.5, 0, TAU); ctx.fill();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
   }
@@ -2853,6 +2924,7 @@ function drawMini() {
     for (const c of cops) pin(c.x, c.z, c.mode === 'chase' ? (fl ? '#ff3050' : '#4a70ff') : '#4a70ff', c.mode === 'chase' ? 7 : 4.5, c.mode === 'chase');
     for (const c of footCops) pin(c.x, c.z, c.mode === 'chase' ? (fl ? '#ff3050' : '#4a70ff') : '#6a8aff', 4, false);
     pin(HOME_DOOR.x, HOME_DOOR.z, '#ff2bd6', 7, true);
+    for (const w of WPS) pin(w.x, w.z, WPCOL, 8, true);
     for (const o of activeOrders()) pin(o.spot.x, o.spot.z, '#ffd23c', o.id === wpId ? 9 : 6.5, true);
     for (const p of PROPS) if (S.props[p.id] != null) pin(p.x, p.z, '#39ff88', 6, true);
     for (const w of dealerNPCs) pin(w.x, w.z, '#b05cff', 6, true);
@@ -2866,17 +2938,21 @@ function drawMini() {
   if (P.inside) { ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(0, 0, R * 2, R * 2); ctx.fillStyle = '#fff'; ctx.font = '900 26px system-ui'; ctx.textAlign = 'center'; ctx.fillText('🏠 LAB', R, R - 34); }
 }
 function drawBig() {
-  const cv = $('bigmap'); if (!cv) return; const ctx = cv.getContext('2d'), S2 = 600, sc = S2 / 330;
+  const cv = $('bigmap'); if (!cv) return; const ctx = cv.getContext('2d'), S2 = cv.width, sc = S2 / 330;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#0a0c12'; ctx.fillRect(0, 0, S2, S2);
   ctx.setTransform(sc, 0, 0, sc, S2 / 2, S2 / 2); drawBlocks(ctx, 0.28); ctx.fillStyle = '#2b2f3d'; roadsPath(ctx);
   ctx.font = '900 11px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,255,255,0.55)';
   [['centrum', 0, 0], ['oude', 0, -96], ['industrie', -96, 0], ['haven', 0, 100], ['villa', 96, 0]].forEach(([d, x, z]) => { ctx.fillStyle = DIST[d].lvl > lvl() ? 'rgba(255,255,255,0.25)' : 'rgba(255,255,255,0.7)'; ctx.fillText(DIST[d].n + (DIST[d].lvl > lvl() ? ' 🔒' : ''), x, z); });
   const dot = (x, z, col, r) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, z, r, 0, TAU); ctx.fill(); };
+  { const rt = routeAll(); if (rt) { strokeRoute(ctx, rt, 5, 'rgba(0,0,0,0.55)'); strokeRoute(ctx, rt, 3, WPCOL, [7, 5]); } }
   dot(HOME_DOOR.x, HOME_DOOR.z, '#ff2bd6', 5); ctx.fillStyle = '#fff'; ctx.fillText('🏠', HOME_DOOR.x, HOME_DOOR.z - 7);
   for (const o of activeOrders()) { dot(o.spot.x, o.spot.z, '#ffd23c', o.id === wpId ? 7 : 5); }
   for (const p of PROPS) if (S.props[p.id] != null) dot(p.x, p.z, '#39ff88', 5);
   if (!P.inside) { for (const c of cops) dot(c.x, c.z, c.mode === 'chase' ? '#ff3050' : '#4a70ff', 3.5); dot(C.x, C.z, '#27e8ff', 3.5); ctx.fillStyle = '#1f6b3a'; ctx.fillRect(MARKET.cx - 12, MARKET.cz - 8, 24, 16); dot(MARKET.cx, MARKET.cz + 8, '#39ff88', 5); ctx.fillStyle = '#fff'; ctx.fillText('🛒', MARKET.cx, MARKET.cz + 1); ctx.fillStyle = '#7a2230'; ctx.fillRect(GUNB.cx - 8, GUNB.cz - 6, 16, 12); dot(GUNB.cx, GUNB.cz + 6, '#ff3b4a', 5); ctx.fillStyle = '#fff'; ctx.fillText('🔫', GUNB.cx, GUNB.cz + 1); for (const w of dealerNPCs) { dot(w.x, w.z, '#b05cff', 4.5); ctx.fillStyle = '#fff'; ctx.fillText('🕴️', w.x, w.z - 6); } }
+  if (!P.inside) { dot(ATM.x, ATM.z, '#7df9ff', 3.5); ctx.fillStyle = '#fff'; ctx.fillText('🏧', ATM.x, ATM.z - 5); ctx.fillText('🚗', C.x, C.z - 5); for (const c of cops) { ctx.fillText('🚓', c.x, c.z - 5); } }
+  for (const o of activeOrders()) { ctx.fillStyle = '#fff'; ctx.fillText('🟡', o.spot.x, o.spot.z - 7); }
   const pp = here(); dot(pp.x, pp.z, '#fff', 5);
+  WPS.forEach((w, k) => { dot(w.x, w.z, WPCOL, 7); ctx.fillStyle = '#000'; ctx.font = '900 10px system-ui'; ctx.fillText(String(k + 1), w.x, w.z + 3.5); });
 }
 
 // ================= HUD =================
@@ -3231,7 +3307,7 @@ function frame(now) {
     mgFrame(dt);
     if (!panelName && !phoneOpen) interFrame();
     hudAcc += dt; if (hudAcc > 0.1) { hudAcc = 0; hudFrame(); }
-    drawMini(); if (phoneOpen && phoneTab === 'map') drawBig();
+    drawMini(); wpReached(); if ((phoneOpen && phoneTab === 'map') || panelName === 'map') drawBig();
     if (phoneOpen && phoneTab === 'menu' && (dealAcc += dt) > 0.5) { dealAcc = 0; const dc = $('dealCard'); if (dc) dc.innerHTML = dealerCardHTML(); }
     audioFrame(dt, carSpeed(), P.inCar && !P.inside, window.__chaseNear || 0, rain, P.inside);
   } else if (!playing) { entitiesFrame(dt, t); }
@@ -3251,7 +3327,7 @@ function frame(now) {
 function applyState() {
   buildCar(); setLabTier(S.lab.tier);
   P.x = HOME_DOOR.x; P.z = HOME_DOOR.z + 2.7; P.yaw = Math.PI; P.pitch = 0; P.vx = P.vz = 0; P.inCar = false; P.inside = false;
-  drug.act = null; drug.t = 0; drug.dose = {}; for (const o of orders.slice()) dropOrder(o); heat = 0; chase = false; susp = 0; caughtT = 0; orderTimer = 5; wpId = 0; lastObj = '';
+  drug.act = null; drug.t = 0; drug.dose = {}; for (const o of orders.slice()) dropOrder(o); heat = 0; chase = false; susp = 0; caughtT = 0; orderTimer = 5; wpId = 0; lastObj = ''; WPS.length = 0;
   for (const c of cops.concat(footCops)) setPatrol(c);
   const L = lvl(); spawnCops(Math.min(6, 2 + Math.floor(L / 2)), Math.min(6, 2 + Math.floor(L / 2)));
   renderPhoneDot(); hudFrame();
@@ -3335,6 +3411,7 @@ if (IS_TOUCH) {
   $('tbE').addEventListener('pointerup', () => { touchIn.e = false; }); $('tbE').addEventListener('pointercancel', () => { touchIn.e = false; });
   $('tbE').addEventListener('pointerdown', () => { touchIn.e = true; if (!panelName && !phoneOpen && curInter) curInter.run(); });
   $('tbI').addEventListener('pointerdown', () => toggleInv());
+  $('tbM').addEventListener('pointerdown', () => toggleMap());
   $('tbP').addEventListener('pointerdown', () => { if (phoneOpen) closePhone(); else if (!panelName) openPhone(); });
   for (const [id, k] of [['tbS', 'sprint'], ['tbB', 'brake']]) { const b = $(id); b.addEventListener('pointerdown', () => { touchIn[k] = true; }); b.addEventListener('pointerup', () => { touchIn[k] = false; }); b.addEventListener('pointercancel', () => { touchIn[k] = false; }); }
 }

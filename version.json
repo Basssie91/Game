@@ -1,10 +1,14 @@
 {
  "build": "57423dce63",
- "note": "Schedule 2: rondkijken in de auto",
+ "note": "Schedule 2: kaart met waypoints",
  "log": [
   {
    "d": "2026-12-03",
    "items": [
+    {
+     "t": "🗺️ Schedule 2: druk op M voor een grote kaart. Klik erop om waypoints te zetten, dan staat de route op je minimap. Alle icoontjes staan met uitleg naast de kaart",
+     "g": "schedule2"
+    },
     {
      "t": "🚗 Schedule 2: in de auto kun je nu om je heen kijken met je muis. Laat je de muis 4 seconden los, dan draait de camera vanzelf weer netjes achter je auto, net als in GTA V",
      "g": "schedule2"
