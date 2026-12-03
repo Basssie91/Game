@@ -254,7 +254,6 @@ input[type=range] { width: 100%; accent-color: var(--p); height: 24px; }
     <div class="nav">
       <button data-t="msg"><b>💬</b>Berichten<span class="dot hidden" id="phDot"></span></button>
       <button data-t="menu"><b>🏷️</b>Aanbod</button>
-      <button data-t="map"><b>🗺️</b>Kaart</button>
       <button data-t="me"><b>📈</b>Profiel</button>
       <button data-t="x"><b>✕</b>Sluiten</button>
     </div>
@@ -2795,8 +2794,6 @@ function renderPhone() {
       const P0 = PRODUCTS[p], open = P0.lvl <= L, on = !S.unl[p];
       return `<div class="card" style="display:flex;align-items:center;gap:8px;padding:8px 10px;${open ? '' : 'opacity:.45'}"><span style="font-size:22px">${open ? P0.e : '🔒'}</span><div style="flex:1"><b>${open ? P0.n : 'Level ' + P0.lvl}</b><div class="mini">${open ? (on ? 'Te koop · klanten mogen bestellen' : 'Niet te koop') : 'Nog niet ontgrendeld'}</div></div>${open ? `<button class="btn ${on ? '' : 'alt'}" style="padding:6px 12px;font-size:12px" data-pa="list" data-p="${p}">${on ? '✅ Aan' : '⛔ Uit'}</button>` : ''}</div>`;
     }).join('') + (listedProds().length ? '' : '<div class="mini bad" style="margin-top:8px">Je hebt alles uit staan: er komen geen nieuwe bestellingen.</div>');
-  } else if (phoneTab === 'map') {
-    b.innerHTML = `<canvas id="bigmap" width="600" height="600"></canvas><div class="mini" style="margin-top:8px">🏠 = je lab · 🟡 = klant · 🟢 = jouw pand · 🟣 = je dealer · 🛒 = supermarkt · 🚓 = politie in de buurt · 🔫 = wapenshop · 🏧 = pinautomaat · 🚗 = je auto · 📍 = waypoint (klik op de kaart, of druk M voor de grote kaart)</div>`;
   } else {
     const L = lvl(), nxt = XPT[L + 1];
     b.innerHTML = `<div class="card"><h3>${LNAME[L]} <span class="chip">Level ${L}</span></h3><div class="bar"><i style="width:${nxt ? (S.xp - XPT[L]) / (nxt - XPT[L]) * 100 : 100}%"></i></div><div class="mini" style="margin-top:4px">${nxt ? `${S.xp - XPT[L]}/${nxt - XPT[L]} XP tot level ${L + 1}` : 'Maximaal level!'}</div></div>
@@ -3307,7 +3304,7 @@ function frame(now) {
     mgFrame(dt);
     if (!panelName && !phoneOpen) interFrame();
     hudAcc += dt; if (hudAcc > 0.1) { hudAcc = 0; hudFrame(); }
-    drawMini(); wpReached(); if ((phoneOpen && phoneTab === 'map') || panelName === 'map') drawBig();
+    drawMini(); wpReached(); if (panelName === 'map') drawBig();
     if (phoneOpen && phoneTab === 'menu' && (dealAcc += dt) > 0.5) { dealAcc = 0; const dc = $('dealCard'); if (dc) dc.innerHTML = dealerCardHTML(); }
     audioFrame(dt, carSpeed(), P.inCar && !P.inside, window.__chaseNear || 0, rain, P.inside);
   } else if (!playing) { entitiesFrame(dt, t); }
