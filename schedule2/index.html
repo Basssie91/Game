@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="nl">
 <head>
-<meta name="site-build" content="57423dce63">
+<meta name="site-build" content="819c6f2cf3">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>Schedule 2 · Game Arcade</title>
@@ -3429,7 +3429,7 @@ ArcadeCore.cheat('💰 +€10.000', () => { gain(10000); });
 ArcadeCore.cheat('⬆️ Een level omhoog', () => { if (lvl() < 9) addXP(XPT[lvl() + 1] - S.xp); });
 ArcadeCore.cheat('🚨 Politie weg', () => { heat = 0; });
 ArcadeCore.cheat('🧼 Voor iedereen witwassen', async () => {
-  if (!window.ArcadeAdminTools) return;
+  if (!window.ArcadeAdminTools) { toast('Laad de pagina opnieuw met Ctrl+F5 (oude versie in je browser)', 'bad'); return; }
   if (!confirm('Weet je het zeker? Al het cash (op zak en in de kast) van ALLE spelers gaat naar hun bank. Dit kan niet ongedaan worden gemaakt.')) return;
   try { const n = await ArcadeAdminTools.launderAll(); if (window.ArcadeGifts) ArcadeGifts.refresh(); toast(`🧼 Klaar: ${n} spelers krijgen hun cash op de bank`, 'good'); } catch (e) { toast('Witwassen mislukt: ' + (e && e.message || e), 'bad'); }
 });
@@ -3440,6 +3440,6 @@ buildCar(); setLabTier(0); hudFrame();
 if (location.hash === '#debug') window.__s2 = { camLook, P_bed, P_atm, bust, portalRT, renderer, lp: () => labPortal && { vis: labPortal.visible, y: labPortal.position.toArray(), p: labPortal.parent && labPortal.parent.type, rtw: portalRT.width }, setHeat: (v) => { heat = v; }, doors, colliders, labHouses, enterLab, kokMissingNow: () => (S.recipe ? kokMissing(S.recipe) : []), payReceive, bagCapNow: () => bagCap(), rob, phpNow: () => php, tryShoot, heatNow: () => heat, interactables, labBoxes, dealerNPCs, peds, drug, useDrug, cookNPCs, labItems, IXv: () => IX, get S() { return S; }, P, C, orders, cops, footCops, traffic, actions, keys, openPanel, openDeal, newOrder, acceptOrder, start, bust, THREE, scene, camera, renderer, get heat() { return heat; }, set heat(v) { heat = v; }, get chase() { return chase; }, setRain(v) { rain = rainTarget = v; rainT = 999; }, buildCar, parkCar, labItemsRefresh, setLabTier, enterLab, leaveLab, enterCar, exitCar, P_cook, cookUI, gain, addXP, saveState, orderList: () => orders, interactables };
 requestAnimationFrame(frame);
   </script>
-  <script type="module" src="../auth.js?v=57423dce63"></script>
+  <script type="module" src="../auth.js?v=819c6f2cf3"></script>
 </body>
 </html>
