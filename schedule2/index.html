@@ -171,6 +171,8 @@ input[type=range] { width: 100%; accent-color: var(--p); height: 24px; }
 .msgc { background: #12151f; border: 1px solid var(--line); border-radius: 16px 16px 16px 4px; padding: 10px 12px; margin-bottom: 10px; font-size: 13px; line-height: 1.4; }
 .msgc .who { font-weight: 900; color: var(--c); margin-bottom: 3px; display: flex; justify-content: space-between; }
 .msgc.act { border-color: var(--y); }
+.swt { width: 40px; height: 40px; border-radius: 50%; border: 3px solid rgba(255,255,255,0.2); cursor: pointer; padding: 0; }
+.swt.on { border-color: #fff; box-shadow: 0 0 0 2px #27e8ff; }
 .mapw { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; justify-content: center; }
 .mapw #bigmap { width: min(76vh, 92vw, 640px); flex: none; cursor: crosshair; }
 .mapl { flex: 1; min-width: 200px; font-size: 13px; }
@@ -737,7 +739,7 @@ function loadState() {
     }
     S.lab.has = Object.assign({ pot: false, stash: false, bed: false, comp: false }, S.lab.has);
     if (o.cashV2 === undefined) { S.cashV2 = true; S.bank = 0; setTimeout(() => toast('💵 Al je geld zit nu als <b>cash</b> in je tas. Leg het veilig in je lab-kast of zet het op de bank bij de pinautomaat (naast de supermarkt)!', 'msg'), 3500); }
-    S.bank = S.bank || 0; S.atm = S.atm || { d: 0, used: 0 };
+    S.bank = S.bank || 0; S.atm = S.atm || { d: 0, used: 0 }; if (typeof S.carCol !== 'number') S.carCol = null;
     S.weapons = S.weapons || {}; S.ammo = S.ammo || {};
     for (const id in S.ammo) if (S.ammo[id] > 0) S.bag['amo:' + id] = (S.bag['amo:' + id] || 0) + S.ammo[id];
     S.ammo = {};
@@ -761,6 +763,7 @@ function saveState() {
 const U = (k) => S.up[k] || 0;
 const lvl = () => { let l = 0; for (let i = 0; i < XPT.length; i++) if (S.xp >= XPT[i]) l = i; return l; };
 const veh = () => VEH[U('veh')];
+const carCol = () => (typeof S.carCol === 'number' ? S.carCol : veh().col);
 const carTop = () => veh().top * (1 + 0.08 * U('motor')) * dfx('car');
 const carAcc = () => veh().acc * (1 + 0.08 * U('motor'));
 const BAGCAP = [12, 18, 25];
@@ -1054,6 +1057,7 @@ const LABS = [
 const HOME_DOOR = { x: LABS[0].bx, z: LABS[0].bz + 16.8 };
 const GUNB = { cx: 24, cz: 24 };       // het blok met de wapenwinkel
 const MARKET = { cx: -24, cz: -24 };   // het blok met de supermarkt
+const TUNE = { cx: 72, cz: 24 };        // het blok met de tuneshop (garage waar je in kunt rijden)
 const MKT_SPOT = { x: MARKET.cx + 7.1, z: MARKET.cz + 4.9 };
 function genBlock(cx, cz) {
   const di = districtAt(cx, cz);
@@ -1062,6 +1066,7 @@ function genBlock(cx, cz) {
   if (LABS.some((l) => l.bx === cx && l.bz === cz)) return;
   if (cx === GUNB.cx && cz === GUNB.cz) return;   // hier komt de wapenwinkel (initGunShop)
   if (cx === MARKET.cx && cz === MARKET.cz) return;   // hier komt de supermarkt (initMarket)
+  if (cx === TUNE.cx && cz === TUNE.cz) return;   // hier komt de tuneshop (initTuneShop)
   const r = rng;
   const lots = [[-8, -8], [8, -8], [-8, 8], [8, 8]];
   if (di === 'centrum') {
@@ -1545,7 +1550,7 @@ const DAYSEC = 480;   // een speeldag = 8 minuten
 const MINPS = 1440 / DAYSEC;
 const carSpeed = () => C.vx * Math.sin(C.hd) + C.vz * Math.cos(C.hd);
 const here = () => (P.inside ? { x: HOME_DOOR.x, z: HOME_DOOR.z + 3 } : P.inCar ? C : P);
-const worldPaused = () => !playing || pauseOv || phoneOpen || panelName === 'deal' || panelName === 'busted' || panelName === 'map';
+const worldPaused = () => !playing || pauseOv || phoneOpen || panelName === 'deal' || panelName === 'busted' || panelName === 'map' || panelName === 'tune';
 const nightF = () => 1 - dayF();
 function dayF() { const h = S.tm / 60; return sstep(6, 8, h) * (1 - sstep(17.5, 19.5, h)); }
 const clockTxt = () => { const m = Math.floor(S.tm) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
@@ -1575,7 +1580,7 @@ function addXP(n) {
 let carMesh = null;
 function buildCar() {
   if (carMesh) scene.remove(carMesh);
-  carMesh = makeCar(veh().col, U('veh'));
+  carMesh = makeCar(carCol(), U('veh'));
 }
 function parkCar() { C.x = HOME_DOOR.x - 9; C.z = HOME_DOOR.z + 4.6; C.hd = Math.PI / 2; C.vx = C.vz = 0; }
 
@@ -1813,6 +1818,37 @@ function initGunShop() {
   door.auto = true; door.lamp = lamp; door.inside = () => Math.abs(P.x - cx) < 7.8 && P.z > cz - 6 && P.z < cz + 5.8;
 }
 initGunShop();
+// ---- tuneshop: een garage waar je met je auto naar binnen kunt rijden (kleur en upgrades) ----
+const TUNESPOT = { x: TUNE.cx - 6.5, z: TUNE.cz - 3.2 };   // de monteur
+let tuneRoof = null;
+const inTuneShop = (x, z) => Math.abs(x - TUNE.cx) < 10 && z > TUNE.cz - 8 && z < TUNE.cz + 8;
+const inTuneBay = () => Math.abs(C.x - TUNE.cx) < 4.2 && C.z > TUNE.cz - 3.8 && C.z < TUNE.cz + 4.5;
+function initTuneShop() {
+  const { cx, cz } = TUNE, g = new THREE.Group(), wall = plain(0x2c3140, 0.8, 0.2), dark = plain(0x15161c, 0.7), NEO = 0x27e8ff;
+  box(20, 0.1, 16, plain(0x23262f, 0.5, 0.3), cx, 0.1, cz, g);
+  box(8.4, 0.04, 8.6, plain(0x3a3f4d, 0.4, 0.5), cx, 0.15, cz + 0.4, g);                          // het platform in het midden
+  for (let k = -3; k <= 3; k++) box(0.5, 0.02, 8.6, plain(k % 2 ? 0xffd23c : 0x1b1d26, 0.5), cx + k * 1.1, 0.18, cz + 0.4, g);
+  const Wl = (w, h, d, x, z) => { box(w, h, d, wall, x, h / 2 + 0.1, z, g); colliders.push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 }); };
+  Wl(20.4, 4.2, 0.4, cx, cz - 8); Wl(0.4, 4.2, 16.4, cx - 10, cz); Wl(0.4, 4.2, 16.4, cx + 10, cz);
+  Wl(5.2, 4.2, 0.4, cx - 7.4, cz + 8); Wl(5.2, 4.2, 0.4, cx + 7.4, cz + 8);        // voorwand met een open poort van 9,6 breed
+  box(9.8, 1.0, 0.4, wall, cx, 3.8, cz + 8, g);                                       // boven de poort
+  tuneRoof = box(20.6, 0.4, 16.6, dark, cx, 4.5, cz, g);                              // dak (verdwijnt als je binnen bent)
+  for (const sx of [-1, 1]) box(0.16, 3.7, 0.2, emis(NEO, 1.4), cx + sx * 4.9, 1.95, cz + 8.2, g);
+  box(9.8, 0.16, 0.2, emis(NEO, 1.4), cx, 3.25, cz + 8.2, g);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: neonTex('TUNESHOP', '#27e8ff', 768, 192), transparent: true, depthWrite: false, fog: false }));
+  sp.scale.set(7, 1.75, 1); sp.position.set(cx, 5.6, cz + 8.6); g.add(sp);
+  // binnenkant: lampen, gereedschapswand en werkbank
+  for (const x of [-6, 0, 6]) box(0.5, 0.08, 12, emis(0xffffff, 1.3), cx + x, 4.2, cz, g);
+  box(8, 1.0, 0.9, plain(0x3b4152, 0.6, 0.4), cx - 5.6, 0.6, cz - 7.2, g); colliders.push({ x0: cx - 9.6, x1: cx - 1.6, z0: cz - 7.65, z1: cz - 6.75 });
+  box(6, 0.12, 0.5, emis(NEO, 0.9), cx + 5.5, 2.6, cz - 7.7, g);
+  for (let k = 0; k < 5; k++) box(0.9, 0.9, 0.9, plain([0xe8282f, 0x2f6fd1, 0xffd23c][k % 3], 0.6), cx + 3.2 + k * 1.3, 0.55, cz - 7.2, g);
+  colliders.push({ x0: cx + 2.6, x1: cx + 9.7, z0: cz - 7.7, z1: cz - 6.7 });
+  scene.add(g);
+  const pl = new THREE.PointLight(0x9fe9ff, 1.1, 22, 1.5); pl.position.set(cx, 3.6, cz); scene.add(pl);
+  const m = makeHuman(0x2a5cff, false, 0x15161c); m.position.set(TUNESPOT.x, 0.1, TUNESPOT.z); m.rotation.y = Math.PI / 2;
+  const tg = new THREE.Sprite(new THREE.SpriteMaterial({ map: neonTex('MONTEUR', '#27e8ff', 384, 96), transparent: true, depthWrite: false, fog: false })); tg.scale.set(1.6, 0.4, 1); tg.position.y = 2.35; m.add(tg);
+}
+initTuneShop();
 // ---- pinautomaat naast de supermarkt: cash storten (witwassen) en opnemen ----
 const ATM = { x: MARKET.cx + 14.5, z: MARKET.cz + 9.8 };
 {
@@ -2272,7 +2308,8 @@ function interactables() {
     for (const c of cookNPCs) { const d = Math.hypot(P.x - c.x, P.z - c.z); if (d < 2.4) out.push({ d: d - 0.5, t: '🗣️ Praat met je kok', run: () => { cookUI.mode = 'list'; openPanel('kok', P_kok); } }); }
     return out;
   }
-  if (P.inCar) { out.push({ d: 0, t: 'Uitstappen', run: exitCar }); return out; }
+  if (P.inCar) { if (inTuneBay() && Math.abs(carSpeed()) < 4) out.push({ d: -1, t: '🔧 Tuneshop: kleur en upgrades', run: () => openPanel('tune', P_tune) }); out.push({ d: 0, t: 'Uitstappen', run: exitCar }); return out; }
+  { const dt2 = Math.hypot(P.x - TUNESPOT.x, P.z - TUNESPOT.z); if (dt2 < 2.8) out.push({ d: dt2, t: '🔧 Praat met de monteur', run: () => openPanel('tune', P_tune) }); }
   let d = Math.hypot(P.x - GUNSHOP.x, P.z - GUNSHOP.z);
   if (d < 2.7) out.push({ d, t: '🔫 Praat met de wapenhandelaar', run: () => openPanel('guns', P_guns) });
   const da = Math.hypot(P.x - ATM.x, P.z - (ATM.z + 1.3));
@@ -2627,9 +2664,44 @@ function hotbarFrame() {
   if (h !== hotbarFrame.last) { $('hotbar').innerHTML = h; hotbarFrame.last = h; }
 }
 // ---------- Computer: upgrades ----------
-let shopTab = 'auto';
+const CARCOLS = [['Zwart', 0x15161c], ['Wit', 0xf2f2f2], ['Grijs', 0x8a93a6], ['Rood', 0xe8282f], ['Oranje', 0xff8a1f], ['Geel', 0xffd23c], ['Goud', 0xd4a72c], ['Groen', 0x1fa84f], ['Cyaan', 0x27e8ff], ['Blauw', 0x2b6cff], ['Paars', 0x8a3cff], ['Roze', 0xff2bd6]];
+const PAINT = 400;
+const hex6 = (c) => '#' + c.toString(16).padStart(6, '0');
+const payAvail = () => (payMode === 'pin' ? S.bank : S.cash);
+function payNow(n) { if (payAvail() < n) { toast(payMode === 'pin' ? 'Je hebt niet genoeg geld op de bank. Kies cash of neem geld op.' : 'Je hebt niet genoeg cash. Kies pinnen of neem geld op.', 'bad'); sfx.bad(); return false; } if (payMode === 'pin') S.bank -= n; else S.cash -= n; return true; }
+function P_tune() {
+  const cur = carCol(), isDef = S.carCol == null;
+  let h = `<h2>🔧 Tuneshop <button class="x" data-a="close">✕</button></h2><div class="sub">"Wat zal het zijn, baas?" Geef je auto een andere kleur of maak hem sneller. Alles blijft bewaard.</div>
+    <div class="row" style="gap:6px;align-items:center;margin-bottom:10px"><span class="mini">Betalen met:</span><button class="btn ${payMode === 'pin' ? '' : 'alt'}" style="padding:5px 10px;font-size:12px" data-a="payMode" data-m="pin">💳 Pin ${eur(S.bank)}</button><button class="btn ${payMode === 'cash' ? '' : 'alt'}" style="padding:5px 10px;font-size:12px" data-a="payMode" data-m="cash">💵 Cash ${eur(S.cash)}</button></div>
+    <div class="card"><h3>🎨 Kleur <span class="mini">· ${eur(PAINT)} per spuitbeurt</span></h3><div class="row" style="gap:8px;margin-top:8px">${CARCOLS.map(([n, c]) => `<button class="swt ${!isDef && cur === c ? 'on' : ''}" title="${n}" data-a="tunePaint" data-c="${c}" style="background:${hex6(c)}"></button>`).join('')}</div>
+      <div class="row" style="margin-top:10px"><button class="btn alt" style="padding:6px 12px;font-size:12px" data-a="tunePaint" data-c="def" ${isDef ? 'disabled' : ''}>Terug naar standaard (gratis)</button></div></div>`;
+  for (const k of ['veh', 'motor', 'tires', 'stealth']) {
+    const u = UPG[k], L = U(k), max = u.costs.length, cost = u.costs[L], req = k === 'veh' ? (VEH[L + 1] || {}).req || 0 : 0, lock = L < max && lvl() < req;
+    const nm = k === 'veh' ? (L < max ? `${VEH[L].n} → ${VEH[L + 1].n}` : VEH[L].n) : u.n;
+    h += `<div class="card"><div class="row sp"><h3>${u.e} ${nm}</h3><span class="pips">${Array.from({ length: max }, (_, i) => `<i class="${i < L ? 'on' : ''}"></i>`).join('')}</span></div><p>${u.d}</p>
+      ${L >= max ? '<span class="chip">MAX</span>' : `<button class="btn" data-a="tuneBuy" data-k="${k}" ${lock || payAvail() < cost ? 'disabled' : ''}>${lock ? '🔒 Level ' + req : 'Koop · ' + eur(cost)}</button>`}</div>`;
+  }
+  $('panel').innerHTML = h;
+}
+actions.tunePaint = (d) => {
+  if (d.c === 'def') { if (S.carCol == null) return; S.carCol = null; buildCar(); sfx.buy(); toast('🎨 Je auto heeft weer de standaardkleur', 'good'); saveState(); rerender(); return; }
+  const c = +d.c; if (!isFinite(c) || c === S.carCol) return;
+  if (!payNow(PAINT)) return;
+  S.carCol = c; buildCar(); sfx.buy(); toast(`🎨 Je auto is gespoten (-${eur(PAINT)})`, 'good'); saveState(); rerender();
+};
+actions.tuneBuy = (d) => {
+  const k = d.k, u = UPG[k]; if (!u || !['veh', 'motor', 'tires', 'stealth'].includes(k)) return;
+  const L = U(k), cost = u.costs[L]; if (cost == null) return;
+  if (k === 'veh' && lvl() < ((VEH[L + 1] || {}).req || 0)) return;
+  if (!payNow(cost)) return;
+  S.up[k] = L + 1;
+  if (k === 'veh') { S.carCol = null; buildCar(); toast(`🚗 Nieuwe auto: ${veh().n}`, 'good'); }
+  else toast(`${u.e} ${u.n} verbeterd (-${eur(cost)})`, 'good');
+  sfx.buy(); saveState(); rerender();
+};
+let shopTab = 'lab';
 function P_shop() {
-  const tabs = [['auto', '🚗 Auto'], ['lab', '🧪 Lab'], ['labs', '🏠 Mijn lab'], ['staff', '👥 Personeel'], ['zaak', '💼 Zaak'], ['vast', '🏠 Vastgoed'], ['stats', '📊 Stats']];
+  const tabs = [['lab', '🧪 Lab'], ['labs', '🏠 Mijn lab'], ['staff', '👥 Personeel'], ['zaak', '💼 Zaak'], ['vast', '🏠 Vastgoed'], ['stats', '📊 Stats']];
   let body = '';
   if (shopTab === 'labs') {
     const cur = S.lab.tier;
@@ -2651,7 +2723,7 @@ function P_shop() {
     body = `<div class="card"><div class="sgrow"><span>Totaal verdiend</span><b class="good">${eur(S.earned)}</b></div><div class="sgrow"><span>Panden</span><b>${PROPS.filter((p) => S.props[p.id] != null).length}/${PROPS.length}</b></div><div class="sgrow"><span>Deals gedaan</span><b>${S.st.deals}</b></div><div class="sgrow"><span>Stuks verkocht</span><b>${S.st.sold}</b></div><div class="sgrow"><span>Batches gekookt</span><b>${S.st.cooked}</b></div><div class="sgrow"><span>Keer gepakt</span><b>${S.st.busted}</b></div><div class="sgrow"><span>Voertuig</span><b>${veh().n} · ${Math.round(carTop() * 3.6)} km/u · tas ${bagCap()}</b></div><div class="sgrow"><span>Level</span><b>${lvl()} · ${LNAME[lvl()]}</b></div></div>`;
   } else {
     for (const k in UPG) {
-      const u = UPG[k]; if (u.g !== shopTab) continue;
+      const u = UPG[k]; if (u.g !== shopTab || u.g === 'auto') continue;
       const L = U(k), max = u.costs.length, cost = u.costs[L], req = k === 'veh' ? (VEH[L + 1] || {}).req || 0 : (u.req || 0), lock = L < max && lvl() < req, labCap = (k === 'pots' && L < max && 1 + L >= LABS[S.lab.tier].pots) || (k === 'cook' && L < max && L >= potCount());
       const nm = k === 'veh' ? (L < max ? `${VEH[L].n} → ${VEH[L + 1].n}` : VEH[L].n) : u.n;
       body += `<div class="card"><div class="row sp"><h3>${u.e} ${nm}</h3><span class="pips">${Array.from({ length: max }, (_, i) => `<i class="${i < L ? 'on' : ''}"></i>`).join('')}</span></div><p>${u.d}</p>
@@ -2883,7 +2955,7 @@ function mapClick(e) {
   WPS.push({ x: Math.max(-158, Math.min(158, x)), z: Math.max(-158, Math.min(158, z)) }); sfx.click();
 }
 document.addEventListener('click', (e) => { if (e.target && e.target.id === 'bigmap') mapClick(e); });
-const MAPLEG = [['🏠', '#ff2bd6', 'Je lab (roze deur)'], ['🟡', '#ffd23c', 'Klant met bestelling'], ['🟢', '#39ff88', 'Pand dat jij bezit'], ['🕴️', '#b05cff', 'Je dealer'], ['🛒', '#39ff88', 'Supermarkt'], ['🔫', '#ff3b4a', 'Wapenshop'], ['🏧', '#7df9ff', 'Pinautomaat'], ['🚗', '#27e8ff', 'Jouw auto'], ['🚓', '#4a70ff', 'Politie (rood = achter je aan)'], ['⚪', '#ffffff', 'Jij'], ['📍', WPCOL, 'Jouw waypoint (met nummer)']];
+const MAPLEG = [['🏠', '#ff2bd6', 'Je lab (roze deur)'], ['🟡', '#ffd23c', 'Klant met bestelling'], ['🟢', '#39ff88', 'Pand dat jij bezit'], ['🕴️', '#b05cff', 'Je dealer'], ['🛒', '#39ff88', 'Supermarkt'], ['🔫', '#ff3b4a', 'Wapenshop'], ['🔧', '#27e8ff', 'Tuneshop (rij erin)'], ['🏧', '#7df9ff', 'Pinautomaat'], ['🚗', '#27e8ff', 'Jouw auto'], ['🚓', '#4a70ff', 'Politie (rood = achter je aan)'], ['⚪', '#ffffff', 'Jij'], ['📍', WPCOL, 'Jouw waypoint (met nummer)']];
 function mapPanel() {
   $('panel').innerHTML = `<div class="mapw"><canvas id="bigmap" width="720" height="720"></canvas><div class="mapl"><h3>🗺️ Kaart</h3>
     ${MAPLEG.map(([e, c, t]) => `<div class="lg"><span>${e}</span><i style="background:${c}"></i>${t}</div>`).join('')}
@@ -2908,7 +2980,7 @@ function drawMini() {
   ctx.fillStyle = '#0a0c12'; ctx.fillRect(0, 0, R * 2, R * 2);
   if (!P.inside) {
     ctx.setTransform(rx * sc, -fx * sc, rz * sc, -fz * sc, R, R); ctx.translate(-pp.x, -pp.z);
-    drawBlocks(ctx, 0.2); ctx.fillStyle = '#1f6b3a'; ctx.fillRect(MARKET.cx - 12, MARKET.cz - 8, 24, 16); ctx.fillStyle = '#7a2230'; ctx.fillRect(GUNB.cx - 8, GUNB.cz - 6, 16, 12); ctx.fillStyle = '#2b2f3d'; roadsPath(ctx);
+    drawBlocks(ctx, 0.2); ctx.fillStyle = '#1f6b3a'; ctx.fillRect(MARKET.cx - 12, MARKET.cz - 8, 24, 16); ctx.fillStyle = '#7a2230'; ctx.fillRect(GUNB.cx - 8, GUNB.cz - 6, 16, 12); ctx.fillStyle = '#1d5c70'; ctx.fillRect(TUNE.cx - 10, TUNE.cz - 8, 20, 16); ctx.fillStyle = '#2b2f3d'; roadsPath(ctx);
     { const rt = routeAll(); if (rt) { strokeRoute(ctx, rt, 7, 'rgba(0,0,0,0.55)'); strokeRoute(ctx, rt, 4, WPCOL); } }
     ctx.fillStyle = '#ff2bd6'; ctx.beginPath(); ctx.arc(HOME_DOOR.x, HOME_DOOR.z, 4.5, 0, TAU); ctx.fill();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -2929,6 +3001,7 @@ function drawMini() {
     for (const p of PROPS) if (S.props[p.id] != null) pin(p.x, p.z, '#39ff88', 6, true);
     for (const w of dealerNPCs) pin(w.x, w.z, '#b05cff', 6, true);
     pin(GUNB.cx, GUNB.cz + 6, '#ff3b4a', 6, true);
+    pin(TUNE.cx, TUNE.cz + 6, '#27e8ff', 6, true);
     pin(MARKET.cx, MARKET.cz + 8, '#39ff88', 6, true);
     pin(ATM.x, ATM.z, '#7df9ff', 4.5, false);
     if (!P.inCar) pin(C.x, C.z, '#27e8ff', 4.5, false);
@@ -2948,7 +3021,7 @@ function drawBig() {
   dot(HOME_DOOR.x, HOME_DOOR.z, '#ff2bd6', 5); ctx.fillStyle = '#fff'; ctx.fillText('🏠', HOME_DOOR.x, HOME_DOOR.z - 7);
   for (const o of activeOrders()) { dot(o.spot.x, o.spot.z, '#ffd23c', o.id === wpId ? 7 : 5); }
   for (const p of PROPS) if (S.props[p.id] != null) dot(p.x, p.z, '#39ff88', 5);
-  if (!P.inside) { for (const c of cops) dot(c.x, c.z, c.mode === 'chase' ? '#ff3050' : '#4a70ff', 3.5); dot(C.x, C.z, '#27e8ff', 3.5); ctx.fillStyle = '#1f6b3a'; ctx.fillRect(MARKET.cx - 12, MARKET.cz - 8, 24, 16); dot(MARKET.cx, MARKET.cz + 8, '#39ff88', 5); ctx.fillStyle = '#fff'; ctx.fillText('🛒', MARKET.cx, MARKET.cz + 1); ctx.fillStyle = '#7a2230'; ctx.fillRect(GUNB.cx - 8, GUNB.cz - 6, 16, 12); dot(GUNB.cx, GUNB.cz + 6, '#ff3b4a', 5); ctx.fillStyle = '#fff'; ctx.fillText('🔫', GUNB.cx, GUNB.cz + 1); for (const w of dealerNPCs) { dot(w.x, w.z, '#b05cff', 4.5); ctx.fillStyle = '#fff'; ctx.fillText('🕴️', w.x, w.z - 6); } }
+  if (!P.inside) { for (const c of cops) dot(c.x, c.z, c.mode === 'chase' ? '#ff3050' : '#4a70ff', 3.5); dot(C.x, C.z, '#27e8ff', 3.5); ctx.fillStyle = '#1f6b3a'; ctx.fillRect(MARKET.cx - 12, MARKET.cz - 8, 24, 16); dot(MARKET.cx, MARKET.cz + 8, '#39ff88', 5); ctx.fillStyle = '#fff'; ctx.fillText('🛒', MARKET.cx, MARKET.cz + 1); ctx.fillStyle = '#7a2230'; ctx.fillRect(GUNB.cx - 8, GUNB.cz - 6, 16, 12); dot(GUNB.cx, GUNB.cz + 6, '#ff3b4a', 5); ctx.fillStyle = '#fff'; ctx.fillText('🔫', GUNB.cx, GUNB.cz + 1); ctx.fillStyle = '#1d5c70'; ctx.fillRect(TUNE.cx - 10, TUNE.cz - 8, 20, 16); dot(TUNE.cx, TUNE.cz + 6, '#27e8ff', 5); ctx.fillStyle = '#fff'; ctx.fillText('🔧', TUNE.cx, TUNE.cz + 1); for (const w of dealerNPCs) { dot(w.x, w.z, '#b05cff', 4.5); ctx.fillStyle = '#fff'; ctx.fillText('🕴️', w.x, w.z - 6); } }
   if (!P.inside) { dot(ATM.x, ATM.z, '#7df9ff', 3.5); ctx.fillStyle = '#fff'; ctx.fillText('🏧', ATM.x, ATM.z - 5); ctx.fillText('🚗', C.x, C.z - 5); for (const c of cops) { ctx.fillText('🚓', c.x, c.z - 5); } }
   for (const o of activeOrders()) { ctx.fillStyle = '#fff'; ctx.fillText('🟡', o.spot.x, o.spot.z - 7); }
   const pp = here(); dot(pp.x, pp.z, '#fff', 5);
@@ -3315,7 +3388,7 @@ function frame(now) {
     mgFrame(dt);
     if (!panelName && !phoneOpen) interFrame();
     hudAcc += dt; if (hudAcc > 0.1) { hudAcc = 0; hudFrame(); }
-    drawMini(); wpReached(); if (panelName === 'map') drawBig();
+    if (tuneRoof) tuneRoof.visible = !inTuneShop(here().x, here().z); drawMini(); wpReached(); if (panelName === 'map') drawBig();
     if (phoneOpen && phoneTab === 'menu' && (dealAcc += dt) > 0.5) { dealAcc = 0; const dc = $('dealCard'); if (dc) dc.innerHTML = dealerCardHTML(); }
     audioFrame(dt, carSpeed(), P.inCar && !P.inside, window.__chaseNear || 0, rain, P.inside);
   } else if (!playing) { entitiesFrame(dt, t); }
