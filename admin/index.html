@@ -126,6 +126,9 @@ td .acts { display: flex; gap: 6px; justify-content: flex-end; } td button { pad
       <h3>🔒 Games op slot</h3>
       <div class="box" id="lockBox"><div class="msg" style="margin-bottom:8px">Zet een game op slot als je eraan werkt. Spelers zien de naam en het plaatje geblurd en kunnen er niet in. Alleen toegelaten spelers kunnen er wel in. Ook jij: laat jezelf toe als je zelf wilt testen. Wie op dat moment aan het spelen is krijgt 1 minuut de tijd om eruit te gaan.</div><div id="lockList">Laden…</div><div class="msg" id="lockMsg"></div></div>
 
+      <h3>🧼 Schedule 2: geld witwassen</h3>
+      <div class="box"><div class="msg" style="margin-bottom:8px">Zet bij <b>alle spelers</b> al het cash (op zak én in de kast) op hun bank. Wie nu speelt, krijgt het binnen een halve minuut met een melding. Wie later inlogt krijgt het dan. Dit kan niet ongedaan worden gemaakt.</div><button class="red" id="launderAll">🧼 Voor iedereen witwassen</button><div class="msg" id="launderMsg"></div></div>
+
       <h3>Accounts</h3>
       <div class="bar">
         <input id="search" placeholder="Zoek op e-mail…">
@@ -375,6 +378,24 @@ $('mMoneyRows').addEventListener('click', async (e) => {
     row.querySelector('input').value = '';
   } catch (er) { msg.className = 'msg err'; msg.textContent = 'Mislukt: ' + (er && er.message || er); }
   b.disabled = false;
+});
+$('launderAll').addEventListener('click', async (e) => {
+  const b = e.currentTarget, msg = $('launderMsg');
+  if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Zeker? Klik nog een keer'; setTimeout(() => { b.classList.remove('sure'); b.textContent = '🧼 Voor iedereen witwassen'; }, 6000); return; }
+  b.disabled = true; msg.className = 'msg'; msg.textContent = 'Bezig…';
+  try {
+    const snap = await fb.getDocs(fb.collection(fb.db, 'users')), now = Date.now(); let n = 0, fail = 0;
+    for (const d of snap.docs) {
+      const raw = d.data(); if (raw.deleted) continue;
+      try {
+        const list = (Array.isArray(raw.gifts) ? raw.gifts : []).filter((x) => x && now - x.t < 30 * 864e5).slice(-19);
+        list.push({ id: 'w' + now.toString(36) + Math.random().toString(36).slice(2, 6), game: 'schedule2', op: 'launder', amount: 0, t: now });
+        await fb.setDoc(fb.doc(fb.db, 'users', d.id), { gifts: list, updated: fb.serverTimestamp() }, { merge: true }); n++;
+      } catch (er) { fail++; }
+    }
+    msg.className = fail ? 'msg err' : 'msg ok'; msg.textContent = `Klaar: ${n} spelers krijgen hun cash op de bank${fail ? ` (${fail} mislukt)` : ''}.`;
+  } catch (er) { msg.className = 'msg err'; msg.textContent = 'Mislukt: ' + (er && er.message || er); }
+  b.disabled = false; b.classList.remove('sure'); b.textContent = '🧼 Voor iedereen witwassen';
 });
 function showRows() {
   $('mRows').innerHTML = recordsOf(open.data).map(([id, naam, v]) => `<div><span>${esc(naam)}</span><b>${v == null ? '–' : esc(v)}</b>${v == null ? '<button style="visibility:hidden">Reset</button>' : `<button data-g="${id}" title="Alleen deze game resetten">Reset</button>`}</div>`).join('');
