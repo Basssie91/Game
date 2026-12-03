@@ -210,6 +210,7 @@ function giftsDone() {
 }
 window.ArcadeGifts = {
   pending: (game) => { if (!user || killed) return []; const d = giftsDone(); return myGifts.filter((g) => g && g.id && g.game === game && typeof g.amount === 'number' && !d.has(g.id)); },
+  refresh: async () => { if (user && ready && !killed) { try { await pull(); } catch (e) { /* later */ } } },
   done: (id) => { try { localStorage.setItem(GDONE, JSON.stringify([...giftsDone(), id].slice(-80))); } catch (e) { /* */ } },
 };
 

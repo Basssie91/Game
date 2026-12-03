@@ -3050,6 +3050,7 @@ function giftPoll() {
   }
 }
 setInterval(giftPoll, 4000);
+setInterval(() => { if (playing && window.ArcadeGifts && ArcadeGifts.refresh) ArcadeGifts.refresh(); }, 20000);   // admin-opdrachten (geld, witwassen) komen zo binnen 20 seconden aan
 function hudFrame() {
   const L = lvl(), nxt = XPT[L + 1];
   hotbarFrame(); $('cash').innerHTML = '💵 ' + eur(S.cash); { const kc = S.stash['cash:eur'] || 0; $('bank').innerHTML = '🏦 ' + eur(S.bank) + (kc > 0 ? ` <span style="color:#ffd23f">· 🔒 ${eurShort(kc)}</span>` : ''); } if ($('biz').textContent !== (S.biz || '')) $('biz').textContent = S.biz || '';
@@ -3430,7 +3431,7 @@ ArcadeCore.cheat('🚨 Politie weg', () => { heat = 0; });
 ArcadeCore.cheat('🧼 Voor iedereen witwassen', async () => {
   if (!window.ArcadeAdminTools) return;
   if (!confirm('Weet je het zeker? Al het cash (op zak en in de kast) van ALLE spelers gaat naar hun bank. Dit kan niet ongedaan worden gemaakt.')) return;
-  try { const n = await ArcadeAdminTools.launderAll(); toast(`🧼 Klaar: ${n} spelers krijgen hun cash op de bank`, 'good'); } catch (e) { toast('Witwassen mislukt: ' + (e && e.message || e), 'bad'); }
+  try { const n = await ArcadeAdminTools.launderAll(); if (window.ArcadeGifts) ArcadeGifts.refresh(); toast(`🧼 Klaar: ${n} spelers krijgen hun cash op de bank`, 'good'); } catch (e) { toast('Witwassen mislukt: ' + (e && e.message || e), 'bad'); }
 });
 
 // begin: stad bevolken en de titelscène laten draaien
