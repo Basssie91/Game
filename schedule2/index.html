@@ -709,6 +709,7 @@ const UPG = {
   veh: { g: 'auto', n: 'Voertuig', e: '🚗', costs: [2500, 12000, 45000, 160000, 1000000], d: 'Een betere auto: sneller en stoerder. De Hypercar is de snelste auto van de stad.' },
   motor: { g: 'auto', n: 'Motor tuning', e: '⚙️', costs: [600, 2200, 7500, 22000], d: '+8% topsnelheid en acceleratie per level.' },
   tires: { g: 'auto', n: 'Banden & ophanging', e: '🛞', costs: [500, 1800, 6000], d: 'Meer grip: de auto stuurt en remt veel beter.' },
+  brakes: { g: 'auto', n: 'Remmen', e: '🛑', costs: [1200, 4500, 15000, 50000, 180000], d: 'Veel sterker remmen. Op het hoogste niveau (keramische racerem) sta je binnen een halve seconde stil, van elke snelheid.' },
   stealth: { g: 'auto', n: 'Zwarte ramen & nummerplaat', e: '🕶️', costs: [900, 3500, 11000, 30000], d: 'De politie ziet je minder snel: -12% opvallen per level.' },
   pack: { g: 'zaak', n: 'Rugzak', e: '🎒', costs: [1500, 6000, 200000, 650000], d: 'Meer ruimte in je tas: 12 → 18 → 25 → 35 → 50 stuks (dit is het maximum).' },
   wash: { g: 'zaak', n: 'Witwas-bedrijven', e: '🧺', costs: [3000, 12000, 40000, 120000], d: 'Je boekt cash als omzet van een eigen bedrijf (wasstraat, kapper, pizzeria, casino). Zo mag je meer storten bij de pinautomaat: €2.500 → €5.000 → €10.000 → €25.000 → €60.000 per dag.' },
@@ -2364,6 +2365,7 @@ function moveFoot(dt) {
   P.bob += spd * dt * 1.9; P.stepT -= dt * spd;
   if (P.stepT <= 0 && spd > 1) { P.stepT = 2.3; sfx.step(); }
 }
+const BRKM = [1, 1.6, 2.4, 3.6, 5.5];
 function driveCar(dt) {
   const i = inputAxes(), fx = Math.sin(C.hd), fz = Math.cos(C.hd), lx = fz, lz = -fx;
   let vf = C.vx * fx + C.vz * fz;
@@ -2375,9 +2377,9 @@ function driveCar(dt) {
   const nfx = Math.sin(C.hd), nfz = Math.cos(C.hd), nlx = nfz, nlz = -nfx;
   vf = C.vx * nfx + C.vz * nfz; let vl = C.vx * nlx + C.vz * nlz;
   if (i.z > 0) { if (vf < top) vf += acc * (1 - Math.max(0, vf) / (top * 1.15)) * 1.6 * dt; }
-  else if (i.z < 0) { if (vf > 0.5) vf -= 22 * gm * dt; else vf = Math.max(-9, vf - acc * 0.7 * dt); }
+  else if (i.z < 0) { if (vf > 0.5) { const bl = U('brakes'), dec = 22 * gm * BRKM[Math.min(4, bl)]; vf = Math.max(0, vf - (bl >= 5 ? Math.max(dec, vf / 0.5) : dec) * dt); } else vf = Math.max(-9, vf - acc * 0.7 * dt); }
   else vf -= vf * 0.55 * dt + Math.sign(vf) * Math.min(Math.abs(vf), 1.2 * dt);
-  if (i.hand) vf -= vf * 1.7 * dt;
+  if (i.hand) vf -= vf * 1.7 * (1 + 0.4 * U('brakes')) * dt;
   vl *= Math.exp(-(i.hand ? 1.3 : 6.5 * gm) * dt);
   C.vx = nfx * vf + nlx * vl; C.vz = nfz * vf + nlz * vl;
   C.x += C.vx * dt; C.z += C.vz * dt;
@@ -2809,7 +2811,7 @@ function P_tune() {
     <div class="row" style="gap:6px;align-items:center;margin-bottom:10px"><span class="mini">Betalen met:</span><button class="btn ${payMode === 'pin' ? '' : 'alt'}" style="padding:5px 10px;font-size:12px" data-a="payMode" data-m="pin">💳 Pin ${eur(S.bank)}</button><button class="btn ${payMode === 'cash' ? '' : 'alt'}" style="padding:5px 10px;font-size:12px" data-a="payMode" data-m="cash">💵 Cash ${eur(S.cash)}</button></div>
     <div class="card"><h3>🎨 Kleur <span class="mini">· ${eur(PAINT)} per spuitbeurt</span></h3><div class="row" style="gap:8px;margin-top:8px">${CARCOLS.map(([n, c]) => `<button class="swt ${!isDef && cur === c ? 'on' : ''}" title="${n}" data-a="tunePaint" data-c="${c}" style="background:${hex6(c)}"></button>`).join('')}</div>
       <div class="row" style="margin-top:10px"><button class="btn alt" style="padding:6px 12px;font-size:12px" data-a="tunePaint" data-c="def" ${isDef ? 'disabled' : ''}>Terug naar standaard (gratis)</button></div></div>`;
-  for (const k of ['veh', 'motor', 'tires', 'stealth']) {
+  for (const k of ['veh', 'motor', 'tires', 'brakes', 'stealth']) {
     const u = UPG[k], L = U(k), max = u.costs.length, cost = u.costs[L], req = k === 'veh' ? (VEH[L + 1] || {}).req || 0 : 0, lock = L < max && lvl() < req;
     const nm = k === 'veh' ? (L < max ? `${VEH[L].n} → ${VEH[L + 1].n}` : VEH[L].n) : u.n;
     h += `<div class="card"><div class="row sp"><h3>${u.e} ${nm}</h3><span class="pips">${Array.from({ length: max }, (_, i) => `<i class="${i < L ? 'on' : ''}"></i>`).join('')}</span></div><p>${u.d}</p>
@@ -2824,7 +2826,7 @@ actions.tunePaint = (d) => {
   S.carCol = c; buildCar(); sfx.buy(); toast(`🎨 Je auto is gespoten (-${eur(PAINT)})`, 'good'); saveState(); rerender();
 };
 actions.tuneBuy = (d) => {
-  const k = d.k, u = UPG[k]; if (!u || !['veh', 'motor', 'tires', 'stealth'].includes(k)) return;
+  const k = d.k, u = UPG[k]; if (!u || !['veh', 'motor', 'tires', 'brakes', 'stealth'].includes(k)) return;
   const L = U(k), cost = u.costs[L]; if (cost == null) return;
   if (k === 'veh' && lvl() < ((VEH[L + 1] || {}).req || 0)) return;
   if (!payNow(cost)) return;
