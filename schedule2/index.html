@@ -1335,24 +1335,64 @@ function makeCar(col, tier = 0, cop = false) {
 }
 const skinCols = [0xf1c9a5, 0xd8a47f, 0x9c6b4a, 0x6b4630, 0xffdcb8];
 const limbG = new THREE.BoxGeometry(0.2, 0.72, 0.22), torsoG = new THREE.BoxGeometry(0.52, 0.72, 0.3), headG = new THREE.SphereGeometry(0.17, 10, 8);
-function makeHuman(col, cop = false, legCol = 0x1d2030) {
-  const g = new THREE.Group();
-  const torso = new THREE.Mesh(torsoG, plain(col, 0.8)); torso.position.y = 1.12; g.add(torso);
-  const head = new THREE.Mesh(headG, plain(pick(skinCols), 0.7)); head.position.y = 1.66; g.add(head);
-  const lm = plain(legCol, 0.85), legs = [];
-  for (const s of [-1, 1]) { const piv = new THREE.Group(); piv.position.set(s * 0.14, 0.76, 0); const l = new THREE.Mesh(limbG, lm); l.position.y = -0.36; piv.add(l); g.add(piv); legs.push(piv); }
+const HAIRC = [0x1a1410, 0x3b2616, 0x6a4326, 0xb98a4a, 0xd9c27a, 0xa33a22, 0x8a8f99, 0x222a44];
+const SHOEC = [0x111114, 0x2a1d14, 0xe8e8ec, 0x8a1f24, 0x1f3a6e], PANTC = [0x1d2030, 0x2a3a2a, 0x3a2a20, 0x2c3e66, 0x4a4a52, 0x151515];
+const armUG = new THREE.BoxGeometry(0.13, 0.3, 0.15), armLG = new THREE.BoxGeometry(0.12, 0.3, 0.14), handG = new THREE.SphereGeometry(0.07, 8, 6), neckG = new THREE.CylinderGeometry(0.06, 0.07, 0.1, 8);
+const shoeG = new THREE.BoxGeometry(0.2, 0.1, 0.32), eyeG = new THREE.BoxGeometry(0.045, 0.05, 0.02), browG = new THREE.BoxGeometry(0.07, 0.016, 0.02), mouthG = new THREE.BoxGeometry(0.07, 0.018, 0.02);
+const hairTopG = new THREE.BoxGeometry(0.31, 0.1, 0.33), hairBackG = new THREE.BoxGeometry(0.31, 0.22, 0.1), hairLongG = new THREE.BoxGeometry(0.33, 0.4, 0.1), hairSideG = new THREE.BoxGeometry(0.04, 0.12, 0.2);
+const beanieG = new THREE.CylinderGeometry(0.19, 0.2, 0.15, 10), brimG = new THREE.BoxGeometry(0.3, 0.025, 0.15);
+const matCache = new Map();
+const cm = (c, r = 0.8) => { const k = c + '_' + r; let m = matCache.get(k); if (!m) { m = plain(c, r); matCache.set(k, m); } return m; };
+function makeHuman(col, cop = false, legCol) {
+  const g = new THREE.Group(), skin = pick(skinCols), sm = cm(skin, 0.7), pc = legCol == null ? pick(PANTC) : legCol, lm = cm(pc, 0.85), tm = cm(col, 0.8);
+  const torso = new THREE.Mesh(torsoG, tm); torso.position.y = 1.12; g.add(torso);
+  box(0.54, 0.06, 0.32, cm(0x15161c, 0.6), 0, 0.8, 0, g);                                     // riem
+  if (!cop && Math.random() < 0.45) box(0.2, 0.2, 0.02, cm(pick([0xffffff, 0x111111, 0xff2bd6, 0x27e8ff]), 0.6), 0, 1.2, 0.155, g);   // logo op het shirt
+  const neck = new THREE.Mesh(neckG, sm); neck.position.y = 1.51; g.add(neck);
+  const head = new THREE.Group(); head.position.y = 1.66; g.add(head);
+  const hm = new THREE.Mesh(headG, sm); head.add(hm);
+  for (const sx of [-1, 1]) {
+    const e = new THREE.Mesh(eyeG, cm(0xf6f6f6, 0.4)); e.position.set(sx * 0.06, 0.03, 0.15); head.add(e);
+    const pu = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.03, 0.02), cm(0x0b0b10, 0.4)); pu.position.set(sx * 0.06, 0.028, 0.163); head.add(pu);
+    const br = new THREE.Mesh(browG, cm(0x1a1410, 0.8)); br.position.set(sx * 0.06, 0.075, 0.153); head.add(br);
+  }
+  const mo = new THREE.Mesh(mouthG, cm(0x7a2a2a, 0.6)); mo.position.set(0, -0.06, 0.157); head.add(mo);
+  const nose = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.04, 0.03), sm); nose.position.set(0, -0.01, 0.165); head.add(nose);
   if (cop) {
-    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.21, 0.1, 10), plain(0x0b1530)); cap.position.y = 1.84; g.add(cap);
-    const brim = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.03, 0.14), plain(0x05080f)); brim.position.set(0, 1.79, 0.17); g.add(brim);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.21, 0.1, 10), cm(0x0b1530)); cap.position.y = 0.18; head.add(cap);
+    const brim = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.03, 0.14), cm(0x05080f)); brim.position.set(0, 0.13, 0.17); head.add(brim);
     box(0.1, 0.1, 0.02, emis(0xffd23c, 1.5), 0.12, 1.3, 0.16, g);
     g.userData.cl = emis(0x2a5cff, 2); box(0.12, 0.08, 0.1, g.userData.cl, 0, 1.9, 0, g);
+  } else {
+    const hc = cm(pick(HAIRC), 0.9), st = Math.random(), hat = Math.random();
+    if (hat < 0.14) { const bn = new THREE.Mesh(beanieG, cm(pick([0xd04a4a, 0x222222, 0x4a7bd0, 0xe0b04a]), 0.9)); bn.position.y = 0.13; head.add(bn); }
+    else if (hat < 0.26) { const cp = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.2, 0.1, 10), cm(pick([0xd04a4a, 0x2a2a2a, 0x2c5fd0]), 0.8)); cp.position.y = 0.15; head.add(cp); const br2 = new THREE.Mesh(brimG, cm(0x15161c, 0.8)); br2.position.set(0, 0.11, 0.18); head.add(br2); }
+    else if (st < 0.8) {
+      const top = new THREE.Mesh(hairTopG, hc); top.position.y = 0.155; head.add(top);
+      const bk = new THREE.Mesh(st < 0.4 ? hairLongG : hairBackG, hc); bk.position.set(0, st < 0.4 ? -0.02 : 0.06, -0.11); head.add(bk);
+      for (const sx of [-1, 1]) { const sd = new THREE.Mesh(hairSideG, hc); sd.position.set(sx * 0.16, 0.08, -0.02); head.add(sd); }
+    }
+    if (Math.random() < 0.2) { const gl = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.035, 0.02), cm(0x0b0b10, 0.3)); gl.position.set(0, 0.03, 0.17); head.add(gl); }
   }
-  g.userData.legs = legs; g.userData.ph = Math.random() * 6;
+  const legs = [], arms = [], shoeC = pick(SHOEC), short = !cop && Math.random() < 0.4;
+  for (const s of [-1, 1]) {
+    const piv = new THREE.Group(); piv.position.set(s * 0.14, 0.76, 0); const l = new THREE.Mesh(limbG, lm); l.position.y = -0.36; piv.add(l);
+    const sh = new THREE.Mesh(shoeG, cm(shoeC, 0.7)); sh.position.set(0, -0.73, 0.05); piv.add(sh); g.add(piv); legs.push(piv);
+    const ap = new THREE.Group(); ap.position.set(s * 0.34, 1.43, 0);
+    const up = new THREE.Mesh(armUG, tm); up.position.y = -0.15; ap.add(up);
+    const lo = new THREE.Mesh(armLG, short ? sm : tm); lo.position.y = -0.45; ap.add(lo);
+    const hd = new THREE.Mesh(handG, sm); hd.position.y = -0.63; ap.add(hd); ap.userData.hand = hd;
+    g.add(ap); arms.push(ap);
+  }
+  g.userData.legs = legs; g.userData.arms = arms; g.userData.torso = torso; g.userData.head = head; g.userData.ph = Math.random() * 6;
   scene.add(g); return g;
 }
 function animHuman(g, t, speed) {
-  const s = Math.sin(t * 7 + g.userData.ph) * Math.min(1, speed / 2) * 0.7;
-  g.userData.legs[0].rotation.x = s; g.userData.legs[1].rotation.x = -s;
+  const u = g.userData, s = Math.sin(t * 7 + u.ph) * Math.min(1, speed / 2) * 0.7;
+  u.legs[0].rotation.x = s; u.legs[1].rotation.x = -s;
+  if (u.pose) return;
+  u.arms[0].rotation.x = -s * 0.9; u.arms[1].rotation.x = s * 0.9; u.arms[0].rotation.z = 0.06; u.arms[1].rotation.z = -0.06;
+  const br = Math.sin(t * 2 + u.ph); u.torso.scale.y = 1 + 0.018 * br; u.head.position.y = 1.66 + 0.006 * br;
 }
 
 // ---------- Wegennet: alle voertuigen en voetgangers volgen dit ----------
@@ -1693,6 +1733,97 @@ function dropOrder(o, why) {
   if (why) toast(why, 'bad');
   if (wpId === o.id) wpId = (orders.find((x) => x.state === 'active') || {}).id || 0;
 }
+// ---------- Deeltjes en effecten: klanten nemen hun spullen in en worden high ----------
+const PN = 900, PP = new Float32Array(PN * 3), PC = new Float32Array(PN * 3), PB = new Float32Array(PN * 3), PV = new Float32Array(PN * 3), PL = new Float32Array(PN), PM = new Float32Array(PN), PG = new Float32Array(PN);
+let pIdx = 0;
+const pGeo = new THREE.BufferGeometry(); pGeo.setAttribute('position', new THREE.BufferAttribute(PP, 3)); pGeo.setAttribute('color', new THREE.BufferAttribute(PC, 3));
+const pPts = new THREE.Points(pGeo, new THREE.PointsMaterial({ map: GLOW, size: 0.32, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true, fog: false }));
+pPts.frustumCulled = false; scene.add(pPts);
+function emit(x, y, z, vx, vy, vz, life, col, grav = 0) {
+  const i = (pIdx = (pIdx + 1) % PN) * 3, c = new THREE.Color(col);
+  PP[i] = x; PP[i + 1] = y; PP[i + 2] = z; PV[i] = vx; PV[i + 1] = vy; PV[i + 2] = vz; PB[i] = c.r * 0.7; PB[i + 1] = c.g * 0.7; PB[i + 2] = c.b * 0.7; PL[pIdx] = PM[pIdx] = life; PG[pIdx] = grav;
+}
+function particlesFrame(dt) {
+  for (let n = 0; n < PN; n++) {
+    const i = n * 3;
+    if (PL[n] > 0) { PL[n] -= dt; const k = Math.max(0, PL[n] / PM[n]); PP[i] += PV[i] * dt; PP[i + 1] += PV[i + 1] * dt; PP[i + 2] += PV[i + 2] * dt; PV[i + 1] -= PG[n] * dt; PC[i] = PB[i] * k; PC[i + 1] = PB[i + 1] * k; PC[i + 2] = PB[i + 2] * k; }
+    else if (PC[i] || PC[i + 1] || PC[i + 2]) { PC[i] = PC[i + 1] = PC[i + 2] = 0; }
+  }
+  pGeo.attributes.position.needsUpdate = true; pGeo.attributes.color.needsUpdate = true;
+}
+const HIGHS = [];
+const HIGHDUR = { lotus: 18, gloed: 16, pulse: 18, sneeuw: 0, nevel: 18 };
+function startHigh(npc, prod, fx) {
+  npc.traverse((o) => { if (o.isMesh && o.material) o.material = o.material.clone(); });   // eigen kleuren, de rest blijft gewoon
+  npc.userData.pose = true;
+  const col = PRODUCTS[prod].col, hold = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, 0.09), emis(col, 1.6));
+  hold.position.y = -0.64; npc.userData.arms[1].add(hold);
+  HIGHS.push({ m: npc, prod, fx: fx || [], t: 0, hold, base: npc.position.y, hd: npc.rotation.y, away: 0, boom: false });
+}
+const tint = (m, hex, k) => m.traverse((o) => { if (o.isMesh && o.material && o.material.color && o.userData.keep !== 1) { if (!o.userData.c0) o.userData.c0 = o.material.color.clone(); o.material.color.copy(o.userData.c0).lerp(new THREE.Color(hex), k); } });
+function highFrame(dt) {
+  for (let n = HIGHS.length - 1; n >= 0; n--) {
+    const h = HIGHS[n], m = h.m, u = m.userData, A = u.arms, t = (h.t += dt), p = h.prod, col = PRODUCTS[p].col;
+    const wx = m.position.x, wz = m.position.z, hy = h.base + 1.75, rnd2 = () => Math.random() - 0.5;
+    const intake = Math.min(1, t / 0.5) * (t < 1.6 ? 1 : Math.max(0, 1 - (t - 1.6) / 0.5));   // arm naar mond/neus
+    if (t < 2.2) {
+      A[1].rotation.x = -2.1 * intake; A[1].rotation.z = 0.45 * intake; A[0].rotation.x = 0; u.head.rotation.x = -0.15 * intake;
+      h.hold.visible = t < 1.4;
+      if (t > 1.2 && t < 1.6 && p !== 'lotus') for (let k = 0; k < 2; k++) emit(wx + Math.sin(m.rotation.y) * 0.25, hy - 0.1, wz + Math.cos(m.rotation.y) * 0.25, rnd2() * 0.6, 0.4 + Math.random() * 0.4, rnd2() * 0.6, 0.8, col);
+    } else h.hold.visible = false;
+    const T = t - 2.2;   // tijd na het innemen
+    if (p === 'sneeuw') {
+      if (T > 0 && !h.boom) {
+        const k = Math.min(1, T / 3);                                   // 3 seconden: trillen, wit worden, opzwellen
+        m.scale.setScalar(1 + k * 0.7); tint(m, 0xffffff, k * 0.85);
+        m.position.x += rnd2() * 0.06 * (0.3 + k); m.position.z += rnd2() * 0.06 * (0.3 + k); m.rotation.z = rnd2() * 0.25 * k;
+        A[0].rotation.x = -2.6 * k + rnd2() * 0.8; A[1].rotation.x = -2.6 * k + rnd2() * 0.8; A[0].rotation.z = 0.9 * k; A[1].rotation.z = -0.9 * k;
+        if (Math.random() < 0.7) emit(wx + rnd2() * 0.5, h.base + 1.0 + Math.random() * 0.9, wz + rnd2() * 0.5, rnd2() * 0.8, 0.5 + Math.random() * 0.6, rnd2() * 0.8, 0.7, 0xdfeaff);
+        if (T >= 3) {
+          h.boom = true; const cy = h.base + 1.2 * m.scale.y;
+          for (let k2 = 0; k2 < 260; k2++) { const a = Math.random() * 6.283, b = Math.acos(2 * Math.random() - 1), sp = 3 + Math.random() * 8; emit(wx, cy, wz, Math.sin(b) * Math.cos(a) * sp, Math.cos(b) * sp + 3, Math.sin(b) * Math.sin(a) * sp, 0.8 + Math.random() * 1.0, [0xffffff, 0xdfeaff, 0xffffff, 0xffe08a][k2 & 3], 6); }
+          noise(0.55, 0.3, 3000, 60); tone(70, 0.3, 'sawtooth', 0.12);
+          scene.remove(m); HIGHS.splice(n, 1); continue;
+        }
+      }
+      continue;
+    }
+    // overige producten: ongeveer 18 seconden high, daarna wankelend weglopen
+    const dur = HIGHDUR[p], hi = T > 0 && T < dur - 2.2, sw = Math.sin(t * 3);
+    if (T > 0 && T < dur) {
+      const ramp = Math.min(1, T / 1.2), fade = Math.min(1, (dur - T) / 1.2);
+      const e = ramp * fade;
+      if (p === 'lotus') {          // ontspannen: wiegen, trage groene rook
+        m.rotation.z = Math.sin(t * 1.3) * 0.1 * e; u.head.rotation.z = Math.sin(t * 1.3 + 1) * 0.15 * e; A[0].rotation.x = Math.sin(t * 1.3) * 0.15 * e; A[1].rotation.x = -0.25 * e;
+        if (Math.random() < 0.35) emit(wx + rnd2() * 0.2, hy + 0.1, wz + rnd2() * 0.2, rnd2() * 0.2, 0.5, rnd2() * 0.2, 2.2, 0x39ff88);
+      } else if (p === 'gloed') {   // bibberen en springen
+        m.position.y = h.base + Math.abs(Math.sin(t * 13)) * 0.18 * e; m.position.x += rnd2() * 0.03 * e; m.position.z += rnd2() * 0.03 * e;
+        A[0].rotation.x = Math.sin(t * 20) * 0.9 * e; A[1].rotation.x = -Math.sin(t * 20) * 0.9 * e;
+        if (Math.random() < 0.7) emit(wx + rnd2() * 0.7, h.base + 0.8 + Math.random() * 1.1, wz + rnd2() * 0.7, rnd2() * 2, rnd2() * 2 + 1, rnd2() * 2, 0.5, 0x27e8ff);
+      } else if (p === 'pulse') {   // dansen en draaien
+        m.rotation.y += dt * 3.2 * e; m.position.y = h.base + Math.abs(Math.sin(t * 7)) * 0.14 * e; m.rotation.z = Math.sin(t * 5) * 0.12 * e;
+        A[0].rotation.x = (-2.7 + Math.sin(t * 8) * 0.5) * e; A[1].rotation.x = (-2.7 - Math.sin(t * 8) * 0.5) * e; A[0].rotation.z = 0.5 * e; A[1].rotation.z = -0.5 * e;
+        if (Math.random() < 0.6) { const a = t * 3 + Math.random() * 6.28; emit(wx + Math.cos(a) * 0.6, h.base + 0.4 + Math.random() * 1.6, wz + Math.sin(a) * 0.6, 0, 0.8, 0, 0.9, 0xff2bd6); }
+      } else if (p === 'nevel') {   // zweven met uitgespreide armen
+        m.position.y = h.base + (0.55 + Math.sin(t * 1.5) * 0.15) * e; m.rotation.y += dt * 0.6 * e; A[0].rotation.z = 1.3 * e; A[1].rotation.z = -1.3 * e; A[0].rotation.x = A[1].rotation.x = 0; u.head.rotation.x = -0.3 * e;
+        if (Math.random() < 0.8) emit(wx + rnd2() * 0.8, h.base + 0.2 + Math.random() * 2, wz + rnd2() * 0.8, rnd2() * 0.3, -0.3 - Math.random() * 0.4, rnd2() * 0.3, 1.6, 0xffd23c);
+      }
+      // extra effecten van het product (Zoet, Fris, Pittig, Kalm, Gloeiend)
+      for (const f of h.fx) {
+        if (f === 'pittig') { tint(m, 0xff3b2a, 0.5 * e); if (Math.random() < 0.3) emit(wx + rnd2() * 0.2, hy + 0.1, wz + rnd2() * 0.2, rnd2() * 0.3, 1.2, rnd2() * 0.3, 0.6, 0xff6a1a); }
+        else if (f === 'fris' && Math.random() < 0.3) emit(wx + rnd2() * 0.5, hy - 0.2, wz + rnd2() * 0.5, rnd2(), 0.2, rnd2(), 1.2, 0xbff4ff);
+        else if (f === 'zoet' && Math.random() < 0.15) emit(wx + rnd2() * 0.6, hy + 0.2, wz + rnd2() * 0.6, rnd2() * 0.3, 0.7, rnd2() * 0.3, 1.8, 0xff9ad6);
+        else if (f === 'kalm') { u.torso.scale.y *= 1; if (Math.random() < 0.1) emit(wx, hy + 0.3, wz, 0.2, 0.5, 0, 2, 0x8aa0ff); }
+        else if (f === 'gloei' && Math.random() < 0.5) emit(wx + rnd2() * 0.8, h.base + Math.random() * 2, wz + rnd2() * 0.8, rnd2() * 3, rnd2() * 3, rnd2() * 3, 0.4, 0xfff06a);
+      }
+    } else if (T >= dur) {          // klaar: wankelend wegsloffen
+      if (!h.away) { h.away = 1; tint(m, 0xffffff, 0); m.position.y = h.base; m.rotation.z = 0; u.head.rotation.x = 0; u.pose = false; const pp = here(); h.dir = Math.atan2(wx - pp.x, wz - pp.z); m.rotation.y = h.dir; m.scale.setScalar(1); }
+      const q = { x: wx, z: wz }; q.x += Math.sin(h.dir + Math.sin(t * 2) * 0.5) * 1.1 * dt; q.z += Math.cos(h.dir + Math.sin(t * 2) * 0.5) * 1.1 * dt; pushOut(q, 0.4, colliders); m.position.x = q.x; m.position.z = q.z;
+      m.rotation.z = Math.sin(t * 4) * 0.06; animHuman(m, t, 1.2); h.away += dt;
+      if (h.away > 6) { scene.remove(m); HIGHS.splice(n, 1); }
+    }
+  }
+}
 function ordersFrame(dt) {
   const noStock = S.st.deals === 0 && !totalOf(S.bag);
   if (orders.length < maxOrders() && !noStock && listedProds().length) {
@@ -1709,6 +1840,7 @@ function ordersFrame(dt) {
       const pp = here(), dx = pp.x - o.spot.x, dz = pp.z - o.spot.z;
       if (dx * dx + dz * dz < 400) o.npc.rotation.y += angDiff(o.npc.rotation.y, Math.atan2(dx, dz)) * Math.min(1, dt * 4);
       o.bc.userData.ring.scale.setScalar(1 + Math.sin(performance.now() / 300) * 0.12);
+      animHuman(o.npc, performance.now() / 1000, 0);
     }
   }
 }
@@ -2832,7 +2964,7 @@ actions.dealGo = () => {
     sfx.cash(); toast(`💰 ${c.name} betaalt <b>${eur(tot)}</b>`, 'good');
     deal = null; panelName = null; panelFn = null; $('ov').classList.remove('open');
     if (o.guards) { releaseGuards(o, true); heat = 100; toast('🚔 De agenten springen tevoorschijn! Ren!', 'bad'); }
-    const npc = o.npc; o.npc = null; dropOrder(o); if (npc) { setTimeout(() => scene.remove(npc), 1500); }
+    const npc = o.npc; o.npc = null; dropOrder(o); if (npc) startHigh(npc, o.prod, fxOf(key));
     copsSeeDeal(); if (c.nerv) heat = Math.min(100, heat + 12);
     relock(); saveState();
   } else {
@@ -3388,7 +3520,7 @@ function frame(now) {
     mgFrame(dt);
     if (!panelName && !phoneOpen) interFrame();
     hudAcc += dt; if (hudAcc > 0.1) { hudAcc = 0; hudFrame(); }
-    if (tuneRoof) tuneRoof.visible = !inTuneShop(here().x, here().z); drawMini(); wpReached(); if (panelName === 'map') drawBig();
+    highFrame(dt); particlesFrame(dt); if (tuneRoof) tuneRoof.visible = !inTuneShop(here().x, here().z); drawMini(); wpReached(); if (panelName === 'map') drawBig();
     if (phoneOpen && phoneTab === 'menu' && (dealAcc += dt) > 0.5) { dealAcc = 0; const dc = $('dealCard'); if (dc) dc.innerHTML = dealerCardHTML(); }
     audioFrame(dt, carSpeed(), P.inCar && !P.inside, window.__chaseNear || 0, rain, P.inside);
   } else if (!playing) { entitiesFrame(dt, t); }
@@ -3510,7 +3642,7 @@ ArcadeCore.cheat('🧼 Voor iedereen witwassen', async () => {
 // begin: stad bevolken en de titelscène laten draaien
 spawnTraffic(12); spawnPeds(20); spawnCops(2, 2);
 buildCar(); setLabTier(0); hudFrame();
-if (location.hash === '#debug') window.__s2 = { camLook, P_bed, P_atm, bust, portalRT, renderer, lp: () => labPortal && { vis: labPortal.visible, y: labPortal.position.toArray(), p: labPortal.parent && labPortal.parent.type, rtw: portalRT.width }, setHeat: (v) => { heat = v; }, doors, colliders, labHouses, enterLab, kokMissingNow: () => (S.recipe ? kokMissing(S.recipe) : []), payReceive, bagCapNow: () => bagCap(), rob, phpNow: () => php, tryShoot, heatNow: () => heat, interactables, labBoxes, dealerNPCs, peds, drug, useDrug, cookNPCs, labItems, IXv: () => IX, get S() { return S; }, P, C, orders, cops, footCops, traffic, actions, keys, openPanel, openDeal, newOrder, acceptOrder, start, bust, THREE, scene, camera, renderer, get heat() { return heat; }, set heat(v) { heat = v; }, get chase() { return chase; }, setRain(v) { rain = rainTarget = v; rainT = 999; }, buildCar, parkCar, labItemsRefresh, setLabTier, enterLab, leaveLab, enterCar, exitCar, P_cook, cookUI, gain, addXP, saveState, orderList: () => orders, interactables };
+if (location.hash === '#debug') window.__s2 = { startHigh, makeHuman, HIGHS, camLook, P_bed, P_atm, bust, portalRT, renderer, lp: () => labPortal && { vis: labPortal.visible, y: labPortal.position.toArray(), p: labPortal.parent && labPortal.parent.type, rtw: portalRT.width }, setHeat: (v) => { heat = v; }, doors, colliders, labHouses, enterLab, kokMissingNow: () => (S.recipe ? kokMissing(S.recipe) : []), payReceive, bagCapNow: () => bagCap(), rob, phpNow: () => php, tryShoot, heatNow: () => heat, interactables, labBoxes, dealerNPCs, peds, drug, useDrug, cookNPCs, labItems, IXv: () => IX, get S() { return S; }, P, C, orders, cops, footCops, traffic, actions, keys, openPanel, openDeal, newOrder, acceptOrder, start, bust, THREE, scene, camera, renderer, get heat() { return heat; }, set heat(v) { heat = v; }, get chase() { return chase; }, setRain(v) { rain = rainTarget = v; rainT = 999; }, buildCar, parkCar, labItemsRefresh, setLabTier, enterLab, leaveLab, enterCar, exitCar, P_cook, cookUI, gain, addXP, saveState, orderList: () => orders, interactables };
 requestAnimationFrame(frame);
   </script>
   <script type="module" src="../auth.js?v=819c6f2cf3"></script>
