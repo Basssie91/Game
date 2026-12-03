@@ -2983,7 +2983,7 @@ const payDone = () => { try { return new Set(JSON.parse(localStorage.getItem(PAY
 const payMark = (id) => { try { localStorage.setItem(PAYKEY, JSON.stringify([...payDone(), id].slice(-80))); } catch (e) { /* */ } };
 function payCardHTML() {
   const ok = window.ArcadePay && ArcadePay.ready();
-  return `<div class="card"><h3>💸 Geld sturen</h3>${ok ? `<div class="mini">Je bent ingelogd als <b>${ArcadePay.myName().replace(/</g, '&lt;')}</b>. Kies een speler uit de lijst (alle spelers met een naam op de ranglijst). De ontvanger moet ingelogd zijn om het geld te krijgen.</div>
+  return `<div class="card"><h3>💸 Geld sturen</h3>${ok ? `<div class="mini">Je bent ingelogd als <b>${ArcadePay.myName().replace(/</g, '&lt;')}</b>. Kies een speler uit de lijst (alle spelers met een naam op de ranglijst). Je kunt alleen sturen wat op je <b>bank</b> staat (nu ${eur(S.bank)}). De ontvanger moet ingelogd zijn om het geld te krijgen.</div>
     <select id="payName" style="width:100%;margin-top:8px;padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:#0b0d15;color:#fff;font-size:13px"><option value="">Spelers laden…</option></select>
     <input id="payAmt" type="number" min="10" max="50000" step="10" placeholder="Bedrag (€10 tot €50.000)" style="width:100%;margin-top:6px;padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:#0b0d15;color:#fff;font-size:13px">
     <button class="btn" style="margin-top:8px;padding:7px 12px;font-size:13px" data-pa="paysend">💸 Versturen</button><div class="mini" id="payMsg" style="margin-top:6px"></div>`
@@ -3003,7 +3003,7 @@ async function paySend() {
   const name = $('payName').value.trim(), amt = Math.round(Number($('payAmt').value));
   if (!name) return say('Kies eerst een speler uit de lijst.', true);
   if (!(amt >= 10 && amt <= 50000)) return say('Het bedrag moet tussen €10 en €50.000 liggen.', true);
-  if (amt > S.cash) return say('Zoveel geld heb je niet.', true);
+  if (amt > S.bank) return say('Zoveel geld staat er niet op je bank. Je kunt alleen sturen wat op je bank staat (zet cash eerst bij de pinautomaat op de bank).', true);
   let sent; try { sent = (JSON.parse(localStorage.getItem('arcade_pay_sent')) || []).filter((t) => Date.now() - t < 864e5); } catch (e) { sent = []; }
   if (sent.length >= 10) return say('Je hebt vandaag al 10 keer geld gestuurd. Probeer het morgen weer.', true);
   payBusy = true; say('Bezig…');
@@ -3012,7 +3012,7 @@ async function paySend() {
     if (!to) { say('Geen speler gevonden met die naam. Hij of zij moet ingelogd zijn en een naam hebben.', true); payBusy = false; return; }
     if (to.name.toLowerCase() === ArcadePay.myName().toLowerCase()) { say('Je kunt niet naar jezelf sturen.', true); payBusy = false; return; }
     await ArcadePay.send(to, amt);
-    S.cash -= amt; sent.push(Date.now()); try { localStorage.setItem('arcade_pay_sent', JSON.stringify(sent)); } catch (e) { /* */ }
+    S.bank -= amt; sent.push(Date.now()); try { localStorage.setItem('arcade_pay_sent', JSON.stringify(sent)); } catch (e) { /* */ }
     saveState(); sfx.cash(); say(`✅ ${eur(amt)} gestuurd aan ${to.name}. Hij of zij krijgt het zodra Schedule 2 open is.`, false); $('payAmt').value = '';
     toast(`💸 Je stuurde ${eur(amt)} naar ${to.name}`, 'good');
   } catch (e) {
