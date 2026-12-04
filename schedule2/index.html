@@ -2325,7 +2325,7 @@ function P_atm() {
     <div class="mini" style="margin:10px 0 6px">OPNEMEN (bank &rarr; cash)</div><div class="row">${[100, 1000, 10000, 'all'].map((v) => `<button class="btn alt" data-a="atmWd" data-n="${v}" ${S.bank < 1 ? 'disabled' : ''}>${v === 'all' ? 'Alles' : eur(v)}</button>`).join('')}</div>`;
 }
 function regCashActions() {
-actions.cashN = (d) => { cashN = d.n === 'all' ? 'all' : +d.n; rerender(); };
+actions.cashN = (d) => { cashN = d.n === 'all' ? 'all' : +d.n; saveOpts(); rerender(); };
 actions.atmDep = (d) => { const left = atmLeft(), want = d.n === 'all' ? Infinity : +d.n, amt = Math.floor(Math.min(want, S.cash, left)); if (amt < 1) { toast(left < 1 ? 'Je daglimiet is op. Probeer het morgen weer.' : 'Je hebt geen cash', 'bad'); sfx.bad(); return; } S.cash -= amt; S.bank += amt; S.atm.used += amt; sfx.cash(); toast(`🏦 ${eur(amt)} op de bank gezet`, 'good'); saveState(); rerender(); };
 actions.atmWd = (d) => { const want = d.n === 'all' ? Infinity : +d.n, amt = Math.floor(Math.min(want, S.bank)); if (amt < 1) return; S.bank -= amt; S.cash += amt; sfx.cash(); toast(`💵 ${eur(amt)} opgenomen (cash kan worden afgepakt!)`, 'msg'); saveState(); rerender(); };
 }
@@ -3055,7 +3055,10 @@ function mgFinish() {
 }
 
 // ---------- Inventory (ox-stijl): rugzak + kast, slepen en neerzetten ----------
-let hotSel = 0, moveN = 'all', selSlot = null, dragFrom = null, lastShift = false;
+const OPT0 = (() => { try { return JSON.parse(localStorage.getItem('s2_opts')) || {}; } catch (e) { return {}; } })();   // onthoudt je inventory-keuzes
+const optN = (v, d) => (v === 'all' || (Number.isFinite(v) && v >= 1) ? v : d);
+function saveOpts() { try { localStorage.setItem('s2_opts', JSON.stringify({ moveN, shopN, cashN })); } catch (e) { /* */ } }
+let hotSel = 0, moveN = optN(OPT0.moveN, 'all'), selSlot = null, dragFrom = null, lastShift = false;
 function syncSlots(inv, arr, minLen) {
   if (inv === S.bag) { const c = Math.floor(S.cash); if (c > 0) inv['cash:eur'] = c; else delete inv['cash:eur']; }   // je cash staat altijd in 1 vakje
   while (arr.length < minLen) arr.push(null);
@@ -3080,7 +3083,7 @@ function P_inv() {
     <div class="invmid"><div class="mini">AANTAL</div>${[['1', 1], ['5', 5], ['Alles', 'all']].map(([l, v]) => `<button class="btn ${moveN === v ? '' : 'alt'}" data-a="mvN" data-n="${v}">${l}</button>`).join('')}<input id="mvNIn" type="number" min="1" max="9999" placeholder="eigen" value="${[1, 5, 'all'].includes(moveN) ? '' : moveN}" title="Typ zelf een aantal" style="width:100%;padding:6px 4px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:#0b0d15;color:#fff;font-size:14px;text-align:center"><div class="mini" style="margin-top:10px">PRULLENBAK</div><div class="slot trash" data-a="slot" data-inv="trash" data-i="0" title="Sleep een item hierheen (of klik item, dan hier) om het weg te gooien"><span class="si">🗑️</span></div><div class="mini" style="margin-top:10px">GELD</div>${[['€100', 100], ['€1K', 1000], ['€10K', 10000], ['Alles', 'all']].map(([l, v]) => `<button class="btn ${cashN === v ? '' : 'alt'}" data-a="cashN" data-n="${v}">${l}</button>`).join('')}</div>
     <div class="invcol">${lab ? `<div class="invh"><b>📦 Kast</b><span>${st} stuks</span></div><div class="wbar"><i style="width:100%;opacity:0.35"></i></div><div class="igrid">${S.ss.map((k, i) => slotHTML('st', i, k, k ? S.stash[k] : 0)).join('')}</div>` : `<div class="invh"><b>📦 Kast</b><span>–</span></div><div class="wbar"><i style="width:0"></i></div><div class="noinv">Je kast staat in je lab.<br>Ga naar binnen om spullen mee te nemen of weg te leggen.</div>`}</div></div>`;
 }
-let shopN = 1;
+let shopN = optN(OPT0.shopN, 1); if (shopN === 'all') shopN = 1;
 const MKEYS = Object.keys(INGS).filter((id) => !INGS[id].wild).map((id) => 'ing:' + id), GKEYS = [...Object.keys(WEAPONS).map((id) => 'gun:' + id), ...Object.keys(AMMO).map((id) => 'amo:' + id)];
 const marketCtx = { keys: MKEYS, ammo: false }, gunCtx = { keys: GKEYS, ammo: true };
 const adminCtx = { keys: [], ammo: true, admin: true };
@@ -3131,11 +3134,12 @@ function P_store(title, sub, bulk) {
     <div class="invcol"><div class="invh"><b>${title.slice(0, 2)} Schappen</b><span>onbeperkt</span></div><div class="wbar"><i style="width:100%;opacity:0.35"></i></div>
       <div class="igrid">${shopCtx.keys.map((k, i) => shopSlotHTML(i, k)).join('')}</div></div></div>`;
 }
-actions.shN = (d) => { shopN = +d.n; rerender(); };
+actions.shN = (d) => { shopN = +d.n; saveOpts(); rerender(); };
 $('panel').addEventListener('input', (e) => {   // zelf een aantal typen
   const v = Math.floor(+e.target.value);
   if (e.target.id === 'shNIn') shopN = v >= 1 ? Math.min(9999, v) : 1;
   else if (e.target.id === 'mvNIn') moveN = v >= 1 ? Math.min(9999, v) : 'all';
+  saveOpts();
 });
 function trashItem(f) {
   const inv = f.inv === 'bag' ? S.bag : S.stash, key = (f.inv === 'bag' ? S.bs : S.ss)[f.i];
@@ -3145,7 +3149,7 @@ function trashItem(f) {
   if (!confirm(`${n}× ${label(key)} weggooien? Dit kan niet ongedaan worden.`)) return;
   addInv(inv, key, -n); if (isGun(key) && !S.bag[key] && !(S.stash && S.stash[key])) delete S.weapons[key.slice(4)]; sfx.click(); toast(`🗑️ ${n}× ${label(key)} weggegooid`, 'msg');
 }
-let cashN = 1000;
+let cashN = optN(OPT0.cashN, 1000);
 function moveCash(from, to) {
   if (to === 'st' && !P.inside) return;
   const have = from === 'bag' ? Math.floor(S.cash) : (S.stash['cash:eur'] || 0), amt = cashN === 'all' ? have : Math.min(cashN, have);
@@ -3170,7 +3174,7 @@ function moveItem(f, t) {
   sfx.click();
 }
 function slotMove(f, t) { moveItem(f, t); selSlot = null; syncAll(); rerender(); }
-actions.mvN = (d) => { moveN = d.n === 'all' ? 'all' : +d.n; rerender(); };
+actions.mvN = (d) => { moveN = d.n === 'all' ? 'all' : +d.n; saveOpts(); rerender(); };
 actions.slot = (d) => {
   const s = { inv: d.inv, i: +d.i }, a = s.inv === 'bag' ? S.bs : s.inv === 'shop' ? shopCtx.keys : s.inv === 'trash' ? [] : S.ss;
   if (s.inv === 'trash') { if (selSlot) slotMove(selSlot, s); return; }
