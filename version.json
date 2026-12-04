@@ -6,6 +6,10 @@
    "d": "2026-12-04",
    "items": [
     {
+     "t": "📦 Schedule 2: de tuinman heeft nu een eigen voorraadkast op het eiland. Hij legt de Dauwbloemen daar in (niet meer in je lab-kast), en jij moet ze zelf komen ophalen",
+     "g": "schedule2"
+    },
+    {
      "t": "🚁 Schedule 2: nieuwe helikopter-besturing! Shift = omhoog, Ctrl = omlaag, Q/E = links/rechts draaien, A/D = bocht naar links/rechts, X = uitstappen",
      "g": "schedule2"
     },
