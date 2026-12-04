@@ -66,9 +66,8 @@ button { font-family: inherit; }
 #panel.wide { width: min(1040px, 100%); }
 #panel.xl { width: min(1400px, 100%); }
 #panel.xl .invwrap { gap: 28px; }
-#panel.xl .invcol:last-child { flex: 2; }
-#panel.xl .invcol:last-child .igrid { grid-template-columns: repeat(8, 1fr); max-height: 60vh; }
-#panel.xl .invcol:first-child .igrid { grid-template-columns: repeat(6, 1fr); }
+#panel.xl .invcol { flex: 1; }
+#panel.xl .igrid { grid-template-columns: repeat(7, 1fr); gap: 8px; max-height: 60vh; }
 .invwrap { display: flex; gap: 14px; align-items: flex-start; }
 .invcol { flex: 1; min-width: 0; }
 .invmid { display: flex; flex-direction: column; gap: 8px; width: 74px; padding-top: 28px; text-align: center; }
