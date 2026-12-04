@@ -2137,7 +2137,7 @@ let showHeli = null;
   const tg = new THREE.Sprite(new THREE.SpriteMaterial({ map: neonTex('VERKOPER', '#ff2bd6', 384, 96), transparent: true, depthWrite: false, fog: false })); tg.scale.set(1.6, 0.4, 1); tg.position.y = 2.35; m.add(tg);
 })();
 // ---- het Dauw-eiland ----
-const plants = [], FLD = { x: ISL.x + 8, z: ISL.z + 4 }, REGROW = 1440;
+const plants = [], FLD = { x: ISL.x + 8, z: ISL.z + 4 }, RESET_AT = 15 * 60;   // elke speeldag om 15:00 groeien alle planten terug
 (function buildIsland() {
   const sand = new THREE.Mesh(new THREE.CylinderGeometry(ISL.r, ISL.r + 6, 1.4, 56), plain(0xd9c48a, 1)); sand.position.set(ISL.x, -0.64, ISL.z); scene.add(sand);
   const grass = new THREE.Mesh(new THREE.CircleGeometry(ISL.r - 8, 48), plain(0x2d6a3a, 1)); grass.rotation.x = -Math.PI / 2; grass.position.set(ISL.x, 0.07, ISL.z); scene.add(grass);
@@ -2196,7 +2196,10 @@ function gardenerFrame(dt) {
   m.position.set(G.x, 0.08, G.z); m.rotation.y = G.hd; animHuman(m, performance.now() / 1000, spd);
 }
 const absMin = () => (S.day - 1) * 1440 + S.tm;
-const plantReady = (i) => S.fld[i] == null || absMin() - S.fld[i] >= REGROW || absMin() < S.fld[i];
+const lastReset = () => Math.floor((absMin() - RESET_AT) / 1440) * 1440 + RESET_AT;   // het laatste 15:00-moment
+const plantReady = (i) => S.fld[i] == null || S.fld[i] < lastReset();
+const nextResetTxt = () => { const m = Math.round((RESET_AT - S.tm + 1440) % 1440) || 1440; return `${Math.floor(m / 60)} uur en ${m % 60} min`; };
+function plantsReset() { if (!S.heli && !S.gardener) return; toast('🌸 Het is 15:00: alle planten op het <b>Dauw-eiland</b> zijn gereset en staan weer vol!', 'good'); sfx.good(); }
 // ---- plukken: elke plant 1 voor 1, met een animatie van 2 seconden ----
 let PICK = null;
 const pickEl = document.createElement('div');
@@ -2218,8 +2221,17 @@ function bloemFrame(dt) {
     S.fld[k] = absMin(); pl.bloom.visible = false; addInv(S.bag, 'ing:bloem', 2); syncSlots(S.bag, S.bs, bagSlotsN()); sfx.good();
     for (let j = 0; j < 8; j++) emit(pl.x, 0.8, pl.z, rnd(-1.5, 1.5), rnd(1, 3), rnd(-1.5, 1.5), 0.8, 0x7dffd2, 4);
     const left = plants.filter((q, i) => plantReady(i)).length;
-    toast(left ? `🌸 +2 Dauwbloemen <span class="mini">(${S.bag['ing:bloem']} bij je · nog ${left} planten)</span>` : `🌸 +2 Dauwbloemen. <b>Het veld is leeg!</b> Over ongeveer 1 dag groeit alles terug.`, 'good'); saveState();
+    toast(left ? `🌸 +2 Dauwbloemen <span class="mini">(${S.bag['ing:bloem']} bij je · nog ${left} planten)</span>` : `🌸 +2 Dauwbloemen. <b>Het veld is leeg!</b> Om 15:00 groeit alles terug.`, 'good'); saveState();
   }
+}
+function P_tuin() {
+  const ready = plants.filter((p, k) => plantReady(k)).length;
+  let h = `<h2>🧑‍🌾 Tuinman <button class="x" data-a="close">✕</button></h2>`;
+  if (!S.gardener) h += `<div class="sub">"Ik ken dit eiland als mijn broekzak. Zal ik je planten bijhouden? Ik pluk het veld leeg zodra er iets groeit en leg de Dauwbloemen in mijn kast hier op het eiland (2 per plant). Jij komt ze ophalen. Goede hulp is niet goedkoop, hè."</div>
+    <div class="row" style="gap:6px;align-items:center;margin-bottom:10px"><span class="mini">Betalen met:</span><button class="btn ${payMode === 'pin' ? '' : 'alt'}" style="padding:5px 10px;font-size:12px" data-a="payMode" data-m="pin">💳 Pin ${eur(S.bank)}</button><button class="btn ${payMode === 'cash' ? '' : 'alt'}" style="padding:5px 10px;font-size:12px" data-a="payMode" data-m="cash">💵 Cash ${eur(S.cash)}</button></div>
+    <div class="card"><h3>🧑‍🌾 Tuinman inhuren</h3><p>Eenmalig, geen loon. Hij werkt zolang jij speelt. De planten groeien elke dag om 15:00 terug. De bloemen komen in zijn <b>kast op het eiland</b>: je moet ze zelf komen ophalen.</p><button class="btn big" data-a="gardenHire" ${payAvail() < GARDENERPRICE ? 'disabled' : ''}>Inhuren · ${eur(GARDENERPRICE)}</button></div>`;
+  else h += `<div class="sub">"Ik hou je veld bij, baas. Komt goed."</div><div class="card"><h3>Jouw tuinman <span class="chip sel">in dienst</span></h3><p>🕒 Planten worden elke dag om <b>15:00</b> gereset (nog ${nextResetTxt()} speeltijd), dan krijg je een melding.<br>Planten klaar: <b>${ready}/${plants.length}</b><br>Tot nu toe in zijn kast gelegd: <b>${S.gdTotal || 0}</b> Dauwbloemen<br>Bloemen in zijn kast: <b>${S.islStash || 0}</b> (haal ze op bij de kast naast hem)</p><div class="mini">Hij plukt 2 bloemen per plant. Zelf plukken met de minigames levert tot 4 per plant op.</div></div>`;
+  $('panel').innerHTML = h;
 }
 function takeIslStash() {
   const n = S.islStash || 0; if (n < 1) { toast('📦 De kast is nog leeg', 'msg'); return; }
@@ -3848,6 +3860,7 @@ function sim(dt, t) {
   rainT -= dt; if (rainT <= 0) { rainTarget = rainTarget ? 0 : 1; rainT = rainTarget ? rnd(50, 100) : rnd(100, 240); }
   rain += (rainTarget - rain) * Math.min(1, dt * 0.25);
   prevTm = S.tm; S.tm += dt * MINPS;
+  if (prevTm < 900 && S.tm >= 900) plantsReset();
   for (const p of PROPS) if (S.props[p.id] != null) S.props[p.id] = Math.min(p.rent * 3, S.props[p.id] + p.rent * dt * MINPS / 1440);
   if (S.tm >= 1440) { S.tm -= 1440; S.day++; payWages(); }
   if (P.heli) flyHeli(dt); else if (P.inCar) driveCar(dt); else moveFoot(dt);
