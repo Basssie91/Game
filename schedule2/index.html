@@ -3141,10 +3141,9 @@ function trashItem(f) {
   const inv = f.inv === 'bag' ? S.bag : S.stash, key = (f.inv === 'bag' ? S.bs : S.ss)[f.i];
   if (!key || !inv[key]) return;
   if (isCash(key)) { toast('💵 Geld kun je niet weggooien', 'bad'); sfx.bad(); return; }
-  if (isGun(key)) { toast('🔫 Wapens kun je niet weggooien', 'bad'); sfx.bad(); return; }
   const n = moveN === 'all' ? inv[key] : Math.min(+moveN, inv[key]);
   if (!confirm(`${n}× ${label(key)} weggooien? Dit kan niet ongedaan worden.`)) return;
-  addInv(inv, key, -n); sfx.click(); toast(`🗑️ ${n}× ${label(key)} weggegooid`, 'msg');
+  addInv(inv, key, -n); if (isGun(key) && !S.bag[key] && !(S.stash && S.stash[key])) delete S.weapons[key.slice(4)]; sfx.click(); toast(`🗑️ ${n}× ${label(key)} weggegooid`, 'msg');
 }
 let cashN = 1000;
 function moveCash(from, to) {
