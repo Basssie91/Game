@@ -2027,11 +2027,11 @@ function makeHeli() {
   box(0.2, 0.2, 0.2, emis(0xff2020, 2), 0, 3.4, -6.3, g); box(0.2, 0.2, 0.2, emis(0x39ff88, 2), 1.3, 1.6, 0.4, g);
   g.userData.rotor = rotor; g.userData.tr = tr; g.rotation.order = 'YXZ'; return g;
 }
-const HC = { x: PADS.roof.x, y: PADS.roof.y, z: PADS.roof.z, hd: Math.PI, vx: 0, vz: 0, vy: 0, alt: 0, empty: 0, rot: 0, pad: 'roof', mesh: null, tilt: 0, roll: 0 };
+const HC = { x: PADS.roof.x, y: PADS.roof.y, z: PADS.roof.z, hd: Math.PI, vx: 0, vz: 0, vy: 0, alt: 0, empty: 0, rot: 0, pad: 'roof', mesh: null, tilt: 0, roll: 0, call: 0 };
 function placeHeli(id) { const p = PADS[id] || PADS.roof; HC.x = p.x; HC.z = p.z; HC.y = p.y; HC.hd = id === 'isl' ? 0 : Math.PI; HC.vx = HC.vz = HC.vy = 0; HC.alt = 0; HC.empty = 0; HC.pad = p.id; S.heliPad = p.id; }
 function heliInit() {
   if (!HC.mesh) { HC.mesh = makeHeli(); scene.add(HC.mesh); }
-  placeHeli(S.heliPad === 'isl' ? 'isl' : 'roof'); HC.rot = 0; HC.mesh.visible = !!S.heli;
+  placeHeli(S.heliPad === 'isl' ? 'isl' : 'roof'); HC.rot = 0; HC.call = 0; HC.mesh.visible = !!S.heli;
 }
 function heliAbort() { P.heli = false; if (S.heli && !padOf(HC)) placeHeli('roof'); }
 function heliEnter() {
@@ -2070,6 +2070,7 @@ let plantT = 0;
 function heliFrame(dt) {
   const H = HC, m = H.mesh; if (!m) return;
   m.visible = !!S.heli;
+  if (H.call > 0) { H.call -= dt; if (!onIsland(P.x, P.z, 2) || P.heli) H.call = 0; else if (H.call <= 0) { H.call = 0; placeHeli('isl'); toast('🚁 Je helikopter staat op het platform van het eiland', 'good'); sfx.good(); } }
   H.rot += ((P.heli ? 40 : 0) - H.rot) * Math.min(1, dt * (P.heli ? 1.2 : 0.6));
   m.userData.rotor.rotation.y += H.rot * dt; m.userData.tr.rotation.x += H.rot * 1.4 * dt;
   if (S.heli && !P.heli) {   // niemand erin: op een platform blijft hij staan, ergens anders verdwijnt hij na 5 seconden
@@ -2179,6 +2180,14 @@ function P_heli() {
   else h += `<div class="card"><h3>🚁 Jouw helikopter <span class="chip sel">van jou</span></h3><p>Hij staat nu op ${HC.pad === 'isl' ? PADS.isl.n : PADS.roof.n}.</p>${HC.pad === 'roof' ? '' : '<button class="btn" data-a="heliBack">Laat hem terugbrengen naar je dak (gratis)</button>'}</div>
     <div class="card"><h3>Hoe werkt het?</h3><p>Op je dak: stap in met <b>E</b>, vlieg met <b>W/A/S/D</b>, <b>Spatie</b> omhoog en <b>Shift</b> omlaag. Landen kan alleen op een platform. Staat hij langer dan <b>5 seconden</b> leeg ergens anders, dan verdwijnt hij en staat hij weer op je dak.</p></div>`;
   $('panel').innerHTML = h;
+}
+// ---- helikopter bellen: sta je op het eiland zonder heli, dan komt hij naar het eilandplatform ----
+const heliCanCall = () => S.heli && !P.heli && !P.inside && onIsland(P.x, P.z, 2) && HC.pad !== 'isl';
+function heliCallHTML() {
+  if (!S.heli || P.inside || !onIsland(P.x, P.z, 2)) return '';
+  if (HC.call > 0) return `<div class="card"><h3>🚁 Helikopter onderweg</h3><p>Hij is over ongeveer ${Math.ceil(HC.call)} seconden op het platform van het eiland.</p></div>`;
+  if (HC.pad === 'isl') return '';
+  return `<div class="card"><h3>🚁 Helikopter bellen</h3><p>Sta je op het eiland zonder helikopter? Bel hem: hij komt na 10 seconden naar het landingsplatform.</p><button class="btn" data-a="heliCall">📞 Bel mijn helikopter</button></div>`;
 }
 function heliMiniWorld(ctx) {
   ctx.fillStyle = 'rgba(217,196,138,0.5)'; ctx.beginPath(); ctx.arc(ISL.x, ISL.z, ISL.r, 0, TAU); ctx.fill();
@@ -2767,6 +2776,10 @@ function dealerRun() {
 
 // ================= Paneel-systeem =================
 const actions = {};
+actions.heliCall = () => {
+  if (!heliCanCall() || HC.call > 0) return;
+  HC.call = 10; sfx.click(); toast('📞 Je helikopter komt eraan (10 seconden)…', 'msg'); rerender();
+};
 actions.heliBuy = () => {
   if (S.heli || lvl() < HELILVL || !payNow(HELIPRICE)) return;
   S.heli = true; placeHeli('roof'); HC.mesh.visible = true; sfx.buy(); toast('🚁 Helikopter gekocht! Hij staat op het dak van je Loods (trap aan de zijkant).', 'good'); saveState(); rerender();
@@ -3232,7 +3245,7 @@ function renderPhone() {
     const L = lvl();
     const dl = U('dealer') > 0 ? `<div id="dealCard">${dealerCardHTML()}</div>` : '';
     const kok = U('cook') > 0 ? `<div class="card"><h3>👨‍🍳 Wat moet je kok koken?</h3><div class="row" style="margin-top:6px">${PIDS.filter((p) => PRODUCTS[p].lvl <= L).map((p) => `<button class="btn ${S.recipe && S.recipe.prod === p ? '' : 'alt'}" style="padding:6px 10px;font-size:12px" data-pa="kok" data-p="${p}">${PRODUCTS[p].e} ${PRODUCTS[p].n}</button>`).join('')}</div><div class="mini" style="margin-top:8px">Ingrediënten (${S.recipe ? S.recipe.adds.length : 0}/${addSlots()})</div><div class="row" style="margin-top:4px">${Object.keys(ADDS).map((k) => { const a = ADDS[k], lock = a.lvl > L, on = !!(S.recipe && S.recipe.adds.includes(k)); return `<button class="btn ${on ? '' : 'alt'}" style="padding:5px 9px;font-size:11px" ${lock ? 'disabled' : `data-pa="kokadd" data-p="${k}"`}>${lock ? '🔒' : on ? '✅' : '➕'} ${a.n}</button>`; }).join('')}</div><div class="row" style="margin-top:8px"><button class="btn ${S.cookRest ? '' : 'alt'}" style="padding:6px 10px;font-size:12px" data-pa="rest">${S.cookRest ? '☀️ Weer aan het werk' : '😴 Laat kok rusten'}</button></div><div class="mini" style="margin-top:6px">${S.recipe ? 'Nu: ' + PRODUCTS[S.recipe.prod].e + ' ' + PRODUCTS[S.recipe.prod].n : 'Kies wat hij moet koken.'}</div>${kokPhoneStock()}</div>` : '';
-    b.innerHTML = dl + kok + `<div class="mini" style="margin:8px 0">Zet een product <b>UIT</b> als je het niet maakt: klanten sturen je dan geen bestelling ervoor.</div>` + PIDS.map((p) => {
+    b.innerHTML = heliCallHTML() + dl + kok + `<div class="mini" style="margin:8px 0">Zet een product <b>UIT</b> als je het niet maakt: klanten sturen je dan geen bestelling ervoor.</div>` + PIDS.map((p) => {
       const P0 = PRODUCTS[p], open = P0.lvl <= L, on = !S.unl[p];
       return `<div class="card" style="display:flex;align-items:center;gap:8px;padding:8px 10px;${open ? '' : 'opacity:.45'}"><span style="font-size:22px">${open ? P0.e : '🔒'}</span><div style="flex:1"><b>${open ? P0.n : 'Level ' + P0.lvl}</b><div class="mini">${open ? (on ? 'Te koop · klanten mogen bestellen' : 'Niet te koop') : 'Nog niet ontgrendeld'}</div></div>${open ? `<button class="btn ${on ? '' : 'alt'}" style="padding:6px 12px;font-size:12px" data-pa="list" data-p="${p}">${on ? '✅ Aan' : '⛔ Uit'}</button>` : ''}</div>`;
     }).join('') + (listedProds().length ? '' : '<div class="mini bad" style="margin-top:8px">Je hebt alles uit staan: er komen geen nieuwe bestellingen.</div>');
