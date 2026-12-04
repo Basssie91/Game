@@ -1601,7 +1601,7 @@ const DAYSEC = 480;   // een speeldag = 8 minuten
 const MINPS = 1440 / DAYSEC;
 const carSpeed = () => C.vx * Math.sin(C.hd) + C.vz * Math.cos(C.hd);
 const here = () => (P.inside ? { x: HOME_DOOR.x, z: HOME_DOOR.z + 3 } : P.heli ? HC : P.inCar ? C : P);
-const worldPaused = () => !playing || pauseOv || phoneOpen || panelName === 'deal' || panelName === 'busted' || panelName === 'map' || panelName === 'tune' || panelName === 'heli';
+const worldPaused = () => !playing || pauseOv || phoneOpen || panelName === 'deal' || panelName === 'busted' || panelName === 'map' || panelName === 'tune' || panelName === 'heli' || panelName === 'pluk';
 const nightF = () => 1 - dayF();
 function dayF() { const h = S.tm / 60; return sstep(6, 8, h) * (1 - sstep(17.5, 19.5, h)); }
 const clockTxt = () => { const m = Math.floor(S.tm) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
@@ -2157,21 +2157,90 @@ const plants = [], FLD = { x: ISL.x + 8, z: ISL.z + 4 }, REGROW = 1440;
 })();
 const absMin = () => (S.day - 1) * 1440 + S.tm;
 const plantReady = (i) => S.fld[i] == null || absMin() - S.fld[i] >= REGROW || absMin() < S.fld[i];
-function pickPlant(i) {
-  if (!plantReady(i)) return;
-  S.fld[i] = absMin(); addInv(S.bag, 'ing:bloem', 2); syncSlots(S.bag, S.bs, bagSlotsN()); plants[i].bloom.visible = false; sfx.good();
-  for (let k = 0; k < 8; k++) emit(plants[i].x, 0.8, plants[i].z, rnd(-1.5, 1.5), rnd(1, 3), rnd(-1.5, 1.5), 0.8, 0x7dffd2, 4);
-  const left = plants.filter((p, k) => plantReady(k)).length;
-  toast(left ? `🌸 +2 Dauwbloemen <span class="mini">(${S.bag['ing:bloem']} bij je · nog ${left} planten)</span>` : `🌸 +2 Dauwbloemen. <b>Het veld is leeg!</b> Over ongeveer 1 dag groeit alles terug.`, 'good');
-  saveState();
+// ---- plukken: 1x op E, daarna minigames tot het veld leeg is ----
+const PK_TYPES = ['timing', 'mash', 'seq', 'hold'], DIRK = { KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r' }, DIRG = { u: '⬆️', d: '⬇️', l: '⬅️', r: '➡️' };
+let pluk = null, pkHold = false;
+function startPluk() {
+  const q = []; for (let k = 0; k < plants.length; k++) if (plantReady(k)) q.push(k);
+  if (!q.length) { toast('🌸 Het veld is leeg. Over ongeveer 1 dag groeit alles terug.', 'bad'); return; }
+  for (let k = q.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [q[k], q[j]] = [q[j], q[k]]; }
+  pluk = { q, i: 0, got: 0, st: 'play', g: null, t: 0, res: null, last: '' };
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  pkNext(); openPanel('pluk', P_pluk);
 }
+function pkNext() {
+  const types = PK_TYPES.filter((t) => t !== pluk.last), type = types[Math.floor(Math.random() * types.length)]; pluk.last = type;
+  const g = { type, t: 0 };
+  if (type === 'timing') { g.pos = Math.random(); g.dir = Math.random() < 0.5 ? 1 : -1; g.sp = 0.8 + Math.random() * 0.6; g.c = 0.2 + Math.random() * 0.6; g.hw = 0.09; g.lim = 7; }
+  else if (type === 'mash') { g.taps = 0; g.target = 14; g.lim = 3; }
+  else if (type === 'seq') { g.seq = Array.from({ length: 5 }, () => 'udlr'[Math.floor(Math.random() * 4)]); g.idx = 0; g.ok = 0; g.lim = 6; }
+  else { g.y = 0.1; g.vy = 0; g.ph = Math.random() * 6; g.inside = 0; g.hw = 0.14; g.lim = 4.2; g.c = 0.5; }
+  pluk.g = g; pluk.st = 'play'; rerender();
+}
+function pkFinish(s) {
+  if (!pluk || pluk.st !== 'play') return;
+  s = clamp(s, 0, 1); const n = s >= 0.9 ? 4 : s >= 0.65 ? 3 : s >= 0.35 ? 2 : 1, idx = pluk.q[pluk.i];
+  S.fld[idx] = absMin(); addInv(S.bag, 'ing:bloem', n); syncSlots(S.bag, S.bs, bagSlotsN()); plants[idx].bloom.visible = false; pluk.got += n;
+  for (let k = 0; k < 8; k++) emit(plants[idx].x, 0.8, plants[idx].z, rnd(-1.5, 1.5), rnd(1, 3), rnd(-1.5, 1.5), 0.8, 0x7dffd2, 4);
+  if (n >= 3) sfx.good(); else sfx.click();
+  pluk.res = { n, s }; pluk.st = 'res'; pluk.t = 1.1; rerender();
+}
+function endPluk() { if (!pluk) return; const got = pluk.got; pluk = null; pkHold = false; if (got > 0) { saveState(); toast(`🌸 Je hebt ${got} Dauwbloemen geplukt (${S.bag['ing:bloem'] || 0} bij je)`, 'good'); } }
+const PKINFO = { timing: ['🎯 Timing', 'Druk op <b>Spatie</b> (of E) als de witte streep in het groene stukje zit.'], mash: ['💨 Snel plukken', 'Tik zo snel mogelijk op <b>Spatie</b> (of E) om de plant los te trekken!'], seq: ['🧭 Volgorde', 'Druk de pijltjes in de juiste volgorde met <b>W/A/S/D</b> of de pijltoetsen.'], hold: ['🤲 Zacht trekken', 'Houd <b>Spatie</b> ingedrukt om te stijgen, laat los om te zakken. Blijf in het groene stuk!'] };
+function P_pluk() {
+  if (!pluk) return;
+  const total = pluk.q.length, bar = 'position:relative;height:38px;background:#161820;border-radius:10px;border:1px solid rgba(255,255,255,0.18);overflow:hidden;margin:10px 0';
+  let h = `<h2>🌸 Dauwbloemen plukken <button class="x" data-a="pkStop">✕</button></h2><div class="mini" style="margin-bottom:8px">Plant ${Math.min(pluk.i + 1, total)} van ${total} · 🌸 ${pluk.got} geplukt</div>`;
+  if (pluk.st === 'done') h += `<div class="card" style="text-align:center"><div style="font-size:40px">🌸</div><h3>Het veld is leeg!</h3><p>Je plukte <b>${pluk.got}</b> Dauwbloemen. Over ongeveer 1 dag groeit alles terug.</p><button class="btn big" data-a="pkStop">Verder</button></div>`;
+  else if (pluk.st === 'res') { const r = pluk.res; h += `<div class="card" style="text-align:center"><div style="font-size:42px">🌸 ×${r.n}</div><h3>${r.s >= 0.9 ? 'Perfect!' : r.s >= 0.65 ? 'Goed' : r.s >= 0.35 ? 'Matig' : 'Slordig'}</h3><div class="mini">${r.n} Dauwbloem${r.n > 1 ? 'en' : ''}</div></div>`; }
+  else {
+    const g = pluk.g, inf = PKINFO[g.type];
+    h += `<div class="sub"><b>${inf[0]}</b> · ${inf[1]}</div><div class="meter"><i id="pkTime" style="width:100%"></i></div>`;
+    if (g.type === 'timing') h += `<div style="${bar}"><div style="position:absolute;top:0;bottom:0;left:${(g.c - g.hw) * 100}%;width:${g.hw * 200}%;background:rgba(57,255,136,0.55);border-left:2px solid #39ff88;border-right:2px solid #39ff88"></div><div id="pkCur" style="position:absolute;top:0;bottom:0;width:5px;left:${g.pos * 100}%;background:#fff;box-shadow:0 0 8px #fff"></div></div><div class="row" style="justify-content:center"><button class="btn big" data-a="pkHit" style="min-width:200px">PLUK!</button></div>`;
+    else if (g.type === 'mash') h += `<div style="${bar}"><div id="pkFill" style="position:absolute;top:0;bottom:0;left:0;width:0;background:linear-gradient(90deg,#27e8ff,#7dffd2)"></div></div><div class="row" style="justify-content:center"><button class="btn big" data-a="pkHit" style="min-width:200px">TREK! <span id="pkTaps">0</span>/${g.target}</button></div>`;
+    else if (g.type === 'seq') h += `<div id="pkSeq" style="display:flex;gap:8px;justify-content:center;font-size:34px;margin:12px 0"></div><div class="row" style="justify-content:center;gap:6px">${['l', 'u', 'd', 'r'].map((d) => `<button class="btn alt" data-a="pkDir" data-d="${d}" style="min-width:56px">${DIRG[d]}</button>`).join('')}</div>`;
+    else h += `<div style="display:flex;gap:14px;justify-content:center;align-items:flex-end;margin:10px 0"><div style="position:relative;width:60px;height:190px;background:#161820;border-radius:10px;border:1px solid rgba(255,255,255,0.18);overflow:hidden"><div id="pkWin" style="position:absolute;left:0;right:0;bottom:0;height:${g.hw * 200}%;background:rgba(57,255,136,0.55);border-top:2px solid #39ff88;border-bottom:2px solid #39ff88"></div><div id="pkMark" style="position:absolute;left:8px;right:8px;height:8px;bottom:0;background:#fff;border-radius:4px;box-shadow:0 0 8px #fff"></div></div><button class="btn big" data-hold="1" style="height:90px;min-width:150px;touch-action:none;user-select:none">🤲 HOUDEN</button></div>`;
+  }
+  $('panel').innerHTML = h;
+  if (pluk.st === 'play' && pluk.g.type === 'seq') pkSeqDraw();
+}
+function pkSeqDraw() { const g = pluk.g, el = $('pkSeq'); if (el) el.innerHTML = g.seq.map((d, i) => `<span style="opacity:${i < g.idx ? 0.25 : 1};${i === g.idx ? 'transform:scale(1.25);filter:drop-shadow(0 0 8px #7dffd2)' : ''}">${DIRG[d]}</span>`).join(''); }
+function pkSeqKey(d) { const g = pluk.g; if (d === g.seq[g.idx]) { g.ok++; sfx.click(); } else { sfx.bad(); shake = Math.max(shake, 0.25); } g.idx++; if (g.idx >= g.seq.length) pkFinish(g.ok / g.seq.length); else pkSeqDraw(); }
+function pkTimingHit() { const g = pluk.g, d = Math.abs(g.pos - g.c); pkFinish(d <= g.hw ? 1 - (d / g.hw) * 0.35 : Math.max(0, 0.35 - (d - g.hw) * 2)); }
+function plukKey(e) {
+  if (!pluk || pluk.st !== 'play') return;
+  const g = pluk.g, hit = e.code === 'Space' || e.code === 'KeyE';
+  if (g.type === 'timing' && hit) pkTimingHit(); else if (g.type === 'mash' && hit) { g.taps++; sfx.click(); } else if (g.type === 'seq' && DIRK[e.code]) pkSeqKey(DIRK[e.code]);
+}
+function plukFrame(dt) {
+  if (!pluk) return;
+  if (panelName !== 'pluk') { endPluk(); return; }
+  if (pluk.st === 'res') { if ((pluk.t -= dt) <= 0) { pluk.i++; if (pluk.i >= pluk.q.length) { pluk.st = 'done'; saveState(); sfx.good(); rerender(); } else pkNext(); } return; }
+  if (pluk.st !== 'play') return;
+  const g = pluk.g; g.t += dt; const tb = $('pkTime'); if (tb) tb.style.width = Math.max(0, (1 - g.t / g.lim) * 100) + '%';
+  if (g.type === 'timing') {
+    g.pos += g.dir * g.sp * dt; if (g.pos > 1) { g.pos = 1; g.dir = -1; } else if (g.pos < 0) { g.pos = 0; g.dir = 1; }
+    const c = $('pkCur'); if (c) c.style.left = g.pos * 100 + '%'; if (g.t >= g.lim) pkFinish(0);
+  } else if (g.type === 'mash') {
+    const f = $('pkFill'); if (f) f.style.width = Math.min(100, g.taps / g.target * 100) + '%'; const t = $('pkTaps'); if (t) t.textContent = g.taps;
+    if (g.taps >= g.target * 1.15 || g.t >= g.lim) pkFinish(g.taps / g.target);
+  } else if (g.type === 'seq') { if (g.t >= g.lim) pkFinish(g.ok / g.seq.length); }
+  else {
+    const hold = pkHold || keys.Space || keys.KeyE; g.vy = clamp(g.vy + (hold ? 2.4 : -1.9) * dt, -0.8, 0.8); g.y += g.vy * dt; if (g.y < 0) { g.y = 0; g.vy = 0; } if (g.y > 1) { g.y = 1; g.vy = 0; }
+    g.c = 0.5 + 0.3 * Math.sin(g.t * 1.7 + g.ph); if (Math.abs(g.y - g.c) < g.hw) g.inside += dt;
+    const m = $('pkMark'), w = $('pkWin'); if (m) m.style.bottom = `calc(${g.y * 100}% - 4px)`; if (w) w.style.bottom = (g.c - g.hw) * 100 + '%';
+    if (g.t >= g.lim) pkFinish(g.inside / 3.4);
+  }
+}
+$('panel').addEventListener('pointerdown', (e) => { if (e.target.closest && e.target.closest('[data-hold]')) pkHold = true; });
+addEventListener('pointerup', () => { pkHold = false; });
 function heliInteract(out) {
   if (S.heli && !P.inside) { const d = Math.hypot(P.x - HC.x, P.z - HC.z); if (d < 7 && Math.abs(P.y - HC.y) < 3.5) out.push({ d: d - 1, t: '🚁 In de helikopter stappen', run: heliEnter }); }
   const dd = Math.hypot(P.x - HSPOT.x, P.z - HSPOT.z); if (dd < 3.4) out.push({ d: dd, t: '🚁 Praat met de helikopterverkoper', run: () => openPanel('heli', P_heli) });
   if (onIsland(P.x, P.z)) {
-    let best = -1, bd = 2.2, ready = 0;
+    let best = -1, bd = 2.6, ready = 0;
     for (let k = 0; k < plants.length; k++) if (plantReady(k)) { ready++; const d = Math.hypot(P.x - plants[k].x, P.z - plants[k].z); if (d < bd) { bd = d; best = k; } }
-    if (best >= 0) out.push({ d: bd - 0.5, t: `🌸 Dauwbloemen plukken (${ready} planten klaar)`, run: () => pickPlant(best) });
+    if (best >= 0) out.push({ d: bd - 0.5, t: `🌸 Dauwbloemen plukken (${ready} planten klaar)`, run: startPluk });
   }
 }
 function P_heli() {
@@ -2778,6 +2847,9 @@ function dealerRun() {
 
 // ================= Paneel-systeem =================
 const actions = {};
+actions.pkStop = () => { closePanel(); };
+actions.pkHit = () => { if (!pluk || pluk.st !== 'play') return; if (pluk.g.type === 'timing') pkTimingHit(); else if (pluk.g.type === 'mash') { pluk.g.taps++; sfx.click(); } };
+actions.pkDir = (d) => { if (pluk && pluk.st === 'play' && pluk.g.type === 'seq') pkSeqKey(d.d); };
 actions.heliCall = () => {
   if (!heliCanCall() || HC.call > 0) return;
   HC.call = 10; sfx.click(); toast('📞 Je helikopter komt eraan (10 seconden)…', 'msg'); rerender();
@@ -3799,7 +3871,7 @@ function frame(now) {
   doorsFrame(dt);
   if (playing) {
     if (!worldPaused()) sim(dt, t);
-    mgFrame(dt);
+    mgFrame(dt); plukFrame(dt);
     if (!panelName && !phoneOpen) interFrame();
     hudAcc += dt; if (hudAcc > 0.1) { hudAcc = 0; hudFrame(); }
     highFrame(dt); particlesFrame(dt); if (tuneRoof) tuneRoof.visible = !inTuneShop(here().x, here().z); drawMini(); wpReached(); if (panelName === 'map') drawBig();
@@ -3878,6 +3950,7 @@ addEventListener('keydown', (e) => {
   const rep = e.repeat; keys[e.code] = true; if (rep) return;
   if (panelName === 'cook' && cookUI.mode === 'game' && (e.code === 'Space' || e.code === 'KeyE')) return actions.mgStop();
   if (panelName === 'steal' && rob.mode === 'time' && (e.code === 'Space' || e.code === 'KeyE')) return actions.stStop();
+  if (panelName === 'pluk' && e.code !== 'Escape') return plukKey(e);
   if (e.code === 'Escape') { if (panelName === 'deal') actions.dealBye(); else if (panelName) closePanel(); else if (phoneOpen) closePhone(); return; }
   if (e.code === 'Tab') return toggleInv();
   if (e.code === PHONE_KEY) { if (phoneOpen) closePhone(); else if (!panelName && !pauseOv) openPhone(); return; }
