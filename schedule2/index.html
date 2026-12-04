@@ -2185,6 +2185,7 @@ const CRATE = { x: FLD.x - 13, z: FLD.z + 4.5 }, GARDENERPRICE = 500000, GD = { 
   HOUSE.zz = new THREE.Sprite(new THREE.SpriteMaterial({ map: neonTex('Zzz', '#8fb4e8', 192, 96), transparent: true, depthWrite: false, fog: false })); HOUSE.zz.scale.set(1.1, 0.55, 1); HOUSE.zz.position.set(18.6, 2.0, 445.8); HOUSE.zz.visible = false; scene.add(HOUSE.zz);
   neonSign('TUINHUIS', '#7dffd2', hx1 + 0.4, 4.4, hcz, -Math.PI / 2, 4, 1.1);
 })();
+const GSPD = 8;   // loopsnelheid van de tuinman
 function gardenerFrame(dt) {
   const G = GD, m = G.mesh; if (!m) return; let spd = 0;
   const go = (tx, tz, sp) => { const dx = tx - G.x, dz = tz - G.z, d = Math.hypot(dx, dz); if (d < 0.25) return true; G.x += dx / d * sp * dt; G.z += dz / d * sp * dt; G.hd = Math.atan2(dx, dz); spd = sp * 1.4; return false; };
@@ -2192,21 +2193,21 @@ function gardenerFrame(dt) {
   if (S.gardener) {
     const work = G.carried > 0 || plants.some((_, k) => plantReady(k) && !(PICK && PICK.k === k));
     if (G.wi >= 0 && work) {   // wakker worden en het huis uit
-      G.sleep = false; if (G.wi === 0 || go(W[G.wi - 1].x, W[G.wi - 1].z, 2.4)) G.wi--;
+      G.sleep = false; if (G.wi === 0 || go(W[G.wi - 1].x, W[G.wi - 1].z, GSPD)) G.wi--;
     } else if (G.st === 'idle' || G.st === 'home') {
       let best = -1, bd = 1e9;
       for (let k = 0; k < plants.length; k++) if (plantReady(k) && !(PICK && PICK.k === k)) { const d = Math.hypot(plants[k].x - G.x, plants[k].z - G.z); if (d < bd) { bd = d; best = k; } }
-      if (best >= 0 && G.carried < 12) { G.tgt = best; G.st = 'walk'; }
+      if (best >= 0 && G.carried < 60) { G.tgt = best; G.st = 'walk'; }
       else if (G.carried > 0) G.st = 'depo';
       else {   // niets te doen: naar huis, het huis in en op bed liggen
         G.st = 'home';
-        if (G.wi < W.length - 1) { if (go(W[G.wi + 1].x, W[G.wi + 1].z, 2.4)) G.wi++; }
+        if (G.wi < W.length - 1) { if (go(W[G.wi + 1].x, W[G.wi + 1].z, GSPD)) G.wi++; }
         else { G.sleep = true; G.hd = Math.PI / 2; }
       }
     } else if (G.st === 'depo') {
-      if (go(CRATE.x, CRATE.z - 1.4, 2.4)) { S.islStash = (S.islStash || 0) + G.carried; S.gdTotal = (S.gdTotal || 0) + G.carried; toast(`🧑‍🌾 Je tuinman legde <b>${G.carried} Dauwbloemen</b> in zijn kast op het eiland`, 'good'); G.carried = 0; saveState(); G.st = 'idle'; }
+      if (go(CRATE.x, CRATE.z - 1.4, GSPD)) { S.islStash = (S.islStash || 0) + G.carried; S.gdTotal = (S.gdTotal || 0) + G.carried; toast(`🧑‍🌾 Je tuinman legde <b>${G.carried} Dauwbloemen</b> in zijn kast op het eiland`, 'good'); G.carried = 0; saveState(); G.st = 'idle'; }
     } else if (G.st === 'walk') {
-      if (!plantReady(G.tgt)) G.st = 'idle'; else if (go(plants[G.tgt].x - 0.5, plants[G.tgt].z, 2.4)) { G.st = 'pick'; G.t = 1.4; }
+      if (!plantReady(G.tgt)) G.st = 'idle'; else if (go(plants[G.tgt].x - 0.5, plants[G.tgt].z, GSPD)) { G.st = 'pick'; G.t = 0.35; }
     } else if (G.st === 'pick') {
       if ((G.t -= dt) <= 0) {
         if (plantReady(G.tgt)) { S.fld[G.tgt] = absMin(); plants[G.tgt].bloom.visible = false; G.carried += 2; sfx.click(); }
