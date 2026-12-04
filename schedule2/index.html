@@ -4030,6 +4030,23 @@ if (IS_TOUCH) {
 ArcadeCore.cheat('💰 +€10.000', () => { gain(10000); });
 ArcadeCore.cheat('⬆️ Een level omhoog', () => { if (lvl() < 9) addXP(XPT[lvl() + 1] - S.xp); });
 ArcadeCore.cheat('🚨 Politie weg', () => { heat = 0; });
+ArcadeCore.cheat('🎁 Alle items (gratis)', () => { if (!playing) { toast('Start eerst het spel', 'bad'); return; } openPanel('aitems', P_aitems); });
+// admin: overzicht met alle items, gratis te pakken
+function P_aitems() {
+  const btns = (k, ns) => ns.map((n) => `<button class="btn" style="padding:4px 9px;font-size:12px" data-a="aiAdd" data-k="${k}" data-n="${n}">+${n}</button>`).join(' ');
+  const row = (name, k, ns) => `<div class="sgrow"><span>${name}</span><span>${btns(k, ns)}</span></div>`;
+  let h = `<h2>🎁 Alle items <button class="x" data-a="close">✕</button></h2><div class="sub">Admin: alles hier is gratis. Het komt in je tas.</div>`;
+  h += `<div class="card"><h3>💊 Producten (★5, zonder toevoeging)</h3>${PIDS.map((id) => row(`${PRODUCTS[id].e} ${PRODUCTS[id].n}`, mkKey(id, 5, []), [1, 10, 50])).join('')}</div>`;
+  h += `<div class="card"><h3>🧪 Ingrediënten</h3>${Object.keys(INGS).map((id) => row(`${INGS[id].e} ${INGS[id].n}`, 'ing:' + id, [10, 50, 200])).join('')}</div>`;
+  h += `<div class="card"><h3>🔫 Wapens & kogels</h3>${Object.keys(WEAPONS).map((id) => row(`${WEAPONS[id].e} ${WEAPONS[id].n}`, 'gun:' + id, [1]) ).join('')}${Object.keys(AMMO).map((id) => row(`${AMMO[id].e} ${AMMO[id].n}`, 'amo:' + id, [24, 100])).join('')}</div>`;
+  const lab = Object.keys(ITEMS).map((k) => `<button class="btn ${S.lab.has[k] ? 'alt' : ''}" style="padding:5px 10px;font-size:12px" data-a="aiLab" data-k="${k}" ${S.lab.has[k] ? 'disabled' : ''}>${ITEMS[k].e} ${ITEMS[k].n}${S.lab.has[k] ? ' ✓' : ''}</button>`).join(' ');
+  h += `<div class="card"><h3>🏠 Lab-spullen & hulp</h3><div style="display:flex;flex-wrap:wrap;gap:6px">${lab}<button class="btn ${S.heli ? 'alt' : ''}" style="padding:5px 10px;font-size:12px" data-a="aiHeli" ${S.heli ? 'disabled' : ''}>🚁 Helikopter${S.heli ? ' ✓' : ''}</button><button class="btn ${S.gardener ? 'alt' : ''}" style="padding:5px 10px;font-size:12px" data-a="aiGard" ${S.gardener ? 'disabled' : ''}>🧑‍🌾 Tuinman${S.gardener ? ' ✓' : ''}</button></div></div>`;
+  $('panel').innerHTML = h;
+}
+actions.aiAdd = (d) => { const n = +d.n; if (isGun(d.k)) { S.weapons[d.k.slice(4)] = true; if (S.bag[d.k]) { toast('Dat wapen heb je al', 'msg'); return; } } addInv(S.bag, d.k, n); syncSlots(S.bag, S.bs, bagSlotsN()); sfx.good(); toast(`🎁 +${n} ${label(d.k)}`, 'good'); saveState(); };
+actions.aiLab = (d) => { S.lab.has[d.k] = true; if (typeof labItemsRefresh === 'function') labItemsRefresh(); sfx.buy(); saveState(); rerender(); };
+actions.aiHeli = () => { S.heli = true; if (HC.mesh) HC.mesh.visible = true; placeHeli('roof'); sfx.buy(); toast('🚁 Helikopter staat op het dak van je loods', 'good'); saveState(); rerender(); };
+actions.aiGard = () => { S.gardener = true; GD.st = 'idle'; sfx.buy(); saveState(); rerender(); };
 ArcadeCore.cheat('🧼 Voor iedereen witwassen', async () => {
   if (!window.ArcadeAdminTools) { toast('Laad de pagina opnieuw met Ctrl+F5 (oude versie in je browser)', 'bad'); return; }
   if (!confirm('Weet je het zeker? Al het cash (op zak en in de kast) van ALLE spelers gaat naar hun bank. Dit kan niet ongedaan worden gemaakt.')) return;
