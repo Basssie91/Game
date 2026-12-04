@@ -6,6 +6,10 @@
    "d": "2026-12-04",
    "items": [
     {
+     "t": "📍 Schedule 2: het spel onthoudt nu waar je bent! Als je de pagina ververst of afsluit sta je daarna weer op dezelfde plek: in de stad, op het eiland, in je lab, in je auto of in je helikopter (ook in de lucht). Je auto en je helikopter staan ook nog waar je ze liet",
+     "g": "schedule2"
+    },
+    {
      "t": "📦 Schedule 2: de tuinman heeft nu een eigen voorraadkast op het eiland. Hij legt de Dauwbloemen daar in (niet meer in je lab-kast), en jij moet ze zelf komen ophalen",
      "g": "schedule2"
     },

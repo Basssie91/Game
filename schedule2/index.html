@@ -758,6 +758,11 @@ function loadState() {
 }
 function saveState() {
   S.saved = Date.now();
+  if (playing) {   // waar je bent, je auto en je helikopter: na een refresh sta je er weer
+    S.loc = { x: P.x, z: P.z, y: P.y, yaw: P.yaw, ins: P.inside, car: P.inCar, heli: P.heli };
+    S.car = { x: C.x, z: C.z, hd: C.hd };
+    if (S.heli) S.heliPos = { x: HC.x, y: HC.y, z: HC.z, hd: HC.hd };
+  }
   try {
     const held = Object.assign({}, S.stash);   // wat je dealer onderweg heeft, staat in het opslagbestand nog gewoon in je kast
     if (typeof dealerNPCs !== 'undefined') for (const d of dealerNPCs) for (const c of d.carry) held[c.key] = (held[c.key] || 0) + c.n;
@@ -3886,7 +3891,18 @@ function applyState() {
   drug.act = null; drug.t = 0; drug.dose = {}; for (const o of orders.slice()) dropOrder(o); heat = 0; chase = false; susp = 0; caughtT = 0; orderTimer = 5; wpId = 0; lastObj = ''; WPS.length = 0;
   for (const c of cops.concat(footCops)) setPatrol(c);
   const L = lvl(); spawnCops(Math.min(6, 2 + Math.floor(L / 2)), Math.min(6, 2 + Math.floor(L / 2)));
+  restoreLoc();
   renderPhoneDot(); hudFrame();
+}
+function restoreLoc() {
+  const L = S.loc; if (!L || !isFinite(L.x) || !isFinite(L.z)) return;
+  if (S.car && isFinite(S.car.x) && isFinite(S.car.z)) { C.x = S.car.x; C.z = S.car.z; C.hd = S.car.hd || 0; C.vx = C.vz = 0; }
+  const hp = S.heliPos;
+  if (S.heli && hp && isFinite(hp.x) && isFinite(hp.z) && (L.heli || padOf(hp))) { HC.x = hp.x; HC.y = hp.y; HC.z = hp.z; HC.hd = hp.hd || 0; HC.vx = HC.vz = HC.vy = 0; HC.alt = Math.max(0, HC.y - heliFloor(HC.x, HC.z)); const pd = padOf(HC); if (pd) HC.pad = pd.id; }
+  if (L.heli && S.heli) { P.heli = true; P.yaw = HC.hd; camHd = HC.hd; camX = HC.x - Math.sin(HC.hd) * 15; camZ = HC.z - Math.cos(HC.hd) * 15; }
+  else if (L.car) { P.inCar = true; camHd = C.hd; camX = C.x - Math.sin(C.hd) * 7; camZ = C.z - Math.cos(C.hd) * 7; }
+  else if (L.ins) { P.inside = true; P.x = L.x; P.z = L.z; P.yaw = L.yaw || 0; P.pitch = 0; }
+  else { P.x = L.x; P.z = L.z; P.y = L.y || 0; P.yaw = L.yaw || 0; P.pitch = 0; }
 }
 function start(cont) {
   initAudio();
