@@ -2586,8 +2586,8 @@ function moveFoot(dt) {
   if (P.stepT <= 0 && spd > 1) { P.stepT = 2.3; sfx.step(); }
 }
 const BRKM = [1, 1.6, 2.4, 3.6, 5.5];
-function driveCar(dt) {
-  const i = inputAxes(), fx = Math.sin(C.hd), fz = Math.cos(C.hd), lx = fz, lz = -fx;
+function driveCar(dt, free) {   // free = niemand zit erin: de auto rolt uit
+  const i = free ? { x: 0, z: 0, sprint: false, hand: false } : inputAxes(), fx = Math.sin(C.hd), fz = Math.cos(C.hd), lx = fz, lz = -fx;
   let vf = C.vx * fx + C.vz * fz;
   const top = carTop(), acc = carAcc(), gm = 1 + 0.2 * U('tires');
   // sturen (D = rechts = heading kleiner)
@@ -2706,10 +2706,10 @@ function enterLab() {
 function leaveLab() {
   fadeDo(() => { doorPulse(labHouses[S.lab.tier].door, 3); P.inside = false; P.x = HOME_DOOR.x; P.z = HOME_DOOR.z + 2.6; P.yaw = Math.PI; P.pitch = 0; P.vx = P.vz = 0; });
 }
-function enterCar() { camLook.yaw = 0; camLook.pitch = 0; camLook.t = 0; P.inCar = true; C.vx = C.vz = 0; sfx.door(); closeTip(); }
+function enterCar() { camLook.yaw = 0; camLook.pitch = 0; camLook.t = 0; P.inCar = true; sfx.door(); closeTip(); }
 function exitCar() {
   const hd = C.hd, lx = Math.cos(hd), lz = -Math.sin(hd);
-  P.x = C.x + lx * 2.5; P.z = C.z + lz * 2.5; pushOut(P, 0.5, colliders); P.yaw = hd + Math.PI; P.pitch = 0; P.vx = P.vz = 0; P.inCar = false; C.vx = C.vz = 0; sfx.door();
+  P.x = C.x + lx * 2.5; P.z = C.z + lz * 2.5; pushOut(P, 0.5, colliders); P.yaw = hd + Math.PI; P.pitch = 0; P.vx = C.vx * 0.5; P.vz = C.vz * 0.5; P.inCar = false; sfx.door();   // je springt eruit, de auto rolt zelf uit
 }
 let tipShown = false; function closeTip() { if (!tipShown) { tipShown = true; toast('🚗 W/S = gas en rem, A/D = sturen, Spatie = handrem', 'msg'); } }
 function labAct(k) {
@@ -3765,6 +3765,7 @@ function sim(dt, t) {
   for (const p of PROPS) if (S.props[p.id] != null) S.props[p.id] = Math.min(p.rent * 3, S.props[p.id] + p.rent * dt * MINPS / 1440);
   if (S.tm >= 1440) { S.tm -= 1440; S.day++; payWages(); }
   if (P.heli) flyHeli(dt); else if (P.inCar) driveCar(dt); else moveFoot(dt);
+  if (!P.inCar && (Math.abs(C.vx) + Math.abs(C.vz) > 0.05 || Math.abs(C.steer) > 0.01)) driveCar(dt, true);
   heliFrame(dt);
   labWalk(dt);
   if (!P.inside) entitiesFrame(dt, t);
