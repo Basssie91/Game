@@ -3079,8 +3079,15 @@ function P_inv() {
 let shopN = 1;
 const MKEYS = Object.keys(INGS).filter((id) => !INGS[id].wild).map((id) => 'ing:' + id), GKEYS = [...Object.keys(WEAPONS).map((id) => 'gun:' + id), ...Object.keys(AMMO).map((id) => 'amo:' + id)];
 const marketCtx = { keys: MKEYS, ammo: false }, gunCtx = { keys: GKEYS, ammo: true };
+const adminCtx = { keys: [], ammo: true, admin: true };
 let shopCtx = marketCtx;
 function shopInfo(key) {
+  if (shopCtx.admin) {   // admin-winkel: alles gratis
+    if (isGun(key)) return { e: WEAPONS[key.slice(4)].e, n: WEAPONS[key.slice(4)].n, price: 0, lvl: 0, stack: false, owned: !!S.weapons[key.slice(4)] };
+    if (isAmo(key)) return { e: AMMO[key.slice(4)].e, n: AMMO[key.slice(4)].n, price: 0, lvl: 0, stack: true };
+    if (isIng(key)) return { e: INGS[key.slice(4)].e, n: INGS[key.slice(4)].n, price: 0, lvl: 0, stack: true };
+    return { e: PRODUCTS[pk(key).p].e, n: PRODUCTS[pk(key).p].n + ' ★5', price: 0, lvl: 0, stack: true };
+  }
   const id = key.slice(4);
   if (isIng(key)) return { e: INGS[id].e, n: INGS[id].n, price: ingPrice(id), lvl: ingLvl(id), stack: true };
   if (isGun(key)) return { e: WEAPONS[id].e, n: WEAPONS[id].n, price: WEAPONS[id].price, lvl: WEAPONS[id].lvl, stack: false, owned: !!S.weapons[id] };
@@ -3090,6 +3097,12 @@ let payMode = 'pin'; try { if (localStorage.getItem('s2_paymode') === 'cash') pa
 actions.payMode = (d) => { payMode = d.m === 'cash' ? 'cash' : 'pin'; try { localStorage.setItem('s2_paymode', payMode); } catch (e) { /* */ } rerender(); };
 function buyShopKey(key, n) {
   const I = shopInfo(key), id = key.slice(4);
+  if (shopCtx.admin) {
+    if (I.owned) { toast(`Je hebt de ${I.n} al`, 'msg'); return; }
+    if (!I.stack) n = 1; n = Math.max(1, n); addInv(S.bag, key, n);
+    if (isGun(key)) { S.weapons[id] = true; addInv(S.bag, 'amo:' + id, WEAPONS[id].start); }
+    syncSlots(S.bag, S.bs, bagSlotsN()); sfx.good(); toast(`🎁 +${n} ${I.n}`, 'good'); saveState(); return;
+  }
   if (I.lvl > lvl()) { toast(`🔒 ${I.n} is er pas vanaf level ${I.lvl}`, 'bad'); sfx.bad(); return; }
   if (I.owned) { toast(`Je hebt de ${I.n} al`, 'bad'); sfx.bad(); return; }
   if (!I.stack) n = 1;
@@ -3102,7 +3115,7 @@ function buyShopKey(key, n) {
 }
 function shopSlotHTML(i, key) {
   const I = shopInfo(key), lock = I.lvl > lvl(), dead = lock || I.owned;
-  return `<div class="slot ${dead ? '' : 'has'} ${selSlot && selSlot.inv === 'shop' && selSlot.i === i ? 'selSlot' : ''}" data-a="slot" data-inv="shop" data-i="${i}" draggable="${dead ? 'false' : 'true'}" title="${I.n} · ${eur(I.price)}${I.stack ? ' per stuk' : ''}${lock ? ' · vanaf level ' + I.lvl : ''}" style="${dead ? 'opacity:.4' : ''}"><span class="si">${lock ? '🔒' : isGun(key) ? gunIcon(key.slice(4)) : isAmo(key) ? ammoIcon(key.slice(4)) : I.e}</span><span class="sc" style="color:#5dff9a">${I.owned ? '✓' : eur(I.price)}</span><span class="sl">${I.n}</span></div>`;
+  return `<div class="slot ${dead ? '' : 'has'} ${selSlot && selSlot.inv === 'shop' && selSlot.i === i ? 'selSlot' : ''}" data-a="slot" data-inv="shop" data-i="${i}" draggable="${dead ? 'false' : 'true'}" title="${I.n} · ${eur(I.price)}${I.stack ? ' per stuk' : ''}${lock ? ' · vanaf level ' + I.lvl : ''}" style="${dead ? 'opacity:.4' : ''}"><span class="si">${lock ? '🔒' : isGun(key) ? gunIcon(key.slice(4)) : isAmo(key) ? ammoIcon(key.slice(4)) : I.e}</span><span class="sc" style="color:#5dff9a">${I.owned ? '✓' : shopCtx.admin ? 'Gratis' : eur(I.price)}</span><span class="sl">${I.n}</span></div>`;
 }
 function P_market() { shopCtx = marketCtx; P_store('🛒 Supermarkt', 'Kassier: "Pak wat je nodig hebt." <b>Sleep</b> een product van <b>rechts naar links</b> naar je tas om het te kopen (of Shift+klik). Kies bovenin of je met pin (bank) of cash betaalt. De prijs per stuk staat erbij. Ingrediënten nemen geen ruimte in je tas in, geef ze daarna aan je kok.', true); }
 function P_store(title, sub, bulk) {
@@ -4157,15 +4170,12 @@ ArcadeCore.cheat('🚨 Politie weg', () => { heat = 0; });
 ArcadeCore.cheat('🎁 Alle items (gratis)', () => { if (!playing) { toast('Start eerst het spel', 'bad'); return; } openPanel('aitems', P_aitems); });
 // admin: overzicht met alle items, gratis te pakken
 function P_aitems() {
-  const btns = (k, ns) => ns.map((n) => `<button class="btn" style="padding:4px 9px;font-size:12px" data-a="aiAdd" data-k="${k}" data-n="${n}">+${n}</button>`).join(' ');
-  const row = (name, k, ns) => `<div class="sgrow"><span>${name}</span><span>${btns(k, ns)}</span></div>`;
-  let h = `<h2>🎁 Alle items <button class="x" data-a="close">✕</button></h2><div class="sub">Admin: alles hier is gratis. Het komt in je tas.</div>`;
-  h += `<div class="card"><h3>💊 Producten (★5, zonder toevoeging)</h3>${PIDS.map((id) => row(`${PRODUCTS[id].e} ${PRODUCTS[id].n}`, mkKey(id, 5, []), [1, 10, 50])).join('')}</div>`;
-  h += `<div class="card"><h3>🧪 Ingrediënten</h3>${Object.keys(INGS).map((id) => row(`${INGS[id].e} ${INGS[id].n}`, 'ing:' + id, [10, 50, 200])).join('')}</div>`;
-  h += `<div class="card"><h3>🔫 Wapens & kogels</h3>${Object.keys(WEAPONS).map((id) => row(`${WEAPONS[id].e} ${WEAPONS[id].n}`, 'gun:' + id, [1]) ).join('')}${Object.keys(AMMO).map((id) => row(`${AMMO[id].e} ${AMMO[id].n}`, 'amo:' + id, [24, 100])).join('')}</div>`;
+  if (!adminCtx.keys.length) adminCtx.keys = [...PIDS.map((id) => mkKey(id, 5, [])), ...Object.keys(INGS).map((id) => 'ing:' + id), ...GKEYS];
+  shopCtx = adminCtx;
+  P_store('🎁 Alle items (gratis)', 'Admin: net als in een winkel. <b>Sleep</b> een item van <b>rechts naar links</b> naar je tas (of Shift+klik). Alles is gratis, kies zelf het aantal in het midden.', true);
+  const pr = $('panel').querySelector('h2 .row'); if (pr) pr.remove();
   const lab = Object.keys(ITEMS).map((k) => `<button class="btn ${S.lab.has[k] ? 'alt' : ''}" style="padding:5px 10px;font-size:12px" data-a="aiLab" data-k="${k}" ${S.lab.has[k] ? 'disabled' : ''}>${ITEMS[k].e} ${ITEMS[k].n}${S.lab.has[k] ? ' ✓' : ''}</button>`).join(' ');
-  h += `<div class="card"><h3>🏠 Lab-spullen & hulp</h3><div style="display:flex;flex-wrap:wrap;gap:6px">${lab}<button class="btn ${S.heli ? 'alt' : ''}" style="padding:5px 10px;font-size:12px" data-a="aiHeli" ${S.heli ? 'disabled' : ''}>🚁 Helikopter${S.heli ? ' ✓' : ''}</button><button class="btn ${S.gardener ? 'alt' : ''}" style="padding:5px 10px;font-size:12px" data-a="aiGard" ${S.gardener ? 'disabled' : ''}>🧑‍🌾 Tuinman${S.gardener ? ' ✓' : ''}</button></div></div>`;
-  $('panel').innerHTML = h;
+  $('panel').insertAdjacentHTML('beforeend', `<div class="card" style="margin-top:10px"><h3>🏠 Lab-spullen & hulp</h3><div style="display:flex;flex-wrap:wrap;gap:6px">${lab}<button class="btn ${S.heli ? 'alt' : ''}" style="padding:5px 10px;font-size:12px" data-a="aiHeli" ${S.heli ? 'disabled' : ''}>🚁 Helikopter${S.heli ? ' ✓' : ''}</button><button class="btn ${S.gardener ? 'alt' : ''}" style="padding:5px 10px;font-size:12px" data-a="aiGard" ${S.gardener ? 'disabled' : ''}>🧑‍🌾 Tuinman${S.gardener ? ' ✓' : ''}</button></div></div>`);
 }
 actions.aiAdd = (d) => { const n = +d.n; if (isGun(d.k)) { S.weapons[d.k.slice(4)] = true; if (S.bag[d.k]) { toast('Dat wapen heb je al', 'msg'); return; } } addInv(S.bag, d.k, n); syncSlots(S.bag, S.bs, bagSlotsN()); sfx.good(); toast(`🎁 +${n} ${label(d.k)}`, 'good'); saveState(); };
 actions.aiLab = (d) => { S.lab.has[d.k] = true; if (typeof labItemsRefresh === 'function') labItemsRefresh(); sfx.buy(); saveState(); rerender(); };
