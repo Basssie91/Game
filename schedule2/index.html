@@ -784,7 +784,7 @@ const potCount = () => Math.min(1 + U('pots'), LABS[labTier()].pots);
 const batchUnits = () => 3 + 2 * U('batch') + labTier();
 const cookTime = () => 28 * (1 - 0.13 * U('speed')) * (1 - 0.06 * labTier());
 const addSlots = () => 1 + U('mix');
-const maxOrders = () => 2 + U('phone');
+const maxOrders = () => 2 + U('phone') + (EV && EV.id === 'feest' ? 2 : 0);
 const stealthF = () => (1 - 0.12 * U('stealth')) * dfx('stealth');
 
 // ---------- Voorraad ----------
@@ -1598,6 +1598,7 @@ const P = { y: 0, vy: 0, x: HOME_DOOR.x, z: -52.5, yaw: Math.PI, pitch: 0, vx: 0
 const C = { x: -33, z: -50.6, hd: Math.PI / 2, vx: 0, vz: 0, mesh: null, steer: 0 };
 let playing = false, panelName = null, phoneOpen = false, phoneTab = 'msg', pauseOv = false, shake = 0;
 let rain = 0, rainTarget = 0, rainT = 70;
+let EV = null, evT = 150, gang = [], gangT = 150;
 let heat = 0, chase = false, susp = 0, caughtT = 0, busting = false, wpId = 0, copFlash = 0;
 const orders = []; let orderTimer = 5, orderSeq = 1;
 const keys = {}; const touchIn = { x: 0, z: 0, sprint: false, brake: false, e: false, fire: false };
@@ -1845,7 +1846,7 @@ function ordersFrame(dt) {
   if (orders.length < maxOrders() && !noStock && listedProds().length) {
     orderTimer -= dt;
     if (orderTimer <= 0) {
-      const o = newOrder(S.st.deals === 0 && !orders.length); orders.push(o); orderTimer = rnd(16, 32) / (1 + 0.12 * U('phone'));
+      const o = newOrder(S.st.deals === 0 && !orders.length); orders.push(o); orderTimer = rnd(16, 32) / (1 + 0.12 * U('phone')) / (EV && EV.id === 'feest' ? 2.2 : 1);
       sfx.msg(); toast(`📱 ${o.amb ? '🚨 RISKANTE DEAL van 25 van' : o.big ? '🔥 GROTE BESTELLING van' : 'Nieuw bericht van'} <b>${o.cust.name}</b> <span class="mini">(${phoneKeyName()} = telefoon)</span>`, 'msg'); renderPhoneDot();
     }
   }
@@ -1875,7 +1876,7 @@ function policeLogic(dt) {
     for (const c of cops.concat(footCops)) if (c.mode === 'chase') setPatrol(c);
     chase = false; return;
   }
-  const night = nightF() > 0.5 ? 0.9 : 1, sr = (P.inCar ? 36 : 26) * stealthF() * night * propCover();
+  const night = nightF() > 0.5 ? 0.9 : 1, sr = (P.inCar ? 36 : 26) * stealthF() * night * propCover() * (EV && EV.id === 'controle' ? 1.35 : 1);
   let seen = false, nearChaser = 1e9, nChasing = 0, nearAny = 1e9;
   const all = cops.concat(footCops);
   for (const c of all) { const d = Math.hypot(c.x - pp.x, c.z - pp.z); nearAny = Math.min(nearAny, d); if (d < sr) seen = true; if (c.mode === 'chase') { nearChaser = Math.min(nearChaser, d); if (d < 110) nChasing++; } }
@@ -1885,7 +1886,7 @@ function policeLogic(dt) {
   if (heat > 0) {
     let dec = heat >= 40 ? (nearChaser > 75 ? 8 : nearChaser > 38 ? 3 : 0.5) : 5;
     if (seen && heat < 40) dec = 1.2;
-    heat = Math.max(0, heat - dec * dt * dfx('cool'));
+    heat = Math.max(0, heat - dec * dt * dfx('cool') * (EV && EV.id === 'storm' ? 1.6 : 1));
   }
   const was = chase; chase = heat >= 40;
   if (chase && !was) { toast('🚨 <b>De politie zit achter je aan!</b> Ren, rij of verstop je in je lab.', 'bad'); sfx.bad(); }
@@ -1918,7 +1919,7 @@ function bust(reason) {
   const had = totalOf(S.bag), seized = Math.floor(S.cash);   // al je cash op zak wordt afgepakt
   $('fade').style.opacity = 1;
   setTimeout(() => {
-    S.cash = 0; S.bag = gunsOnly(S.bag); S.st.busted++; heat = 0; susp = 0; caughtT = 0; chase = false; php = 100; armedChase = false; rob.w = null;
+    S.cash = 0; S.bag = gunsOnly(S.bag); S.st.busted++; heat = 0; susp = 0; caughtT = 0; chase = false; php = 100; armedChase = false; rob.w = null; clearGang();
     for (const c of cops.concat(footCops)) setPatrol(c);
     P.inCar = false; P.inside = false; P.x = HOME_DOOR.x; P.z = HOME_DOOR.z + 2.7; P.yaw = Math.PI; P.pitch = 0; P.vx = P.vz = 0; P.y = 0; P.vy = 0; heliAbort(); parkCar();
     S.tm += 150; for (const o of orders.slice()) if (o.state === 'active') dropOrder(o);
@@ -2395,12 +2396,15 @@ function rayTargets(ox, oy, oz, dx, dy, dz, range) {
   const wall = wallDist(ox, oz, dx, dz, range); let best = null;
   const test = (w, r, h) => {
     const sx = w.x - ox, sz = w.z - oz, s = (sx * dx + sz * dz) / l2; if (s < 0.3 || s > Math.min(range, wall)) return;
+    r += Math.min(1.1, s * 0.03);   // richthulp: verder weg is het doel iets "dikker", zo raak je makkelijker
     const px = ox + s * dx - w.x, pz = oz + s * dz - w.z; if (px * px + pz * pz > r * r) return;
-    const y = oy + s * dy; if (y < 0 || y > h) return;
+    const y = oy + s * dy; if (y < -0.3 || y > h + 0.3) return;
     if (!best || s < best.s) best = { w, s };
   };
-  for (const w of footCops) test(w, 0.55, 1.95);
-  for (const w of cops) test(w, 1.5, 1.7);
+  for (const w of footCops) test(w, 0.65, 1.95);
+  for (const w of cops) test(w, 1.6, 1.7);
+  for (const w of peds) if (!w.dead) test(w, 0.65, 1.95);
+  for (const w of gang) if (!w.dead) test(w, 0.65, 1.95);
   return { best, wall };
 }
 function killCop(w) {
@@ -2416,13 +2420,13 @@ function tryShoot() {
   if (!(ammoOf(id) > 0)) { toast('Geen kogels meer! Koop er bij de wapenshop.', 'bad'); fireCd = 0.6; sfx.click(); return; }
   addInv(S.bag, 'amo:' + id, -1); fireCd = W.rate; recoil = 1; sfx.shot(id); shake = Math.max(shake, id === 'shotgun' ? 0.35 : 0.14);
   const ox = P.x, oy = 1.68 + P.y, oz = P.z, rx = Math.cos(P.yaw), rz = -Math.sin(P.yaw);
-  let hitCop = false, kills = [];
+  let hitCop = false, hitOther = false, kills = [];
   for (let k = 0; k < W.pellets; k++) {
     const yaw = P.yaw + (Math.random() - 0.5) * W.spread * 2, pit = P.pitch + (Math.random() - 0.5) * W.spread * 2;
     const dx = -Math.sin(yaw) * Math.cos(pit), dy = Math.sin(pit), dz = -Math.cos(yaw) * Math.cos(pit);
     const r = rayTargets(ox, oy, oz, dx, dy, dz, W.range); let s = r ? r.wall : W.range;
     if (r && r.best) {
-      s = r.best.s; const w = r.best.w; w.hp = (w.hp == null ? (w.kind === 'cop' ? 8 : 3) : w.hp) - W.dmg; hitCop = true;
+      s = r.best.s; const w = r.best.w; w.hp = (w.hp == null ? (w.kind === 'cop' ? 5 : w.kind === 'ped' ? 1 : w.kind === 'gang' ? 3 : 2) : w.hp) - W.dmg; if (w.kind === 'cop' || w.kind === 'fcop') hitCop = true; else hitOther = true;
       if (w.hp <= 0 && !kills.includes(w)) kills.push(w);
     }
     if (k < 3) {
@@ -2432,8 +2436,9 @@ function tryShoot() {
     }
   }
   if (hitCop) { sfx.hit(); heat = 100; armedChase = true; }
+  else if (hitOther) sfx.hit();
   else { let near = false; for (const c of cops.concat(footCops)) if (Math.hypot(c.x - P.x, c.z - P.z) < 80) near = true; if (near) { heat = Math.max(heat, 100); armedChase = true; } else heat = Math.min(100, Math.max(heat, 0) + 10); }
-  for (const w of kills) killCop(w);
+  for (const w of kills) { if (w.kind === 'ped') killPed(w); else if (w.kind === 'gang') killGang(w); else killCop(w); }
   if (!(ammoOf(id) > 0)) toast('🔫 Je laatste kogel is op!', 'bad');
 }
 function hurt(n) { php -= n; hurtT = 0.25; sfx.bad(); shake = Math.max(shake, 0.4); if (php <= 0) { php = 100; bust('shot'); } }
@@ -2777,6 +2782,8 @@ function interactables() {
   if (d < 2.7) out.push({ d, t: '🔫 Praat met de wapenhandelaar', run: () => openPanel('guns', P_guns) });
   const da = Math.hypot(P.x - ATM.x, P.z - (ATM.z + 1.3));
   if (da < 1.8) out.push({ d: da, t: '🏧 Pinautomaat', run: () => openPanel('atm', P_atm) });
+  const dcs = Math.hypot(P.x - CAS.x, P.z - CAS.z);
+  if (dcs < 3.6) out.push({ d: dcs, t: '🎰 Casino: gokken met je cash', run: () => openPanel('casino', P_casino) });
   const dm = Math.hypot(P.x - MKT_SPOT.x, P.z - MKT_SPOT.z);
   if (dm < 2.8) out.push({ d: dm, t: '🛒 Praat met de kassier', run: () => openPanel('market', P_market) });
   for (const w of peds) {
@@ -3165,6 +3172,122 @@ function hotbarFrame() {
   for (let i = 0; i < 5; i++) { const k = S.bs[i]; h += `<div class="hb ${k ? '' : 'empty'} ${i === hotSel ? 'sel' : ''}" ${k ? `title="${isCash(k) ? 'Cash' : isAmo(k) ? AMMO[k.slice(4)].n : isIng(k) ? INGS[k.slice(4)].n : isGun(k) ? WEAPONS[k.slice(4)].n : PRODUCTS[pk(k).p].n}"` : ''}><span class="n">${i + 1}</span>${k ? `<span class="e">${isCash(k) ? '💵' : isAmo(k) ? ammoIcon(k.slice(4), 26) : isIng(k) ? INGS[k.slice(4)].e : isGun(k) ? gunIcon(k.slice(4), 36) : PRODUCTS[pk(k).p].e}</span>` : ''}</div>`; }
   if (h !== hotbarFrame.last) { $('hotbar').innerHTML = h; hotbarFrame.last = h; }
 }
+// ================= Casino, rivaliserende bende, events en betere schietregels =================
+function lieDown(w) { w.dead = true; w.dt = 5; w.spd = 0; w.mesh.rotation.set(-Math.PI / 2, w.hd, 0); w.mesh.position.y = 0.3; }
+function killPed(w) {
+  const i = peds.indexOf(w); if (i >= 0) peds.splice(i, 1);
+  lieDown(w); setTimeout(() => scene.remove(w.mesh), 5000);
+  S.st.civ = (S.st.civ || 0) + 1; shake = 0.4;
+  for (const o of peds) if (Math.hypot(o.x - w.x, o.z - w.z) < 30) o.spd = 3.4;   // omstanders rennen weg
+  let cop = false; for (const c of cops.concat(footCops)) if (Math.hypot(c.x - w.x, c.z - w.z) < 90) cop = true;
+  heat = cop ? Math.max(heat, 70) : Math.min(100, heat + 30); if (cop) armedChase = true;
+  toast('☠️ Je hebt een burger neergeschoten! ' + (cop ? 'De politie zag het!' : 'Er is gebeld naar de politie.'), 'bad'); sfx.bad();
+  setTimeout(() => { if (peds.length < 24) spawnPeds(1); }, 20000);   // er komt weer een nieuwe voetganger bij
+}
+function killGang(w) {
+  lieDown(w); w.dt = 4; const pay = rint(120, 350); gain(pay); addXP(8); S.st.gangKill = (S.st.gangKill || 0) + 1;
+  toast(`🏴 Bendelid uitgeschakeld! Hij had <b>${eur(pay)}</b> bij zich.`, 'good'); sfx.cash();
+  if (!gang.some((g) => !g.dead)) setTimeout(() => toast('🏴 De hele bende is verslagen. Voorlopig ben je veilig.', 'good'), 600);
+}
+function clearGang() { for (const w of gang) scene.remove(w.mesh); gang.length = 0; }
+function spawnGang() {
+  const pp = here(), n = 2 + Math.min(3, Math.floor(lvl() / 3)), a0 = Math.random() * 6.28;
+  for (let i = 0; i < n; i++) {
+    const ang = a0 + i * 0.45, d = rnd(40, 55), x = clamp(pp.x + Math.sin(ang) * d, -EDGE, EDGE), z = clamp(pp.z + Math.cos(ang) * d, -EDGE, EDGE);
+    const m = makeHuman(0x8a1020, false, 0x111118), tg = new THREE.Sprite(new THREE.SpriteMaterial({ map: neonTex('BENDE', '#ff3050', 256, 96), transparent: true, depthWrite: false, fog: false })); tg.scale.set(1.5, 0.55, 1); tg.position.y = 2.4; m.add(tg);
+    gang.push({ kind: 'gang', x, z, hd: 0, spd: 0, hp: 3, mesh: m, fireT: rnd(1.5, 3), life: 110 });
+  }
+  toast('🏴 <b>Een rivaliserende bende</b> heeft je gezien en komt op je af! Schiet ze neer of ren weg (lab in of weg rijden).', 'bad'); sfx.bad();
+}
+function gangFrame(dt, tNow) {
+  const pp = here();
+  gangT -= dt;
+  if (gangT <= 0) { if (!P.inside && !P.heli && !busting && lvl() >= 1 && !gang.length) { spawnGang(); gangT = rnd(260, 460); } else gangT = 15; }
+  for (const w of gang.slice()) {
+    if (w.dead) { w.dt -= dt; if (w.dt <= 0) { scene.remove(w.mesh); gang.splice(gang.indexOf(w), 1); } continue; }
+    const dx = pp.x - w.x, dz = pp.z - w.z, d = Math.hypot(dx, dz) || 1; w.life -= dt;
+    if (P.inside || P.heli || w.life <= 0 || d > 170) { scene.remove(w.mesh); gang.splice(gang.indexOf(w), 1); if (!gang.length && !P.inside) toast('🏴 De bende is je kwijt.', 'good'); continue; }
+    w.hd = Math.atan2(dx, dz);
+    if (d > 12) { const sp = 5.2; w.x += dx / d * sp * dt; w.z += dz / d * sp * dt; pushOut(w, 0.5, colliders); w.spd = sp; } else w.spd = 0;
+    w.fireT -= dt;
+    if (d < 32 && w.fireT <= 0) { w.fireT = rnd(1.1, 2.3); tone(110, 0.1, 'square', 0.04, -50); if (Math.random() < (P.inCar ? 0.14 : 0.3)) hurt(6); }
+    wrapPos(w); animHuman(w.mesh, tNow, w.spd * 1.5);
+  }
+}
+const EVENTS = {
+  storm: { n: '⛈️ Onweer', dur: [70, 110], msg: '⛈️ <b>Onweer!</b> Zware regen en bliksem: de politie raak je sneller kwijt, maar de wegen zijn glad.' },
+  feest: { n: '🎉 Straatfeest', dur: [80, 120], msg: '🎉 <b>Straatfeest!</b> Het is druk in de stad: veel meer klanten sturen je een bericht.' },
+  controle: { n: '🚧 Politiecontrole', dur: [70, 100], msg: '🚧 <b>Politiecontrole!</b> Extra agenten op straat en ze zien je van verder weg. Pas op met je tas!' },
+};
+let nextBolt = 5, evBadge = null, evAcc = 0;
+function startEvent(id) {
+  const E = EVENTS[id]; EV = { id, t: rnd(E.dur[0], E.dur[1]) }; toast(E.msg, id === 'feest' ? 'good' : 'msg'); sfx.msg();
+  if (id === 'feest') orderTimer = Math.min(orderTimer, 4);
+  if (id === 'controle') for (let i = 0; i < 6; i++) { const w = { kind: 'fcop', lane: 7.6, spd: 1.5, mode: 'patrol', pause: rnd(0, 3), next: rnd(4, 10), mesh: makeHuman(0x16203f, true, 0x0f1626), r: 0.5, ev: true }; randomEdge(w); footCops.push(w); }
+}
+function endEvent() {
+  if (EV.id === 'controle') for (let i = footCops.length - 1; i >= 0; i--) if (footCops[i].ev) { scene.remove(footCops[i].mesh); footCops.splice(i, 1); }
+  if (EV.id === 'storm') rainT = rnd(20, 60);
+  toast(`${EVENTS[EV.id].n} is voorbij.`, 'msg'); EV = null; evT = rnd(240, 480);
+}
+function eventFrame(dt) {
+  if (!EV) { if (!P.inside) evT -= dt; if (evT <= 0 && !busting) startEvent(pick(['storm', 'feest', 'controle'])); }
+  else {
+    EV.t -= dt;
+    if (EV.id === 'storm') {
+      rainTarget = 1; rainT = Math.max(rainT, 10); nextBolt -= dt;
+      if (nextBolt <= 0) {
+        nextBolt = rnd(4, 10); const f = $('fade'); if (!P.inside) { f.style.transition = 'none'; f.style.background = '#fff'; f.style.opacity = 0.75; requestAnimationFrame(() => requestAnimationFrame(() => { f.style.transition = 'opacity 0.5s'; f.style.opacity = 0; setTimeout(() => { f.style.background = ''; f.style.transition = ''; }, 600); })); }
+        setTimeout(() => { try { noise(1.6, 0.28, 500, 60); } catch (e) { } }, 500 + Math.random() * 700);
+      }
+    }
+    if (EV.t <= 0) endEvent();
+  }
+  evAcc += dt; if (evAcc > 0.5) {
+    evAcc = 0;
+    if (!evBadge) { evBadge = document.createElement('div'); evBadge.style.cssText = 'position:fixed;top:56px;left:50%;transform:translateX(-50%);background:rgba(10,12,24,0.8);color:#fff;border:1px solid #27e8ff;border-radius:999px;padding:3px 12px;font:600 12px system-ui;z-index:20;pointer-events:none;display:none'; document.body.appendChild(evBadge); }
+    if (EV && playing) { evBadge.style.display = 'block'; evBadge.textContent = `${EVENTS[EV.id].n} · ${Math.ceil(EV.t)}s`; } else evBadge.style.display = 'none';
+  }
+}
+function extrasFrame(dt, tNow) { eventFrame(dt); gangFrame(dt, tNow); }
+
+// ---- casino: kraampje met gokkast en roulette ----
+const CAS = { x: MARKET.cx + 15.2, z: MARKET.cz - 2 };
+{
+  const g = new THREE.Group(), gold = emis(0xffd23c, 0.9);
+  box(1.8, 2.6, 2.8, plain(0x2a1236, 0.5, 0.3), CAS.x, 1.4, CAS.z, g); box(0.1, 2.2, 2.4, emis(0xff2bd6, 0.5), CAS.x - 0.95, 1.4, CAS.z, g);
+  box(0.12, 0.8, 1.6, emis(0xffd23c, 0.8), CAS.x - 0.96, 1.7, CAS.z, g); box(2.0, 0.15, 3.0, gold, CAS.x, 2.8, CAS.z, g);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: neonTex('CASINO', '#ffd23c', 512, 160), transparent: true, depthWrite: false, fog: false })); sp.scale.set(3.2, 1.0, 1); sp.position.set(CAS.x, 3.8, CAS.z); g.add(sp);
+  scene.add(g); colliders.push({ x0: CAS.x - 0.9, x1: CAS.x + 0.9, z0: CAS.z - 1.4, z1: CAS.z + 1.4 });
+}
+const cas = { bet: 100, reels: ['🍒', '🍋', '🔔'], msg: '' };
+const SYM = [['🍒', 4], ['🍋', 6], ['🔔', 8], ['⭐', 10], ['7️⃣', 15], ['💎', 30]];
+function P_casino() {
+  const net = S.st.casino || 0, off = S.cash < cas.bet ? 'disabled' : '';
+  const bets = [50, 100, 500, 2000, 10000].map((v) => `<button class="btn ${cas.bet === v ? '' : 'alt'}" style="padding:5px 10px;font-size:12px" data-a="casBet" data-n="${v}">${eur(v)}</button>`).join('');
+  $('panel').innerHTML = `<h2>🎰 Casino <button class="x" data-a="close">✕</button></h2><div class="sub">Gokken met je <b>cash</b>. Het huis wint gemiddeld iets meer dan jij. Speel voorzichtig!</div>
+    <div class="card"><div class="sgrow"><span>💵 Cash op zak</span><b class="good">${eur(S.cash)}</b></div><div class="sgrow"><span>Totaal gewonnen/verloren</span><b class="${net >= 0 ? 'good' : 'bad'}">${net >= 0 ? '+' : '-'}${eur(Math.abs(net))}</b></div></div>
+    <div class="mini" style="margin:10px 0 6px">INZET</div><div class="row">${bets}</div>
+    <div class="card" style="text-align:center;margin-top:10px"><div style="font-size:42px;letter-spacing:8px">${cas.reels.join(' ')}</div><div class="mini">${cas.msg || 'Draai aan de gokkast!'}</div>
+      <button class="btn big" data-a="casSpin" ${off}>🎰 Draaien (${eur(cas.bet)})</button>
+      <div class="mini" style="margin-top:6px">3 gelijk = tot 30x · 2 gelijk = 1,2x</div></div>
+    <div class="card" style="margin-top:10px"><h3>🎡 Roulette</h3><div class="row"><button class="btn" style="background:#c0242c" data-a="casRou" data-c="rood" ${off}>🔴 Rood (2x)</button><button class="btn" style="background:#222" data-a="casRou" data-c="zwart" ${off}>⚫ Zwart (2x)</button><button class="btn" style="background:#1f8a3a" data-a="casRou" data-c="groen" ${off}>🟢 Groen (35x)</button></div></div>`;
+}
+actions.casBet = (d) => { cas.bet = +d.n; sfx.click(); rerender(); };
+function casPay(win, mult) { if (win) { const w = Math.round(cas.bet * mult); S.cash += w - cas.bet; S.st.casino = (S.st.casino || 0) + (w - cas.bet); sfx.cash(); } else { S.cash -= cas.bet; S.st.casino = (S.st.casino || 0) - cas.bet; sfx.bad(); } saveState(); }
+actions.casSpin = () => {
+  if (S.cash < cas.bet) return; const r = [0, 0, 0].map(() => pick(SYM)); cas.reels = r.map((x) => x[0]);
+  if (r[0][0] === r[1][0] && r[1][0] === r[2][0]) { cas.msg = `🎉 JACKPOT! +${eur(cas.bet * r[0][1] - cas.bet)}`; casPay(true, r[0][1]); }
+  else if (r[0][0] === r[1][0] || r[1][0] === r[2][0] || r[0][0] === r[2][0]) { cas.msg = `Twee gelijk: +${eur(Math.round(cas.bet * 0.2))}`; casPay(true, 1.2); }
+  else { cas.msg = `Helaas, -${eur(cas.bet)}`; casPay(false); }
+  rerender();
+};
+actions.casRou = (d) => {
+  if (S.cash < cas.bet) return; const n = rint(0, 36), col = n === 0 ? 'groen' : n % 2 ? 'rood' : 'zwart', win = col === d.c, mult = d.c === 'groen' ? 35 : 2;
+  cas.reels = [col === 'rood' ? '🔴' : col === 'zwart' ? '⚫' : '🟢', String(n)]; cas.msg = win ? `🎉 ${n} ${col}! +${eur(cas.bet * mult - cas.bet)}` : `Het werd ${n} ${col}. -${eur(cas.bet)}`;
+  casPay(win, mult); rerender();
+};
+
 // ---------- Computer: upgrades ----------
 const CARCOLS = [['Zwart', 0x15161c], ['Wit', 0xf2f2f2], ['Grijs', 0x8a93a6], ['Rood', 0xe8282f], ['Oranje', 0xff8a1f], ['Geel', 0xffd23c], ['Goud', 0xd4a72c], ['Groen', 0x1fa84f], ['Cyaan', 0x27e8ff], ['Blauw', 0x2b6cff], ['Paars', 0x8a3cff], ['Roze', 0xff2bd6]];
 const PAINT = 400;
@@ -3894,7 +4017,7 @@ function sim(dt, t) {
   heliFrame(dt);
   labWalk(dt);
   if (!P.inside) entitiesFrame(dt, t);
-  drugFrame(dt); policeLogic(dt); weaponFrame(dt); ordersFrame(dt); potsFrame(dt); interFrame();
+  drugFrame(dt); policeLogic(dt); weaponFrame(dt); extrasFrame(dt, performance.now() / 1000); ordersFrame(dt); potsFrame(dt); interFrame();
   entTick += dt; if (entTick > 5) { entTick = 0; const L = lvl(); spawnCops(Math.min(6, 2 + Math.floor(L / 2)), Math.min(6, 2 + Math.floor(L / 2))); }
   saveAcc += dt; if (saveAcc > 20) { saveAcc = 0; saveState(); }
 }
@@ -3927,7 +4050,7 @@ function frame(now) {
 function applyState() {
   buildCar(); setLabTier(S.lab.tier);
   P.x = HOME_DOOR.x; P.z = HOME_DOOR.z + 2.7; P.yaw = Math.PI; P.pitch = 0; P.vx = P.vz = 0; P.inCar = false; P.heli = false; P.inside = false; P.y = 0; P.vy = 0; heliInit();
-  drug.act = null; drug.t = 0; drug.dose = {}; for (const o of orders.slice()) dropOrder(o); heat = 0; chase = false; susp = 0; caughtT = 0; orderTimer = 5; wpId = 0; lastObj = ''; WPS.length = 0;
+  clearGang(); if (EV) endEvent(); drug.act = null; drug.t = 0; drug.dose = {}; for (const o of orders.slice()) dropOrder(o); heat = 0; chase = false; susp = 0; caughtT = 0; orderTimer = 5; wpId = 0; lastObj = ''; WPS.length = 0;
   for (const c of cops.concat(footCops)) setPatrol(c);
   const L = lvl(); spawnCops(Math.min(6, 2 + Math.floor(L / 2)), Math.min(6, 2 + Math.floor(L / 2)));
   restoreLoc();

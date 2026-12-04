@@ -1,10 +1,26 @@
 {
  "build": "819c6f2cf3",
- "note": "Schedule 2: pin of cash kiezen",
+ "note": "Schedule 2: casino, bende, events, beter schieten",
  "log": [
   {
    "d": "2026-12-04",
    "items": [
+    {
+     "t": "🔫 Schedule 2: schieten werkt beter! Je kunt nu ook burgers neerschieten (dan belt iemand de politie), agenten gaan sneller neer en je raakt makkelijker dankzij richthulp op afstand",
+     "g": "schedule2"
+    },
+    {
+     "t": "🏴 Schedule 2: rivaliserende bende! Af en toe komen een paar bendeleden op je af en schieten op je. Schiet ze neer voor cash, of ren weg",
+     "g": "schedule2"
+    },
+    {
+     "t": "🎰 Schedule 2: casino! Naast de supermarkt staat een casino-kraampje met een gokkast en roulette. Gok met je cash",
+     "g": "schedule2"
+    },
+    {
+     "t": "⛈️ Schedule 2: events! Soms is er onweer met bliksem, een straatfeest met extra klanten of een politiecontrole met extra agenten. Je ziet bovenin hoe lang het duurt",
+     "g": "schedule2"
+    },
     {
      "t": "⚡ Schedule 2: de tuinman werkt veel sneller! Hij loopt ruim 3x zo hard, plukt in een fractie van de tijd en kan nu alle planten in één keer dragen",
      "g": "schedule2"
