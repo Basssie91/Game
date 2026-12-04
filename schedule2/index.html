@@ -3335,7 +3335,7 @@ function mapClick(e) {
   WPS.push({ x: Math.max(-158, Math.min(158, x)), z: Math.max(-158, Math.min(158, z)) }); sfx.click();
 }
 document.addEventListener('click', (e) => { if (e.target && e.target.id === 'bigmap') mapClick(e); });
-const MAPLEG = [['🏠', '#ff2bd6', 'Je lab (roze deur)'], ['🟡', '#ffd23c', 'Klant met bestelling'], ['🟢', '#39ff88', 'Pand dat jij bezit'], ['🕴️', '#b05cff', 'Je dealer'], ['🛒', '#39ff88', 'Supermarkt'], ['🔫', '#ff3b4a', 'Wapenshop'], ['🔧', '#27e8ff', 'Tuneshop (rij erin)'], ['🏧', '#7df9ff', 'Pinautomaat'], ['🚗', '#27e8ff', 'Jouw auto'], ['🚓', '#4a70ff', 'Politie (rood = achter je aan)'], ['⚪', '#ffffff', 'Jij'], ['📍', WPCOL, 'Jouw waypoint (met nummer)']];
+const MAPLEG = [['🏠', '#ff2bd6', 'Je lab (roze deur)'], ['🟡', '#ffd23c', 'Klant met bestelling'], ['🟢', '#39ff88', 'Pand dat jij bezit'], ['🕴️', '#b05cff', 'Je dealer'], ['🛒', '#39ff88', 'Supermarkt'], ['🔫', '#ff3b4a', 'Wapenshop'], ['🔧', '#27e8ff', 'Tuneshop (rij erin)'], ['🚁', '#ff2bd6', 'Helikopter-dealer'], ['🏝️', '#7dffd2', 'Dauw-eiland (alleen met de heli, staat op je minimap)'], ['🏧', '#7df9ff', 'Pinautomaat'], ['🚗', '#27e8ff', 'Jouw auto'], ['🚓', '#4a70ff', 'Politie (rood = achter je aan)'], ['⚪', '#ffffff', 'Jij'], ['📍', WPCOL, 'Jouw waypoint (met nummer)']];
 function mapPanel() {
   $('panel').innerHTML = `<div class="mapw"><canvas id="bigmap" width="720" height="720"></canvas><div class="mapl"><h3>🗺️ Kaart</h3>
     ${MAPLEG.map(([e, c, t]) => `<div class="lg"><span>${e}</span><i style="background:${c}"></i>${t}</div>`).join('')}
@@ -3406,6 +3406,8 @@ function drawBig() {
   if (!P.inside) { for (const c of cops) dot(c.x, c.z, c.mode === 'chase' ? '#ff3050' : '#4a70ff', 3.5); dot(C.x, C.z, '#27e8ff', 3.5); ctx.fillStyle = '#1f6b3a'; ctx.fillRect(MARKET.cx - 12, MARKET.cz - 8, 24, 16); dot(MARKET.cx, MARKET.cz + 8, '#39ff88', 5); ctx.fillStyle = '#fff'; ctx.fillText('🛒', MARKET.cx, MARKET.cz + 1); ctx.fillStyle = '#7a2230'; ctx.fillRect(GUNB.cx - 8, GUNB.cz - 6, 16, 12); dot(GUNB.cx, GUNB.cz + 6, '#ff3b4a', 5); ctx.fillStyle = '#fff'; ctx.fillText('🔫', GUNB.cx, GUNB.cz + 1); ctx.fillStyle = '#1d5c70'; ctx.fillRect(TUNE.cx - 10, TUNE.cz - 8, 20, 16); dot(TUNE.cx, TUNE.cz + 6, '#27e8ff', 5); ctx.fillStyle = '#fff'; ctx.fillText('🔧', TUNE.cx, TUNE.cz + 1); for (const w of dealerNPCs) { dot(w.x, w.z, '#b05cff', 4.5); ctx.fillStyle = '#fff'; ctx.fillText('🕴️', w.x, w.z - 6); } }
   if (!P.inside) { dot(ATM.x, ATM.z, '#7df9ff', 3.5); ctx.fillStyle = '#fff'; ctx.fillText('🏧', ATM.x, ATM.z - 5); ctx.fillText('🚗', C.x, C.z - 5); for (const c of cops) { ctx.fillText('🚓', c.x, c.z - 5); } }
   for (const o of activeOrders()) { ctx.fillStyle = '#fff'; ctx.fillText('🟡', o.spot.x, o.spot.z - 7); }
+  ctx.fillStyle = '#4a1d6a'; ctx.fillRect(HELI.cx - 9, HELI.cz - 7, 18, 14); dot(HELI.cx, HELI.cz + 8, '#ff2bd6', 5); ctx.fillStyle = '#fff'; ctx.fillText('🚁', HELI.cx, HELI.cz + 2);
+  if (S.heli) { dot(PADS.roof.x, PADS.roof.z, '#ff2bd6', 4); ctx.fillStyle = '#fff'; ctx.fillText('🚁', PADS.roof.x, PADS.roof.z - 6); }
   const pp = here(); dot(pp.x, pp.z, '#fff', 5);
   WPS.forEach((w, k) => { dot(w.x, w.z, WPCOL, 7); ctx.fillStyle = '#000'; ctx.font = '900 10px system-ui'; ctx.fillText(String(k + 1), w.x, w.z + 3.5); });
 }
