@@ -2153,15 +2153,16 @@ const plants = [], FLD = { x: ISL.x + 8, z: ISL.z + 4 }, RESET_AT = 15 * 60;   /
   let n = 0;
   while (n < pn) {
     const a = rr() * TAU, rad = 12 + rr() * (ISL.r - 18), x = ISL.x + Math.cos(a) * rad, z = ISL.z + Math.sin(a) * rad;
-    if (Math.abs(x - FLD.x) < 13 && Math.abs(z - FLD.z) < 11) continue; if (Math.hypot(x - PADS.isl.x, z - PADS.isl.z) < 9) continue;
+    if (Math.abs(x - FLD.x) < 13 && Math.abs(z - FLD.z) < 11) continue; if (x > 12 && x < 32 && z > 434 && z < 454) continue; if (Math.hypot(x - PADS.isl.x, z - PADS.isl.z) < 9) continue;
     mt.makeTranslation(x, 2.7, z); trunk.setMatrixAt(n, mt); mt.makeTranslation(x, 5.6, z).multiply(sq); crown.setMatrixAt(n, mt); n++;
   }
   scene.add(trunk, crown);
-  for (let k = 0; k < 9; k++) { const a = rr() * TAU, rad = 8 + rr() * (ISL.r - 14), rk = new THREE.Mesh(new THREE.DodecahedronGeometry(0.7 + rr() * 0.9, 0), plain(0x6a6f7c, 0.9)); rk.position.set(ISL.x + Math.cos(a) * rad, 0.3, ISL.z + Math.sin(a) * rad); scene.add(rk); }
+  for (let k = 0; k < 9; k++) { const a = rr() * TAU, rad = 8 + rr() * (ISL.r - 14), rk = new THREE.Mesh(new THREE.DodecahedronGeometry(0.7 + rr() * 0.9, 0), plain(0x6a6f7c, 0.9)); rk.position.set(ISL.x + Math.cos(a) * rad, 0.3, ISL.z + Math.sin(a) * rad); if (rk.position.x > 12 && rk.position.x < 32 && rk.position.z > 434 && rk.position.z < 454) continue; scene.add(rk); }
   neonSign('DAUWEILAND', '#7dffd2', PADS.isl.x, 6, PADS.isl.z + 9, 0, 10, 2.5);
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.4, 260, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0x7dffd2, transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false })); beam.position.set(PADS.isl.x, 130, PADS.isl.z); scene.add(beam);
 })();
 // ---- de tuinman: te vinden op het eiland, pluk je planten leeg en legt de bloemen in je kast ----
+const HOUSE = { roof: null, zz: null, W: [{ x: 29, z: 444 }, { x: 24.5, z: 444 }, { x: 21.7, z: 445.8 }] };
 const CRATE = { x: FLD.x - 13, z: FLD.z + 4.5 }, GARDENERPRICE = 500000, GD = { x: FLD.x - 13, z: FLD.z, hd: Math.PI / 2, home: { x: FLD.x - 13, z: FLD.z }, st: 'idle', tgt: -1, t: 0, carried: 0, mesh: null };
 (function buildGardener() {
   const m = makeHuman(0x2f8a45, false, 0x3a2a1c); m.position.set(GD.x, 0.08, GD.z); m.rotation.y = GD.hd;
@@ -2171,17 +2172,37 @@ const CRATE = { x: FLD.x - 13, z: FLD.z + 4.5 }, GARDENERPRICE = 500000, GD = { 
   box(1.8, 1.2, 1.1, wood, CRATE.x, 0.7, CRATE.z, cr); box(1.9, 0.12, 1.2, plain(0x4a3a22, 0.9), CRATE.x, 1.36, CRATE.z, cr); box(1.4, 0.18, 0.04, emis(0x7dffd2, 1.2), CRATE.x, 0.95, CRATE.z + 0.56, cr);
   const cs = new THREE.Sprite(new THREE.SpriteMaterial({ map: neonTex('KAST', '#7dffd2', 256, 96), transparent: true, depthWrite: false, fog: false })); cs.scale.set(1.3, 0.5, 1); cs.position.set(CRATE.x, 2.2, CRATE.z); cr.add(cs);
   scene.add(cr);
+  // het huisje van de tuinman, naast het pluk-veld: slaapt er op bed als er niets te plukken is
+  const hw = plain(0xc9b79a, 0.9), hx0 = 17.5, hx1 = 26.5, hz0 = 440, hz1 = 448, hcz = 444, hh = 3.2;
+  const Wl = (w, h, d, x, z, g = scene) => { box(w, h, d, hw, x, h / 2 + 0.1, z, g); colliders.push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 }); };
+  box(hx1 - hx0 + 0.6, 0.2, hz1 - hz0 + 0.6, plain(0x6a4a2a, 0.9), (hx0 + hx1) / 2, 0.12, hcz);   // vloer
+  Wl(0.3, hh, hz1 - hz0, hx0, hcz); Wl(hx1 - hx0, hh, 0.3, (hx0 + hx1) / 2, hz0); Wl(hx1 - hx0, hh, 0.3, (hx0 + hx1) / 2, hz1);
+  Wl(0.3, hh, 2.8, hx1, hz0 + 1.4); Wl(0.3, hh, 2.8, hx1, hz1 - 1.4); box(0.3, 0.6, 2.4, hw, hx1, hh - 0.2, hcz);   // oostmuur met deur-gat (z 442.8–445.2)
+  HOUSE.roof = box(hx1 - hx0 + 1.2, 0.3, hz1 - hz0 + 1.2, plain(0x8a3a2a, 0.9), (hx0 + hx1) / 2, hh + 0.25, hcz);
+  box(0.06, 1.1, 1.2, emis(0x7dffd2, 1.0), hx0 + 0.2, 2.2, hcz - 1.5);   // raam
+  box(2.4, 0.4, 1.2, plain(0x5a3a1c, 0.9), 19.6, 0.35, 445.8); box(2.3, 0.22, 1.1, plain(0x8fb4e8, 0.9), 19.6, 0.66, 445.8); box(0.5, 0.15, 0.8, plain(0xffffff, 0.9), 18.7, 0.85, 445.8);   // bed + kussen
+  box(1.6, 0.05, 1.0, plain(0x7a2a2a, 1), 23, 0.24, 443.4);   // kleedje
+  HOUSE.zz = new THREE.Sprite(new THREE.SpriteMaterial({ map: neonTex('Zzz', '#8fb4e8', 192, 96), transparent: true, depthWrite: false, fog: false })); HOUSE.zz.scale.set(1.1, 0.55, 1); HOUSE.zz.position.set(18.6, 2.0, 445.8); HOUSE.zz.visible = false; scene.add(HOUSE.zz);
+  neonSign('TUINHUIS', '#7dffd2', hx1 + 0.4, 4.4, hcz, -Math.PI / 2, 4, 1.1);
 })();
 function gardenerFrame(dt) {
   const G = GD, m = G.mesh; if (!m) return; let spd = 0;
   const go = (tx, tz, sp) => { const dx = tx - G.x, dz = tz - G.z, d = Math.hypot(dx, dz); if (d < 0.25) return true; G.x += dx / d * sp * dt; G.z += dz / d * sp * dt; G.hd = Math.atan2(dx, dz); spd = sp * 1.4; return false; };
+  const W = HOUSE.W; if (G.wi == null) G.wi = -1;
   if (S.gardener) {
-    if (G.st === 'idle' || G.st === 'home') {
+    const work = G.carried > 0 || plants.some((_, k) => plantReady(k) && !(PICK && PICK.k === k));
+    if (G.wi >= 0 && work) {   // wakker worden en het huis uit
+      G.sleep = false; if (G.wi === 0 || go(W[G.wi - 1].x, W[G.wi - 1].z, 2.4)) G.wi--;
+    } else if (G.st === 'idle' || G.st === 'home') {
       let best = -1, bd = 1e9;
       for (let k = 0; k < plants.length; k++) if (plantReady(k) && !(PICK && PICK.k === k)) { const d = Math.hypot(plants[k].x - G.x, plants[k].z - G.z); if (d < bd) { bd = d; best = k; } }
       if (best >= 0 && G.carried < 12) { G.tgt = best; G.st = 'walk'; }
       else if (G.carried > 0) G.st = 'depo';
-      else { G.st = 'home'; if (go(G.home.x, G.home.z, 2.4)) G.st = 'idle'; }
+      else {   // niets te doen: naar huis, het huis in en op bed liggen
+        G.st = 'home';
+        if (G.wi < W.length - 1) { if (go(W[G.wi + 1].x, W[G.wi + 1].z, 2.4)) G.wi++; }
+        else { G.sleep = true; G.hd = Math.PI / 2; }
+      }
     } else if (G.st === 'depo') {
       if (go(CRATE.x, CRATE.z - 1.4, 2.4)) { S.islStash = (S.islStash || 0) + G.carried; S.gdTotal = (S.gdTotal || 0) + G.carried; toast(`🧑‍🌾 Je tuinman legde <b>${G.carried} Dauwbloemen</b> in zijn kast op het eiland`, 'good'); G.carried = 0; saveState(); G.st = 'idle'; }
     } else if (G.st === 'walk') {
@@ -2192,8 +2213,12 @@ function gardenerFrame(dt) {
         G.st = 'idle';
       }
     }
-  } else { G.x = G.home.x; G.z = G.home.z; G.hd = Math.PI / 2; G.st = 'idle'; }
-  m.position.set(G.x, 0.08, G.z); m.rotation.y = G.hd; animHuman(m, performance.now() / 1000, spd);
+  } else { G.x = G.home.x; G.z = G.home.z; G.hd = Math.PI / 2; G.st = 'idle'; G.wi = -1; G.sleep = false; }
+  if (G.sleep) {   // liggend op bed, hoofd op het kussen
+    m.rotation.order = 'YXZ'; m.rotation.set(-Math.PI / 2, Math.PI / 2, 0); m.position.set(20.7, 0.95, 445.8); animHuman(m, 0, 0);
+  } else { m.rotation.order = 'XYZ'; m.rotation.x = 0; m.position.set(G.x, 0.08, G.z); m.rotation.y = G.hd; animHuman(m, performance.now() / 1000, spd); }
+  if (HOUSE.zz) { HOUSE.zz.visible = !!G.sleep; HOUSE.zz.position.y = 2.0 + Math.sin(performance.now() / 500) * 0.15; }
+  if (HOUSE.roof) HOUSE.roof.visible = !(P.x > 16 && P.x < 28 && P.z > 439 && P.z < 449);
 }
 const absMin = () => (S.day - 1) * 1440 + S.tm;
 const lastReset = () => Math.floor((absMin() - RESET_AT) / 1440) * 1440 + RESET_AT;   // het laatste 15:00-moment
