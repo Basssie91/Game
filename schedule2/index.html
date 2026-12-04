@@ -64,6 +64,11 @@ button { font-family: inherit; }
 .hb.empty { opacity: 0.45; }
 @media (max-width: 640px), (max-height: 520px) { .hb { width: 44px; height: 44px; } .hb .e { font-size: 20px; } #hotbar { bottom: 8px; gap: 4px; } }
 #panel.wide { width: min(1040px, 100%); }
+#panel.xl { width: min(1400px, 100%); }
+#panel.xl .invwrap { gap: 28px; }
+#panel.xl .invcol:last-child { flex: 2; }
+#panel.xl .invcol:last-child .igrid { grid-template-columns: repeat(8, 1fr); max-height: 60vh; }
+#panel.xl .invcol:first-child .igrid { grid-template-columns: repeat(6, 1fr); }
 .invwrap { display: flex; gap: 14px; align-items: flex-start; }
 .invcol { flex: 1; min-width: 0; }
 .invmid { display: flex; flex-direction: column; gap: 8px; width: 74px; padding-top: 28px; text-align: center; }
@@ -2903,7 +2908,7 @@ regStealActions(); regCashActions();
 let panelFn = null;
 function openPanel(name, fn) {
   if (phoneOpen) closePhone(true);
-  panelName = name; panelFn = fn; $('ov').classList.add('open'); $('panel').className = name === 'inv' || name === 'market' || name === 'guns' || name === 'map' ? 'wide' : ''; fn();
+  panelName = name; panelFn = fn; $('ov').classList.add('open'); $('panel').className = name === 'aitems' ? 'wide xl' : name === 'inv' || name === 'market' || name === 'guns' || name === 'map' ? 'wide' : ''; fn();
   if (document.pointerLockElement) document.exitPointerLock();
   for (const k in keys) keys[k] = false;
 }
