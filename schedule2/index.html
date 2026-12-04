@@ -2038,7 +2038,7 @@ function heliInit() {
 function heliAbort() { P.heli = false; if (S.heli && !padOf(HC)) placeHeli('roof'); }
 function heliEnter() {
   P.heli = true; P.inCar = false; HC.empty = 0; camLook.yaw = 0; camLook.pitch = 0; camLook.t = 0; camHd = HC.hd; camX = HC.x - Math.sin(HC.hd) * 15; camZ = HC.z - Math.cos(HC.hd) * 15; sfx.door();
-  if (!heliEnter.tip) { heliEnter.tip = 1; toast('🚁 W/S = vooruit en achteruit, A/D = draaien, <b>Spatie</b> = omhoog, <b>Shift</b> = omlaag. Landen kan op platforms, E = uitstappen.', 'msg'); }
+  if (!heliEnter.tip) { heliEnter.tip = 1; toast('🚁 W/S = vooruit en achteruit, A/D = bocht, <b>Q/E</b> = draaien, <b>Shift</b> = omhoog, <b>Ctrl</b> = omlaag, <b>X</b> = uitstappen.', 'msg'); }
 }
 const heliCanExit = () => HC.alt <= 2.6 && (!!padOf(HC) || (heliFloor(HC.x, HC.z) < 1 && Math.abs(HC.x) < EDGE && Math.abs(HC.z) < EDGE));   // niet boven water
 function heliExit() {
@@ -2051,22 +2051,23 @@ function heliExit() {
 }
 function flyHeli(dt) {
   const H = HC, i = inputAxes(), fl = heliFloor(H.x, H.z);
+  const up = keys.ShiftLeft || keys.ShiftRight || touchIn.brake, down = keys.ControlLeft || keys.ControlRight || touchIn.sprint, turn = (keys.KeyE ? 1 : 0) - (keys.KeyQ ? 1 : 0);   // Shift/Ctrl = omhoog/omlaag, Q/E = draaien, A/D = bocht
   const fx = Math.sin(H.hd), fz = Math.cos(H.hd);
   let vf = H.vx * fx + H.vz * fz, vl = H.vx * fz - H.vz * fx;
   if (i.z > 0) vf += (62 - vf) * Math.min(1, dt * 0.9); else if (i.z < 0) vf += (-14 - vf) * Math.min(1, dt * 1.6); else vf -= vf * Math.min(1, dt * 0.5);
   vl -= vl * Math.min(1, dt * 2.5);
-  const low = H.alt < 0.4 && i.z <= 0 && !i.hand;   // op de grond draait hij niet
-  if (!low) H.hd -= i.x * 1.5 * dt;
+  const low = H.alt < 0.4 && i.z <= 0 && !up;   // op de grond draait hij niet
+  if (!low) H.hd -= (turn * 1.5 + i.x * 1.1 * clamp(vf / 25, -1, 1)) * dt;
   const nfx = Math.sin(H.hd), nfz = Math.cos(H.hd);
   H.vx = nfx * vf + nfz * vl; H.vz = nfz * vf - nfx * vl;
-  const tv = i.hand ? 11 : i.sprint ? -11 : 0; H.vy += (tv - H.vy) * Math.min(1, dt * 3);
+  const tv = up && !down ? 11 : down && !up ? -11 : 0; H.vy += (tv - H.vy) * Math.min(1, dt * 3);
   H.x += H.vx * dt; H.z += H.vz * dt; H.y += H.vy * dt;
   const q = { x: H.x, z: H.z, y: H.y }; if (pushOut(q, 3.6, colliders)) { H.x = q.x; H.z = q.z; const vn = H.vx * hn.x + H.vz * hn.z; if (vn < 0) { H.vx -= 1.4 * vn * hn.x; H.vz -= 1.4 * vn * hn.z; if (vn < -8) { sfx.crash(); shake = Math.min(1, -vn / 25); } } }
   H.x = clamp(H.x, -330, 330); H.z = clamp(H.z, -330, 540);
   const fl2 = heliFloor(H.x, H.z); if (H.y < fl2) { H.y = fl2; if (H.vy < 0) H.vy = 0; }
   H.y = Math.min(H.y, 170); H.alt = H.y - fl2;
-  H.tilt += (clamp(vf / 62, -0.3, 1) * 0.22 - H.tilt) * Math.min(1, dt * 3); H.roll += (-i.x * 0.22 * clamp(Math.abs(vf) / 20, 0.3, 1) - H.roll) * Math.min(1, dt * 3);
-  if (H.alt < 0.2 && !i.hand && padOf(H) && vf < 1) { H.vx *= 0.9; H.vz *= 0.9; }
+  H.tilt += (clamp(vf / 62, -0.3, 1) * 0.22 - H.tilt) * Math.min(1, dt * 3); H.roll += (-(i.x * 0.22 * clamp(Math.abs(vf) / 20, 0.3, 1) + turn * 0.08) - H.roll) * Math.min(1, dt * 3);
+  if (H.alt < 0.2 && !up && padOf(H) && vf < 1) { H.vx *= 0.9; H.vz *= 0.9; }
 }
 let plantT = 0;
 function heliFrame(dt) {
@@ -2290,7 +2291,7 @@ function P_heli() {
     <div class="row" style="gap:6px;align-items:center;margin-bottom:10px"><span class="mini">Betalen met:</span><button class="btn ${payMode === 'pin' ? '' : 'alt'}" style="padding:5px 10px;font-size:12px" data-a="payMode" data-m="pin">💳 Pin ${eur(S.bank)}</button><button class="btn ${payMode === 'cash' ? '' : 'alt'}" style="padding:5px 10px;font-size:12px" data-a="payMode" data-m="cash">💵 Cash ${eur(S.cash)}</button></div>`;
   if (!S.heli) h += `<div class="card"><h3>🚁 Helikopter</h3><p>Vlieg over de hele stad en naar het eiland waar de <b>Diamanten Dauw</b>-bloemen groeien. De politie kan je in de lucht niets maken.</p><button class="btn big" data-a="heliBuy" ${lock || payAvail() < HELIPRICE ? 'disabled' : ''}>${lock ? '🔒 Level ' + HELILVL : 'Koop · ' + eur(HELIPRICE)}</button></div>`;
   else h += `<div class="card"><h3>🚁 Jouw helikopter <span class="chip sel">van jou</span></h3><p>Hij staat nu op ${HC.pad === 'isl' ? PADS.isl.n : PADS.roof.n}.</p>${HC.pad === 'roof' ? '' : '<button class="btn" data-a="heliBack">Laat hem terugbrengen naar je dak (gratis)</button>'}</div>
-    <div class="card"><h3>Hoe werkt het?</h3><p>Op je dak: stap in met <b>E</b>, vlieg met <b>W/A/S/D</b>, <b>Spatie</b> omhoog en <b>Shift</b> omlaag. Landen kan alleen op een platform. Staat hij langer dan <b>5 seconden</b> leeg ergens anders, dan verdwijnt hij en staat hij weer op je dak.</p></div>`;
+    <div class="card"><h3>Hoe werkt het?</h3><p>Op je dak: stap in met <b>E</b>, vlieg met <b>W/S</b> (gas), <b>A/D</b> (bocht) en <b>Q/E</b> (draaien), <b>Shift</b> omhoog, <b>Ctrl</b> omlaag en <b>X</b> uitstappen. Landen kan alleen op een platform. Staat hij langer dan <b>5 seconden</b> leeg ergens anders, dan verdwijnt hij en staat hij weer op je dak.</p></div>`;
   $('panel').innerHTML = h;
 }
 // ---- helikopter bellen: sta je op het eiland zonder heli, dan komt hij naar het eilandplatform ----
@@ -2807,7 +2808,7 @@ let curInter = null;
 function interFrame() {
   const list = interactables().sort((a, b) => a.d - b.d);
   curInter = list[0] || null;
-  const el = $('prompt');
+  const el = $('prompt'); { const kb = el.querySelector('kbd'); if (kb) kb.textContent = P.heli ? 'X' : 'E'; }
   if (curInter && !panelName && !phoneOpen) { el.style.display = 'block'; $('promptT').textContent = curInter.t; } else el.style.display = 'none';
 }
 function fadeDo(fn) { const f = $('fade'); f.style.opacity = 1; setTimeout(() => { fn(); f.style.opacity = 0; }, 360); }
@@ -4000,7 +4001,8 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Tab') return toggleInv();
   if (e.code === PHONE_KEY) { if (phoneOpen) closePhone(); else if (!panelName && !pauseOv) openPhone(); return; }
   if (/^Digit[1-5]$/.test(e.code) && !panelName && !phoneOpen) { hotSel = +e.code[5] - 1; sfx.click(); return; }
-  if (e.code === 'KeyE') { if (panelName || phoneOpen || pauseOv) return; if (curInter) curInter.run(); }
+  if (e.code === 'KeyX' && P.heli) { if (panelName || phoneOpen || pauseOv) return; if (curInter) curInter.run(); return; }
+  if (e.code === 'KeyE') { if (panelName || phoneOpen || pauseOv || P.heli) return; if (curInter) curInter.run(); }
   if (e.code === 'KeyF') { if (panelName || phoneOpen || pauseOv) return; useDrug(); }
 });
 addEventListener('keyup', (e) => { keys[e.code] = false; });
