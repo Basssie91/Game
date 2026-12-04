@@ -729,7 +729,7 @@ const UPG = {
 
 // ---------- Opslag ----------
 const SAVEKEY = 'arcade_schedule2_save';
-const newState = () => ({ v: 1, props: {}, biz: '', bs: [], ss: [], lab: { tier: 0, has: { pot: false, stash: false, bed: false, comp: false } }, cash: 450, earned: 0, xp: 0, day: 1, tm: 20 * 60 + 40, up: {}, stash: {}, bag: {}, pots: [], recipe: null, cookStock: {}, bank: 0, atm: { d: 0, used: 0 }, cashV2: true, weapons: {}, ammo: {}, wsel: null, cookRest: false, unl: {}, st: { deals: 0, sold: 0, busted: 0, cooked: 0 }, heli: false, heliPad: 'roof', fld: {}, saved: Date.now() });
+const newState = () => ({ v: 1, props: {}, biz: '', bs: [], ss: [], lab: { tier: 0, has: { pot: false, stash: false, bed: false, comp: false } }, cash: 450, earned: 0, xp: 0, day: 1, tm: 20 * 60 + 40, up: {}, stash: {}, bag: {}, pots: [], recipe: null, cookStock: {}, bank: 0, atm: { d: 0, used: 0 }, cashV2: true, weapons: {}, ammo: {}, wsel: null, cookRest: false, unl: {}, st: { deals: 0, sold: 0, busted: 0, cooked: 0 }, heli: false, heliPad: 'roof', fld: {}, gardener: false, gdTotal: 0, saved: Date.now() });
 let S = newState();
 const hasSave = () => { try { const o = JSON.parse(localStorage.getItem(SAVEKEY)); return !!(o && o.v); } catch (e) { return false; } };
 function loadState() {
@@ -1601,7 +1601,7 @@ const DAYSEC = 480;   // een speeldag = 8 minuten
 const MINPS = 1440 / DAYSEC;
 const carSpeed = () => C.vx * Math.sin(C.hd) + C.vz * Math.cos(C.hd);
 const here = () => (P.inside ? { x: HOME_DOOR.x, z: HOME_DOOR.z + 3 } : P.heli ? HC : P.inCar ? C : P);
-const worldPaused = () => !playing || pauseOv || phoneOpen || panelName === 'deal' || panelName === 'busted' || panelName === 'map' || panelName === 'tune' || panelName === 'heli' || panelName === 'pluk';
+const worldPaused = () => !playing || pauseOv || phoneOpen || panelName === 'deal' || panelName === 'busted' || panelName === 'map' || panelName === 'tune' || panelName === 'heli' || panelName === 'pluk' || panelName === 'tuin';
 const nightF = () => 1 - dayF();
 function dayF() { const h = S.tm / 60; return sstep(6, 8, h) * (1 - sstep(17.5, 19.5, h)); }
 const clockTxt = () => { const m = Math.floor(S.tm) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
@@ -2084,6 +2084,7 @@ function heliFrame(dt) {
   }
   m.position.set(H.x, H.y, H.z); m.rotation.set(H.tilt, H.hd, H.roll);
   if (showHeli) showHeli.rotation.y += dt * 0.5;
+  gardenerFrame(dt);
   if ((plantT -= dt) <= 0) { plantT = 1; for (let k = 0; k < plants.length; k++) plants[k].bloom.visible = plantReady(k); }
 }
 // ---- het dakplatform met trap ----
@@ -2155,6 +2156,36 @@ const plants = [], FLD = { x: ISL.x + 8, z: ISL.z + 4 }, REGROW = 1440;
   neonSign('DAUWEILAND', '#7dffd2', PADS.isl.x, 6, PADS.isl.z + 9, 0, 10, 2.5);
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.4, 260, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0x7dffd2, transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false })); beam.position.set(PADS.isl.x, 130, PADS.isl.z); scene.add(beam);
 })();
+// ---- de tuinman: te vinden op het eiland, pluk je planten leeg en legt de bloemen in je kast ----
+const GARDENERPRICE = 500000, GD = { x: FLD.x - 13, z: FLD.z, hd: Math.PI / 2, home: { x: FLD.x - 13, z: FLD.z }, st: 'idle', tgt: -1, t: 0, carried: 0, mesh: null };
+(function buildGardener() {
+  const m = makeHuman(0x2f8a45, false, 0x3a2a1c); m.position.set(GD.x, 0.08, GD.z); m.rotation.y = GD.hd;
+  const tg = new THREE.Sprite(new THREE.SpriteMaterial({ map: neonTex('TUINMAN', '#7dffd2', 384, 96), transparent: true, depthWrite: false, fog: false })); tg.scale.set(1.6, 0.4, 1); tg.position.y = 2.35; m.add(tg);
+  scene.add(m); GD.mesh = m;
+})();
+function gardenerFrame(dt) {
+  const G = GD, m = G.mesh; if (!m) return; let spd = 0;
+  const go = (tx, tz, sp) => { const dx = tx - G.x, dz = tz - G.z, d = Math.hypot(dx, dz); if (d < 0.25) return true; G.x += dx / d * sp * dt; G.z += dz / d * sp * dt; G.hd = Math.atan2(dx, dz); spd = sp * 1.4; return false; };
+  if (S.gardener) {
+    if (G.st === 'idle' || G.st === 'home') {
+      let best = -1, bd = 1e9;
+      for (let k = 0; k < plants.length; k++) if (plantReady(k)) { const d = Math.hypot(plants[k].x - G.x, plants[k].z - G.z); if (d < bd) { bd = d; best = k; } }
+      if (best >= 0) { G.tgt = best; G.st = 'walk'; }
+      else {
+        if (G.carried > 0) { toast(`🧑‍🌾 Je tuinman heeft het veld leeggeplukt: <b>${G.carried} Dauwbloemen</b> in je kast`, 'good'); G.carried = 0; saveState(); }
+        G.st = 'home'; if (go(G.home.x, G.home.z, 2.4)) G.st = 'idle';
+      }
+    } else if (G.st === 'walk') {
+      if (!plantReady(G.tgt)) G.st = 'idle'; else if (go(plants[G.tgt].x - 0.5, plants[G.tgt].z, 2.4)) { G.st = 'pick'; G.t = 1.4; }
+    } else if (G.st === 'pick') {
+      if ((G.t -= dt) <= 0) {
+        if (plantReady(G.tgt)) { S.fld[G.tgt] = absMin(); addInv(S.stash, 'ing:bloem', 2); syncAll(); plants[G.tgt].bloom.visible = false; G.carried += 2; S.gdTotal = (S.gdTotal || 0) + 2; sfx.click(); }
+        G.st = 'idle';
+      }
+    }
+  } else { G.x = G.home.x; G.z = G.home.z; G.hd = Math.PI / 2; G.st = 'idle'; }
+  m.position.set(G.x, 0.08, G.z); m.rotation.y = G.hd; animHuman(m, performance.now() / 1000, spd);
+}
 const absMin = () => (S.day - 1) * 1440 + S.tm;
 const plantReady = (i) => S.fld[i] == null || absMin() - S.fld[i] >= REGROW || absMin() < S.fld[i];
 // ---- plukken: 1x op E, daarna minigames tot het veld leeg is ----
@@ -2234,10 +2265,20 @@ function plukFrame(dt) {
 }
 $('panel').addEventListener('pointerdown', (e) => { if (e.target.closest && e.target.closest('[data-hold]')) pkHold = true; });
 addEventListener('pointerup', () => { pkHold = false; });
+function P_tuin() {
+  const ready = plants.filter((p, k) => plantReady(k)).length;
+  let h = `<h2>🧑‍🌾 Tuinman <button class="x" data-a="close">✕</button></h2>`;
+  if (!S.gardener) h += `<div class="sub">"Ik ken dit eiland als mijn broekzak. Zal ik je planten bijhouden? Ik pluk het veld leeg zodra er iets groeit en leg de Dauwbloemen in je kast (2 per plant). Goede hulp is niet goedkoop, hè."</div>
+    <div class="row" style="gap:6px;align-items:center;margin-bottom:10px"><span class="mini">Betalen met:</span><button class="btn ${payMode === 'pin' ? '' : 'alt'}" style="padding:5px 10px;font-size:12px" data-a="payMode" data-m="pin">💳 Pin ${eur(S.bank)}</button><button class="btn ${payMode === 'cash' ? '' : 'alt'}" style="padding:5px 10px;font-size:12px" data-a="payMode" data-m="cash">💵 Cash ${eur(S.cash)}</button></div>
+    <div class="card"><h3>🧑‍🌾 Tuinman inhuren</h3><p>Eenmalig, geen loon. Hij werkt zolang jij speelt. De bloemen komen in je <b>kast in je lab</b>.</p><button class="btn big" data-a="gardenHire" ${payAvail() < GARDENERPRICE ? 'disabled' : ''}>Inhuren · ${eur(GARDENERPRICE)}</button></div>`;
+  else h += `<div class="sub">"Ik hou je veld bij, baas. Komt goed."</div><div class="card"><h3>Jouw tuinman <span class="chip sel">in dienst</span></h3><p>Planten klaar: <b>${ready}/${plants.length}</b><br>Tot nu toe geplukt voor jou: <b>${S.gdTotal || 0}</b> Dauwbloemen<br>Bloemen in je kast: <b>${S.stash['ing:bloem'] || 0}</b></p><div class="mini">Hij plukt 2 bloemen per plant. Zelf plukken met de minigames levert tot 4 per plant op.</div></div>`;
+  $('panel').innerHTML = h;
+}
 function heliInteract(out) {
   if (S.heli && !P.inside) { const d = Math.hypot(P.x - HC.x, P.z - HC.z); if (d < 7 && Math.abs(P.y - HC.y) < 3.5) out.push({ d: d - 1, t: '🚁 In de helikopter stappen', run: heliEnter }); }
   const dd = Math.hypot(P.x - HSPOT.x, P.z - HSPOT.z); if (dd < 3.4) out.push({ d: dd, t: '🚁 Praat met de helikopterverkoper', run: () => openPanel('heli', P_heli) });
   if (onIsland(P.x, P.z)) {
+    const dg = Math.hypot(P.x - GD.x, P.z - GD.z); if (dg < 3.2) out.push({ d: dg - 0.3, t: '🧑‍🌾 Praat met de tuinman', run: () => openPanel('tuin', P_tuin) });
     let best = -1, bd = 2.6, ready = 0;
     for (let k = 0; k < plants.length; k++) if (plantReady(k)) { ready++; const d = Math.hypot(P.x - plants[k].x, P.z - plants[k].z); if (d < bd) { bd = d; best = k; } }
     if (best >= 0) out.push({ d: bd - 0.5, t: `🌸 Dauwbloemen plukken (${ready} planten klaar)`, run: startPluk });
@@ -2850,6 +2891,10 @@ const actions = {};
 actions.pkStop = () => { closePanel(); };
 actions.pkHit = () => { if (!pluk || pluk.st !== 'play') return; if (pluk.g.type === 'timing') pkTimingHit(); else if (pluk.g.type === 'mash') { pluk.g.taps++; sfx.click(); } };
 actions.pkDir = (d) => { if (pluk && pluk.st === 'play' && pluk.g.type === 'seq') pkSeqKey(d.d); };
+actions.gardenHire = () => {
+  if (S.gardener || !payNow(GARDENERPRICE)) return;
+  S.gardener = true; GD.st = 'idle'; sfx.buy(); toast('🧑‍🌾 Tuinman ingehuurd! Hij plukt je veld en legt de bloemen in je kast.', 'good'); saveState(); rerender();
+};
 actions.heliCall = () => {
   if (!heliCanCall() || HC.call > 0) return;
   HC.call = 10; sfx.click(); toast('📞 Je helikopter komt eraan (10 seconden)…', 'msg'); rerender();
