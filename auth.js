@@ -1024,7 +1024,7 @@ function initSug() {
   const vurl = new URL('version.json', import.meta.url);
   let pending = null, bar = null, deadline = 0, note = '';
   const esc2 = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
-  const GRACE = 5 * 60 * 1000; // in een game: uiterlijk na 5 minuten
+  const GRACE = 60 * 1000; // in een game: uiterlijk na 1 minuut
   async function go(build) {
     // eerst nog even opslaan, dan de nieuwe versie laden (met ?u= zodat de cache wordt overgeslagen)
     try { await Promise.race([push(true), new Promise((r) => setTimeout(r, 1500))]); } catch (e) { /* toch door */ }

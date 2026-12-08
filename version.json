@@ -1,10 +1,13 @@
 {
- "build": "b1fe056bf9",
- "note": "Schedule 2: plateau bij de trap, val-dood",
+ "build": "343eb78438",
+ "note": "Verversen binnen 1 minuut",
  "log": [
   {
    "d": "2026-12-04",
    "items": [
+    {
+     "t": "🔄 Na een update heb je nog maar 1 minuut (in plaats van 5) om te verversen. Daarna ververst de site vanzelf"
+    },
     {
      "t": "🪜 Schedule 2: bovenaan de trap staat nu een vierkant plateau met hekken, dat via een stuk vloer breed uitkomt op het dak. En vallen van een gebouw doodt je nu zeker (ook bij een harde landing)",
      "g": "schedule2"
