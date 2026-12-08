@@ -1,20 +1,20 @@
 {
  "build": "819c6f2cf3",
- "note": "Schedule 2: ondergrondse tunnels",
+ "note": "Schedule 2: autotunnels",
  "log": [
   {
    "d": "2026-12-04",
    "items": [
+    {
+     "t": "🛣️ Schedule 2: autotunnels! Langs de buitenste ringweg liggen 4 lange tunnels (oranje TUNNEL-borden, ook op je minimap). Rijd er zelf doorheen: in de tunnel ziet de politie je niet en raak je ze kwijt, net als de bende",
+     "g": "schedule2"
+    },
     {
      "t": "🛏️ Schedule 2: je kok ligt nu bovenop het bed te slapen, niet meer half erdoorheen",
      "g": "schedule2"
     },
     {
      "t": "🔄 De melding dat je de site moet verversen komt nu veel sneller (binnen ongeveer 15 seconden na een update)"
-    },
-    {
-     "t": "🕳️ Schedule 2: ondergrondse tunnels! Er zijn 6 geheime tunnel-ingangen in de stad (groene ring met TUNNEL-bord, ook groen op je minimap). Ga erin en kies een andere uitgang: de politie en de bende raken je kwijt. Daarna 25 seconden wachten voor je hem weer kunt gebruiken",
-     "g": "schedule2"
     },
     {
      "t": "🎰 Schedule 2: het casino is weer weggehaald",
