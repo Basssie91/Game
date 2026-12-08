@@ -1,10 +1,14 @@
 {
- "build": "dfeef73d2f",
- "note": "Schedule 2: autotunnels",
+ "build": "32e2fd6420",
+ "note": "Schedule 2: hekken bij de trap, dood vallen",
  "log": [
   {
    "d": "2026-12-04",
    "items": [
+    {
+     "t": "🪜 Schedule 2: de trap naar het dak heeft nu echte hekken aan allebei de kanten en aan het uiteinde, je kunt er niet meer af vallen. Spring je van een gebouw (bijvoorbeeld je dak), dan val je dood en verlies je alles uit je tas, ook je cash en wapens. Je kast en je bank blijven veilig",
+     "g": "schedule2"
+    },
     {
      "t": "🛏️ Schedule 2: de koks gaan weer liggen op het bed als ze rusten",
      "g": "schedule2"

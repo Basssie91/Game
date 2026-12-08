@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="nl">
 <head>
-<meta name="site-build" content="dfeef73d2f">
+<meta name="site-build" content="32e2fd6420">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>Schedule 2 · Game Arcade</title>
@@ -2117,6 +2117,17 @@ function makePad(p, col) {
   const rx = STAIR.x1 + 0.1, zA = STAIR.z0, zB = STAIR.z0 - STAIR.n * STAIR.run, top = STAIR.rise * STAIR.n, th = Math.atan2(top, zA - zB), len = Math.hypot(top, zA - zB);
   const rail = box(0.08, 0.08, len, emis(0xff2bd6, 1.2), rx, top / 2 + 1.0, (zA + zB) / 2); rail.rotation.x = th;
   for (let k = 0; k <= STAIR.n; k += 4) { const z = zA - k * STAIR.run, h = STAIR.rise * k; box(0.07, 1.0, 0.07, plain(0x20232d, 0.5, 0.6), rx, h + 0.52, z); }
+  // hekken: aan allebei de kanten van de trap en aan het uiteinde, ze houden je echt tegen
+  const fm = emis(0xff2bd6, 1.2), fp = plain(0x20232d, 0.5, 0.6), zT = STAIR.z0 - STAIR.n * STAIR.run, wx = STAIR.x0 - 0.1;
+  const rail2 = box(0.08, 0.08, len, fm, rx, top / 2 + 0.5, (zA + zB) / 2); rail2.rotation.x = th;
+  const railW = box(0.08, 0.08, len, fm, wx, top / 2 + 1.0, (zA + zB) / 2); railW.rotation.x = th; const railW2 = box(0.08, 0.08, len, fm, wx, top / 2 + 0.5, (zA + zB) / 2); railW2.rotation.x = th;
+  for (let k = 0; k <= STAIR.n; k += 4) { const z = zA - k * STAIR.run, h = STAIR.rise * k; box(0.07, 1.0, 0.07, fp, wx, h + 0.52, z); }
+  box(STAIR.x1 - STAIR.x0 + 0.3, 0.08, 0.08, fm, (STAIR.x0 + STAIR.x1) / 2, top + 1.0, zT + 0.05); box(STAIR.x1 - STAIR.x0 + 0.3, 0.08, 0.08, fm, (STAIR.x0 + STAIR.x1) / 2, top + 0.5, zT + 0.05);   // hek aan het uiteinde
+  box(0.07, 1.0, 0.07, fp, STAIR.x1 + 0.1, top + 0.52, zT + 0.05); box(0.07, 1.0, 0.07, fp, wx, top + 0.52, zT + 0.05);
+  const FH = 99;   // hoog genoeg: hij houdt je op elke hoogte tegen
+  colliders.push({ x0: STAIR.x1 + 0.05, x1: STAIR.x1 + 0.25, z0: zT - 0.15, z1: zA, h: FH });          // oostkant van de trap
+  colliders.push({ x0: STAIR.x0 - 0.25, x1: STAIR.x0 - 0.02, z0: zT + 1.0, z1: zA, h: FH });           // westkant (vanaf onder het dakopening, daarboven is de ingang naar het dak)
+  colliders.push({ x0: STAIR.x0, x1: STAIR.x1 + 0.25, z0: zT - 0.25, z1: zT - 0.02, h: FH });         // uiteinde van de trap
   neonSign('HELIPAD', '#ff2bd6', STAIR.x0 + 0.1, 3.4, LOODS.bz + 13.6, Math.PI / 2, 5, 1.3);
 })();
 // ---- de helikopter-dealer ----
@@ -2603,6 +2614,23 @@ function drugHud() {
   const dk = act || hot, d = drug.dose[dk] || 0, col = d > 0.9 ? '#ff5560' : d > 0.6 ? '#ffd23f' : '#5dff9a';
   el.innerHTML = `${act ? `${DRUGS[act].e} ${PRODUCTS[act].n} <span style="float:right">${Math.ceil(drug.t)}s</span>` : '<span class="mini">Dosis</span>'}<div class="hbar"><i style="width:${Math.min(100, d * 100)}%;background:${col}"></i></div><div class="mini" style="margin-top:2px">Dosis ${DRUGS[dk].e} ${Math.round(d * 100)}%${d > 0.7 ? ' ⚠️' : ''}</div>`;
 }
+function dieFall() {
+  busting = true; sfx.bad(); shake = 1; const had = totalOf(S.bag), cash = Math.floor(S.cash);
+  $('fade').style.opacity = 1;
+  setTimeout(() => {
+    S.cash = 0; S.bag = {}; S.bs = []; S.weapons = {}; S.st.died = (S.st.died || 0) + 1; heat = 0; susp = 0; caughtT = 0; chase = false; armedChase = false; php = 100;
+    for (const c of cops.concat(footCops)) setPatrol(c);
+    P.inCar = false; P.inside = false; P.x = HOME_DOOR.x; P.z = HOME_DOOR.z + 2.7; P.yaw = Math.PI; P.pitch = 0; P.vx = P.vz = 0; P.y = 0; P.vy = 0; P.pk = 0; heliAbort(); parkCar();
+    S.tm += 240; for (const o of orders.slice()) if (o.state === 'active') dropOrder(o);
+    saveState(); busting = false; $('fade').style.opacity = 0;
+    openPanel('busted', () => {
+      $('panel').innerHTML = `<h2>💀 Dood gevallen</h2><div class="sub">Je sprong van een gebouw en overleefde de val niet. Je wordt wakker in je eigen huis.</div>
+        <div class="card"><div class="sgrow"><span>💵 Cash kwijt</span><b class="bad">-${eur(cash)}</b></div><div class="sgrow"><span>Alles uit je tas kwijt</span><b class="bad">${had} stuks</b></div>
+        <div class="sgrow"><span>Voorraad in je kast</span><b class="good">Veilig ✓</b></div><div class="sgrow"><span>Geld op de bank</span><b class="good">Veilig ✓ (${eur(S.bank)})</b></div></div>
+        <button class="btn big" data-a="close">Verder</button>`;
+    });
+  }, 700);
+}
 function dieOverdose(prod) {
   if (busting) return; busting = true; sfx.bad();
   const fine = Math.round(Math.min(S.cash * 0.2, 90000)), had = totalOf(S.bag), why = DRUGS[prod].death;
@@ -2685,7 +2713,9 @@ function moveFoot(dt) {
   }
   const gy = P.inside ? 0 : groundY(P.x, P.z, P.y);
   if (i.hand && P.y <= gy + 0.001) { P.vy = 6.2 * dfx('jump'); sfx.step(); }
-  P.vy -= 20 * dt; P.y += P.vy * dt; if (P.y < gy) { P.y = gy; P.vy = 0; }
+  P.vy -= 20 * dt; P.y += P.vy * dt;
+  if (!P.inside) { if (P.y > gy + 0.02) P.pk = Math.max(P.pk || 0, P.y); else P.pk = P.y; }
+  if (P.y < gy) { P.y = gy; P.vy = 0; if (!P.inside && !busting && (P.pk || 0) - gy > 6.5) dieFall(); P.pk = P.y; }   // van een gebouw springen: dood
   if (P.inside) {
     pushOut(P, 0.45, labBoxes);
     const dd = (labHouses[S.lab.tier] || {}).door, opn = dd && dd.open > 0.5, cor = opn && Math.abs(P.x - IX) < 1.9 && P.z > LABGEO.D - 1.2;   // in de open deuropening mag je door
@@ -4185,6 +4215,6 @@ buildCar(); setLabTier(0); hudFrame();
 if (location.hash === '#debug') window.__s2 = { startHigh, makeHuman, HIGHS, camLook, P_bed, P_atm, bust, portalRT, renderer, lp: () => labPortal && { vis: labPortal.visible, y: labPortal.position.toArray(), p: labPortal.parent && labPortal.parent.type, rtw: portalRT.width }, setHeat: (v) => { heat = v; }, doors, colliders, labHouses, enterLab, kokMissingNow: () => (S.recipe ? kokMissing(S.recipe) : []), payReceive, bagCapNow: () => bagCap(), rob, phpNow: () => php, tryShoot, heatNow: () => heat, interactables, labBoxes, dealerNPCs, peds, drug, useDrug, cookNPCs, labItems, IXv: () => IX, get S() { return S; }, P, C, orders, cops, footCops, traffic, actions, keys, openPanel, openDeal, newOrder, acceptOrder, start, bust, THREE, scene, camera, renderer, get heat() { return heat; }, set heat(v) { heat = v; }, get chase() { return chase; }, setRain(v) { rain = rainTarget = v; rainT = 999; }, buildCar, parkCar, labItemsRefresh, setLabTier, enterLab, leaveLab, enterCar, exitCar, P_cook, cookUI, gain, addXP, saveState, orderList: () => orders, interactables };
 requestAnimationFrame(frame);
   </script>
-  <script type="module" src="../auth.js?v=dfeef73d2f"></script>
+  <script type="module" src="../auth.js?v=32e2fd6420"></script>
 </body>
 </html>
