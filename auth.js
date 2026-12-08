@@ -1082,8 +1082,8 @@ function initSug() {
     showBar(build); tick(); setInterval(tick, 1000);
   }
   document.addEventListener('visibilitychange', () => { if (document.hidden && pending) go(pending); else if (!document.hidden) check(); });
-  setTimeout(check, 4000);
-  setInterval(check, 60000);
+  setTimeout(check, 1500);
+  setInterval(check, 15000);
 })();
 
 // ---------- Melding als de admin records van een game voor iedereen wist ----------
@@ -1182,7 +1182,7 @@ const RN = (() => {
     if (changed && IS_HUB && window.renderRecords) window.renderRecords();
   }
   setTimeout(check, 2500);
-  setInterval(check, 60000);
+  setInterval(check, 15000);
   addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
   // losse melding (bijv. 'kies een nieuwe naam')
   function notice(title, text, href, label) {

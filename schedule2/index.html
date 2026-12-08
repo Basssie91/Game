@@ -3909,12 +3909,12 @@ function staffFrame(dt, t) {
     if (S.cookRest && c.st !== 'toBed' && c.st !== 'sleep') c.st = 'toBed';
     if (!S.cookRest && (c.st === 'toBed' || c.st === 'sleep')) c.st = 'back';
     if (c.st === 'toBed' || c.st === 'sleep') {
-      const bed = S.lab.has.bed && labItems.bed ? { x: IX + labItems.bed.px, z: labItems.bed.pz } : { x: LABGEO.cookX + 0.9, z: LABGEO.potZ[c.i] || 0 };
+      const bed = S.lab.has.bed && labItems.bed ? { x: IX + labItems.bed.px, z: labItems.bed.pz + 0.9 } : { x: LABGEO.cookX + 0.9, z: (LABGEO.potZ[c.i] || 0) + 0.9 };   // voeteneinde: hij ligt dan in het midden van het bed
       const dx = bed.x - c.x, dz = bed.z - c.z, d = Math.hypot(dx, dz); let spd = 0;
       if (c.st === 'toBed') { if (d < 0.2) c.st = 'sleep'; else { spd = 1.7; c.hd += angDiff(c.hd, Math.atan2(dx, dz)) * Math.min(1, dt * 8); c.x += dx / d * spd * dt; c.z += dz / d * spd * dt; } }
       else { c.x += dx * Math.min(1, dt * 4); c.z += dz * Math.min(1, dt * 4); c.hd += angDiff(c.hd, 0) * Math.min(1, dt * 4); }
       c.lie = (c.lie || 0) + (((c.st === 'sleep') ? 1 : 0) - (c.lie || 0)) * Math.min(1, dt * 4);
-      c.g.position.set(c.x, c.lie * (S.lab.has.bed ? 0.62 : 0.12), c.z); c.g.rotation.set(-c.lie * Math.PI / 2, c.hd, 0);
+      c.g.position.set(c.x, c.lie * (S.lab.has.bed ? 1.13 : 0.22), c.z);   // rug net boven het matras c.g.rotation.set(-c.lie * Math.PI / 2, c.hd, 0);
       animHuman(c.g, t, spd * 1.4);
       continue;
     }
