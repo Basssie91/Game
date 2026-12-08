@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="nl">
 <head>
-<meta name="site-build" content="bb87cf61c2">
+<meta name="site-build" content="f20a4e6d53">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>Schedule 2 · Game Arcade</title>
@@ -1701,6 +1701,7 @@ function randomSpot(dk) {
     const r = rint(0, 6), along = rnd(-135, 135), off = (Math.random() < 0.5 ? -1 : 1) * 7.6, v = Math.random() < 0.5;
     const x = v ? nodeC(r) + off : along, z = v ? along : nodeC(r) + off;
     if (districtAt(x, z) !== dk) continue;
+    if (Math.abs(x) > 128 || Math.abs(z) > 128) continue;   // niet bij de tunnels (daar zie je klanten niet)
     const ox = ((x + 144) % BLK + BLK) % BLK, oz = ((z + 144) % BLK + BLK) % BLK;
     if ((ox < 12 || ox > BLK - 12) && (oz < 12 || oz > BLK - 12)) continue;
     if (LABS.some((l) => Math.hypot(x - l.bx, z - (l.bz + 16.8)) < 14)) continue;
@@ -3317,23 +3318,39 @@ function extrasFrame(dt, tNow) { tunnelFrame(dt); eventFrame(dt); }
 const TUNNELS = [{ ax: 'z', c: -144, inn: 1, n: 'West' }, { ax: 'z', c: 144, inn: -1, n: 'Oost' }, { ax: 'x', c: -144, inn: 1, n: 'Noord' }, { ax: 'x', c: 144, inn: -1, n: 'Zuid' }];
 const TUN_U = 138;   // de tunnels lopen langs de buitenste ringweg, van -138 tot 138
 {
-  const g = new THREE.Group(), wallM = plain(0x2b2e38, 0.9, 0.1), roofM = plain(0x1b1d25, 0.9), lampM = emis(0xffa23c, 1.2);
+  const g = new THREE.Group(), wallM = plain(0x7d828c, 0.85, 0.1), bandM = plain(0x23262d, 0.9), archM = new THREE.MeshStandardMaterial({ color: 0x5e636e, roughness: 0.9, side: THREE.DoubleSide }), colM = plain(0xa5a9b2, 0.8);
+  const lampM = emis(0xffa23c, 1.2), ledM = emis(0xfff2d8, 1.6), lineM = new THREE.MeshBasicMaterial({ color: 0xe8ecf4 }), exitM = emis(0x39ff88, 1.6), dk = plain(0x15171d, 0.6, 0.5);
+  const WH = 4.2, RISE = 2.8;   // muurhoogte en hoogte van de gewelfde boog erboven
   for (const T of TUNNELS) {
     const tb = (u0, u1, v0, v1, y0, y1, mat, col) => {
       const uc = (u0 + u1) / 2, vc = (v0 + v1) / 2, L = u1 - u0, Th = v1 - v0, x = T.ax === 'z' ? T.c + vc : uc, z = T.ax === 'z' ? uc : T.c + vc, w = T.ax === 'z' ? Th : L, d = T.ax === 'z' ? L : Th;
       box(w, y1 - y0, d, mat, x, (y0 + y1) / 2, z, g); if (col) colliders.push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 });
     };
     const o = -T.inn, I = T.inn, rng = (a, b) => [Math.min(a, b), Math.max(a, b)];
-    let [a, b] = rng(o * 6.3, o * 6.9); tb(-TUN_U, TUN_U, a, b, 0, 5.8, wallM, true);          // buitenmuur (heel)
+    let [a, b] = rng(o * 6.3, o * 6.9); tb(-TUN_U, TUN_U, a, b, 0, WH, wallM, true);          // buitenmuur (heel)
     [a, b] = rng(I * 6.3, I * 6.9);                                                              // binnenmuur met openingen bij elk kruispunt
     const e = [-TUN_U]; for (const gc of [-96, -48, 0, 48, 96]) e.push(gc - 6.6, gc + 6.6); e.push(TUN_U);
-    for (let k = 0; k < e.length; k += 2) tb(e[k], e[k + 1], a, b, 0, 5.8, wallM, true);
-    tb(-TUN_U, TUN_U, -6.9, 6.9, 5.8, 6.2, roofM, false);                                        // dak
-    for (const s of [-1, 1]) { [a, b] = rng(s * 6.0, s * 6.3); tb(-TUN_U, TUN_U, a, b, 3.9, 4.1, lampM, false); }
-    for (let u = -TUN_U + 6; u < TUN_U; u += 12) tb(u - 0.4, u + 0.4, -0.35, 0.35, 5.7, 5.8, lampM, false);
+    for (let k = 0; k < e.length; k += 2) tb(e[k], e[k + 1], a, b, 0, WH, wallM, true);
+    for (const s of [-1, 1]) { [a, b] = rng(s * 6.25, s * 6.3); for (let k = 0; k < e.length; k += 2) tb(e[k], e[k + 1], a, b, 0, 1.1, bandM, false); }   // donkere plint langs de binnenkant
+    // gewelfd dak (halve ellips) in plaats van een plat dak
+    const geo = new THREE.CylinderGeometry(6.9, 6.9, TUN_U * 2, 28, 1, true, Math.PI / 2, Math.PI); geo.rotateX(Math.PI / 2);
+    const arch = new THREE.Mesh(geo, archM); arch.scale.set(1, RISE / 6.9, 1); arch.position.y = WH; if (T.ax === 'x') { arch.rotation.y = Math.PI / 2; arch.position.set(0, WH, T.c); } else arch.position.set(T.c, WH, 0); g.add(arch);
+    // witte kantlijnen
+    for (const s of [-1, 1]) { [a, b] = rng(s * 5.3, s * 5.5); tb(-TUN_U, TUN_U, a, b, 0.07, 0.09, lineM, false); }
+    // lampen: LED-balken onder het gewelf, oranje lichtlijn langs de muren, nooduitgang-bordjes, ventilatoren
+    for (let u = -TUN_U + 6; u < TUN_U; u += 8) for (const s of [-1, 1]) tb(u - 0.9, u + 0.9, s * 3.2 - 0.18, s * 3.2 + 0.18, 6.1, 6.2, ledM, false);
+    for (const s of [-1, 1]) { [a, b] = rng(s * 6.0, s * 6.25); tb(-TUN_U, TUN_U, a, b, 3.5, 3.65, lampM, false); }
+    for (let u = -TUN_U + 12; u < TUN_U; u += 24) for (const s of [-1, 1]) { [a, b] = rng(s * 6.15, s * 6.25); tb(u - 0.45, u + 0.45, a, b, 2.2, 2.6, exitM, false); }
+    for (let u = -TUN_U + 18; u < TUN_U; u += 36) { tb(u - 0.9, u + 0.9, -0.5, 0.5, 6.35, 6.85, dk, false); tb(u - 0.9, u + 0.9, -0.05, 0.05, 6.1, 6.35, dk, false); }
+    // betonnen kolommen naast elke opening in de muur
+    for (const gc of [-96, -48, 0, 48, 96]) for (const d2 of [-1, 1]) { [a, b] = rng(I * 6.2, I * 7.0); tb(gc + d2 * 6.6 - 0.4, gc + d2 * 6.6 + 0.4, a, b, 0, WH + 0.8, colM, false); }
+    // portalen met betonnen kader en groot bord bij beide ingangen
     for (const u of [-TUN_U, TUN_U]) {
+      const u0 = Math.min(u, u - Math.sign(u) * 1.6), u1 = Math.max(u, u - Math.sign(u) * 1.6);
+      for (const s of [-1, 1]) tb(u0, u1, s > 0 ? 6.3 : -7.5, s > 0 ? 7.5 : -6.3, 0, WH + RISE + 0.6, colM, false);
+      tb(u0, u1, -7.5, 7.5, WH + RISE - 0.1, WH + RISE + 1.1, colM, false);
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: neonTex('TUNNEL', '#ffa23c', 384, 112), transparent: true, depthWrite: false, fog: false })); sp.scale.set(5, 1.45, 1);
-      sp.position.set(T.ax === 'z' ? T.c : u, 7.6, T.ax === 'z' ? u : T.c); g.add(sp);
+      sp.position.set(T.ax === 'z' ? T.c : u, WH + RISE + 2.2, T.ax === 'z' ? u : T.c); g.add(sp);
     }
   }
   scene.add(g);
@@ -4257,6 +4274,6 @@ buildCar(); setLabTier(0); hudFrame();
 if (location.hash === '#debug') window.__s2 = { startHigh, makeHuman, HIGHS, camLook, P_bed, P_atm, bust, portalRT, renderer, lp: () => labPortal && { vis: labPortal.visible, y: labPortal.position.toArray(), p: labPortal.parent && labPortal.parent.type, rtw: portalRT.width }, setHeat: (v) => { heat = v; }, doors, colliders, labHouses, enterLab, kokMissingNow: () => (S.recipe ? kokMissing(S.recipe) : []), payReceive, bagCapNow: () => bagCap(), rob, phpNow: () => php, tryShoot, heatNow: () => heat, interactables, labBoxes, dealerNPCs, peds, drug, useDrug, cookNPCs, labItems, IXv: () => IX, get S() { return S; }, P, C, orders, cops, footCops, traffic, actions, keys, openPanel, openDeal, newOrder, acceptOrder, start, bust, THREE, scene, camera, renderer, get heat() { return heat; }, set heat(v) { heat = v; }, get chase() { return chase; }, setRain(v) { rain = rainTarget = v; rainT = 999; }, buildCar, parkCar, labItemsRefresh, setLabTier, enterLab, leaveLab, enterCar, exitCar, P_cook, cookUI, gain, addXP, saveState, orderList: () => orders, interactables };
 requestAnimationFrame(frame);
   </script>
-  <script type="module" src="../auth.js?v=bb87cf61c2"></script>
+  <script type="module" src="../auth.js?v=f20a4e6d53"></script>
 </body>
 </html>

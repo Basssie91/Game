@@ -1,10 +1,14 @@
 {
- "build": "bb87cf61c2",
- "note": "Schedule 2: nieuwe helikopter",
+ "build": "f20a4e6d53",
+ "note": "Schedule 2: realistischere tunnels",
  "log": [
   {
    "d": "2026-12-04",
    "items": [
+    {
+     "t": "🛣️ Schedule 2: de tunnels zien er realistischer uit: een gewelfd dak, betonnen muren met donkere plint, lange LED-lampen, ventilatoren, nooduitgang-bordjes, witte kantlijnen en betonnen portalen bij de ingangen. En klanten staan niet meer bij de tunnelmuur, dus je ziet ze altijd",
+     "g": "schedule2"
+    },
     {
      "t": "🚁 Schedule 2: de helikopter is veel mooier! Een stoere gevechtshelikopter met dubbele cockpit, korte vleugels, twee motoren, vin met staartrotor en een grote rotor, maar zonder wapens",
      "g": "schedule2"
