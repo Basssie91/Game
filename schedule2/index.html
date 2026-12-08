@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="nl">
 <head>
-<meta name="site-build" content="819c6f2cf3">
+<meta name="site-build" content="dfeef73d2f">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>Schedule 2 · Game Arcade</title>
@@ -3902,7 +3902,7 @@ function staffFrame(dt, t) {
       if (c.st === 'toBed') { if (d < 0.2) c.st = 'sleep'; else { spd = 1.7; c.hd += angDiff(c.hd, Math.atan2(dx, dz)) * Math.min(1, dt * 8); c.x += dx / d * spd * dt; c.z += dz / d * spd * dt; } }
       else { c.x += dx * Math.min(1, dt * 4); c.z += dz * Math.min(1, dt * 4); c.hd += angDiff(c.hd, 0) * Math.min(1, dt * 4); }
       c.lie = (c.lie || 0) + (((c.st === 'sleep') ? 1 : 0) - (c.lie || 0)) * Math.min(1, dt * 4);
-      c.g.position.set(c.x, c.lie * (S.lab.has.bed ? 1.13 : 0.22), c.z);   // rug net boven het matras c.g.rotation.set(-c.lie * Math.PI / 2, c.hd, 0);
+      c.g.position.set(c.x, c.lie * (S.lab.has.bed ? 1.13 : 0.22), c.z); c.g.rotation.set(-c.lie * Math.PI / 2, c.hd, 0);   // rug net boven het matras
       animHuman(c.g, t, spd * 1.4);
       continue;
     }
@@ -4185,6 +4185,6 @@ buildCar(); setLabTier(0); hudFrame();
 if (location.hash === '#debug') window.__s2 = { startHigh, makeHuman, HIGHS, camLook, P_bed, P_atm, bust, portalRT, renderer, lp: () => labPortal && { vis: labPortal.visible, y: labPortal.position.toArray(), p: labPortal.parent && labPortal.parent.type, rtw: portalRT.width }, setHeat: (v) => { heat = v; }, doors, colliders, labHouses, enterLab, kokMissingNow: () => (S.recipe ? kokMissing(S.recipe) : []), payReceive, bagCapNow: () => bagCap(), rob, phpNow: () => php, tryShoot, heatNow: () => heat, interactables, labBoxes, dealerNPCs, peds, drug, useDrug, cookNPCs, labItems, IXv: () => IX, get S() { return S; }, P, C, orders, cops, footCops, traffic, actions, keys, openPanel, openDeal, newOrder, acceptOrder, start, bust, THREE, scene, camera, renderer, get heat() { return heat; }, set heat(v) { heat = v; }, get chase() { return chase; }, setRain(v) { rain = rainTarget = v; rainT = 999; }, buildCar, parkCar, labItemsRefresh, setLabTier, enterLab, leaveLab, enterCar, exitCar, P_cook, cookUI, gain, addXP, saveState, orderList: () => orders, interactables };
 requestAnimationFrame(frame);
   </script>
-  <script type="module" src="../auth.js?v=819c6f2cf3"></script>
+  <script type="module" src="../auth.js?v=dfeef73d2f"></script>
 </body>
 </html>

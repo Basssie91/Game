@@ -1,10 +1,14 @@
 {
- "build": "819c6f2cf3",
+ "build": "dfeef73d2f",
  "note": "Schedule 2: autotunnels",
  "log": [
   {
    "d": "2026-12-04",
    "items": [
+    {
+     "t": "🛏️ Schedule 2: de koks gaan weer liggen op het bed als ze rusten",
+     "g": "schedule2"
+    },
     {
      "t": "🏴 Schedule 2: de criminele bende is weggehaald",
      "g": "schedule2"

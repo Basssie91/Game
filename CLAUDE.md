@@ -12,3 +12,6 @@ Praat Nederlands met de gebruiker, kort en simpel.
 
 ## Nieuwe games
 - Een nieuwe game staat altijd standaard **op slot** (tot de admin hem opent). Zet het id van een nieuwe game dus NIET in `OPEN_FROM_START` (in `auth.js` en `admin/index.html`), maar wel in de `GAMES`-lijst van `admin/index.html`.
+
+## Verversmelding (belangrijk!)
+- Bij **elke** push met een wijziging in het spel: eerst een nieuwe build-code zetten, anders krijgen spelers de melding "ververs de site" niet. De code staat in `version.json` (`build`), in `<meta name="site-build">` en in `auth.js?v=...` van alle pagina's. Vervang de oude code overal door een nieuwe van 10 hex-tekens (bijv. met `grep -rl OUDE . --include=*.html --include=*.json --include=*.js` en dan vervangen).
