@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta name="site-build" content="e08555c316">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Game Arcade · gratis browsergames</title>
+  <meta name="description" content="Speel Turbo Tijdrit, Toren Klimmer, Nachtdief, Pool, Escape Room, Snake, 2048 en meer gratis in je browser.">
+  <meta name="theme-color" content="#0a0a0a">
+  <link rel="icon" type="image/svg+xml" href="arcade-icon.svg">
+  <link rel="apple-touch-icon" href="arcade-icon-180.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Game Arcade">
+  <meta property="og:title" content="Game Arcade">
+  <meta name="twitter:title" content="Game Arcade">
+  <meta name="twitter:image" content="https://basssie91.github.io/Game/game-arcade-share.png">
+  <meta property="og:description" content="17 gratis browsergames: racen, sluipen, een open stad vol deals, puzzelen, pool, voetbal en meer.">
+  <meta property="og:image" content="https://basssie91.github.io/Game/game-arcade-share.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:url" content="https://basssie91.github.io/Game/">
+  <meta name="twitter:card" content="summary_large_image">
+  <style>
+* { box-sizing: border-box; }
+:root { --bg: #0a0a0a; --panel: #121212; --line: rgba(255,255,255,0.09); --line2: rgba(255,255,255,0.18); --mut: #8c8c8c; --soft: #bdbdbd; }
+html, body { margin: 0; min-height: 100%; background: var(--bg); color: #fff; font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+body::before { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .5;
+  background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px); background-size: 64px 64px;
+  -webkit-mask-image: radial-gradient(ellipse 80% 50% at 50% 0%, #000 0%, transparent 75%); mask-image: radial-gradient(ellipse 80% 50% at 50% 0%, #000 0%, transparent 75%); }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+a { color: inherit; }
+/* ---------- menubalk ---------- */
+.nav { position: sticky; top: 0; z-index: 30; background: rgba(10,10,10,0.78); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
+.nav .in { max-width: 1440px; margin: 0 auto; height: 68px; padding: 0 72px 0 24px; display: flex; align-items: center; gap: 22px; }
+.logo { display: flex; align-items: center; gap: 10px; text-decoration: none; flex: none; }
+.logo .mk { width: 34px; height: 34px; border-radius: 9px; background: #fff; display: grid; place-items: center; }
+.logo .mk svg { width: 22px; height: 22px; }
+.logo b { font-size: 17px; font-weight: 900; letter-spacing: 3px; text-transform: uppercase; }
+.logo b i { font-style: normal; color: var(--mut); }
+.links { display: flex; gap: 4px; }
+.links a { text-decoration: none; color: var(--soft); font-size: 14px; font-weight: 600; padding: 8px 12px; border-radius: 8px; }
+.links a:hover { color: #fff; background: rgba(255,255,255,0.06); }
+.search { position: relative; margin-left: auto; width: min(320px, 30vw); }
+.search input { width: 100%; height: 40px; border-radius: 10px; border: 1px solid var(--line2); background: rgba(255,255,255,0.04); color: #fff; padding: 0 12px 0 36px; font: 500 14px inherit; font-family: inherit; outline: none; -webkit-user-select: text; user-select: text; }
+.search input:focus { border-color: #fff; background: rgba(255,255,255,0.07); }
+.search svg { position: absolute; left: 11px; top: 11px; width: 18px; height: 18px; opacity: .55; }
+.search kbd { position: absolute; right: 9px; top: 9px; font: 700 11px ui-monospace, Consolas, monospace; color: var(--mut); border: 1px solid var(--line2); border-radius: 6px; padding: 2px 6px; }
+.acct { position: relative; flex: none; }
+/* ---------- Nieuw-knop + venster met updates ---------- */
+.newsbtn { position: relative; flex: none; height: 40px; display: inline-flex; align-items: center; gap: 7px; padding: 0 14px; border-radius: 10px; border: 1px solid rgba(255,210,63,.55); background: rgba(255,210,63,.1); color: #ffd23f; font: 800 14px inherit; font-family: inherit; cursor: pointer; white-space: nowrap; transition: background .15s, transform .15s; }
+.newsbtn:hover { background: rgba(255,210,63,.2); transform: translateY(-1px); }
+.newsbtn .dot { position: absolute; top: -5px; right: -5px; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 99px; background: #ff3b3b; color: #fff; font: 800 11px/19px ui-monospace, Consolas, monospace; text-align: center; border: 2px solid #0a0a0a; animation: newsPulse 1.6s ease-in-out infinite; }
+.newsbtn .dot[hidden] { display: none; }
+@keyframes newsPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,59,59,.6); } 50% { box-shadow: 0 0 0 7px rgba(255,59,59,0); } }
+#newsModal { position: fixed; inset: 0; z-index: 90; display: none; align-items: center; justify-content: center; padding: 18px; background: rgba(5,5,5,.82); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+#newsModal.show { display: flex; animation: rise .25s ease both; }
+#newsModal .nbox { position: relative; width: min(620px, 100%); max-height: min(82vh, 820px); display: flex; flex-direction: column; background: #121212; border: 1px solid var(--line2); border-radius: 22px; box-shadow: 0 40px 120px rgba(0,0,0,.7); overflow: hidden; }
+#newsModal .nhead { padding: 24px 26px 16px; border-bottom: 1px solid var(--line); }
+#newsModal .nhead h2 { margin: 0; font-size: clamp(26px, 5vw, 36px); font-weight: 900; letter-spacing: -1px; text-transform: uppercase; line-height: 1; }
+#newsModal .nhead h2 span { color: #ffd23f; }
+#newsModal .nhead p { margin: 8px 0 0; color: var(--mut); font-size: 14px; }
+#newsClose { position: absolute; top: 16px; right: 16px; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line2); background: none; color: #fff; font-size: 15px; cursor: pointer; }
+#newsClose:hover { background: #fff; color: #0a0a0a; }
+#newsList { overflow-y: auto; padding: 6px 26px 24px; overscroll-behavior: contain; }
+.nday { margin-top: 18px; }
+.nday h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font: 800 12px ui-monospace, Consolas, monospace; letter-spacing: 2px; text-transform: uppercase; color: var(--soft); }
+.nday h3::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.nitem { display: flex; align-items: center; gap: 12px; padding: 11px 12px; margin-bottom: 8px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); }
+.nitem.unseen { border-color: rgba(255,210,63,.45); }
+.nitem img { width: 64px; height: 40px; object-fit: cover; border-radius: 8px; flex: none; }
+.nitem .ntx { flex: 1; min-width: 0; font-size: 14.5px; line-height: 1.4; color: #e6e6e6; }
+.nitem .tags { display: flex; gap: 6px; margin-bottom: 4px; flex-wrap: wrap; }
+.ntag { font: 800 10px ui-monospace, Consolas, monospace; letter-spacing: 1.4px; padding: 3px 6px; border-radius: 5px; background: #fff; color: #0a0a0a; }
+.ntag.y { background: #ffd23f; } .ntag.r { background: #ff3b3b; color: #fff; }
+.nitem .play { flex: none; text-decoration: none; background: #fff; color: #0a0a0a; font: 800 13px inherit; font-family: inherit; padding: 8px 12px; border-radius: 9px; }
+.nitem .play:hover { background: #ffd23f; }
+@media (max-width: 620px) {
+  .newsbtn { width: 40px; padding: 0; justify-content: center; font-size: 18px; } .newsbtn .lbl { display: none; }
+  #newsModal { padding: 0; align-items: flex-end; } #newsModal .nbox { border-radius: 22px 22px 0 0; max-height: 88vh; }
+  #newsModal .nhead, #newsList { padding-left: 18px; padding-right: 18px; }
+  .nitem { flex-wrap: wrap; } .nitem img { width: 54px; height: 34px; }
+  .nitem .ntx { flex: 1 1 calc(100% - 70px); }
+  .nitem .play { margin-left: 66px; }
+}
+.syncbtn { height: 40px; border: 0; background: #fff; color: #0a0a0a; padding: 0 16px; border-radius: 10px; font: 800 14px inherit; font-family: inherit; cursor: pointer; white-space: nowrap; }
+.syncbtn:hover { background: #d9d9d9; }
+/* ---------- pagina ---------- */
+.page { position: relative; z-index: 1; max-width: 1440px; margin: 0 auto; padding: 0 24px 40px; }
+.ann { margin: 18px 0 0 !important; }
+/* hero */
+.hero { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 40px; align-items: center; padding: 54px 0 46px; border-bottom: 1px solid var(--line); }
+.kick { display: inline-flex; align-items: center; gap: 8px; font: 700 12px ui-monospace, Consolas, monospace; letter-spacing: 2px; text-transform: uppercase; color: var(--soft); border: 1px solid var(--line2); border-radius: 99px; padding: 6px 12px; animation: rise .5s ease both; }
+.kick::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #fff; box-shadow: 0 0 12px #fff; }
+.hero h1 { margin: 22px 0 18px; font-size: clamp(46px, 6.2vw, 96px); line-height: .92; font-weight: 900; letter-spacing: -3px; text-transform: uppercase; animation: rise .5s .05s ease both; }
+.hero h1 span { color: transparent; -webkit-text-stroke: 1.5px #fff; }
+.hero .lead { max-width: 470px; color: var(--soft); font-size: 17px; line-height: 1.55; margin: 0 0 26px; animation: rise .5s .1s ease both; }
+.cta { display: flex; gap: 10px; flex-wrap: wrap; animation: rise .5s .15s ease both; }
+.btn { display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 20px; border-radius: 12px; text-decoration: none; font-weight: 800; font-size: 15px; border: 1px solid #fff; transition: background .15s, color .15s, transform .15s; }
+.btn.w { background: #fff; color: #0a0a0a; } .btn.w:hover { background: #d9d9d9; }
+.btn.o { color: #fff; border-color: var(--line2); } .btn.o:hover { border-color: #fff; }
+.btn:active { transform: scale(.98); }
+.nums { display: flex; gap: 34px; margin-top: 34px; animation: rise .5s .2s ease both; }
+.nums div b { display: block; font: 800 30px ui-monospace, Consolas, monospace; letter-spacing: -1px; }
+.nums div small { color: var(--mut); font-size: 12px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; }
+/* spotlight */
+.spot { position: relative; aspect-ratio: 16 / 10; border-radius: 22px; overflow: hidden; border: 1px solid var(--line2); background: #000; animation: fadein .8s .1s ease both; }
+.slide { position: absolute; inset: 0; opacity: 0; transition: opacity .7s ease; text-decoration: none; color: #fff; }
+.slide.on { opacity: 1; z-index: 1; }
+.slide img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: grayscale(.35) contrast(1.05) brightness(.8); transform: scale(1.04); transition: filter .5s ease, transform 6s ease; }
+.slide.on img { transform: scale(1.1); }
+.spot:hover .slide img { filter: grayscale(0) contrast(1.05) brightness(.9); }
+.slide::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(0,0,0,.92) 0%, rgba(0,0,0,.2) 55%, rgba(0,0,0,0) 100%); }
+.slide .cap { position: absolute; left: 26px; right: 26px; bottom: 24px; z-index: 1; display: flex; align-items: flex-end; gap: 20px; }
+.slide .cap div { flex: 1; min-width: 0; }
+.slide small { font: 700 11px ui-monospace, Consolas, monospace; letter-spacing: 2px; color: var(--soft); text-transform: uppercase; }
+.slide h3 { margin: 6px 0 6px; font-size: clamp(26px, 3vw, 40px); font-weight: 900; letter-spacing: -1px; text-transform: uppercase; line-height: 1; }
+.slide p { margin: 0; color: var(--soft); font-size: 14px; max-width: 420px; }
+.slide .go { flex: none; width: 54px; height: 54px; border-radius: 50%; background: #fff; color: #0a0a0a; display: grid; place-items: center; font-size: 20px; font-weight: 900; transition: transform .2s; }
+.slide:hover .go { transform: translateX(4px); }
+.dots { position: absolute; top: 18px; right: 18px; z-index: 2; display: flex; gap: 6px; }
+.dots button { width: 22px; height: 4px; border-radius: 2px; border: 0; padding: 0; background: rgba(255,255,255,.3); cursor: pointer; transition: width .3s, background .3s; }
+.dots button.on { width: 40px; background: #fff; }
+/* layout met zijbalk */
+.main { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 36px; align-items: start; padding-top: 34px; }
+@media (max-width: 1100px) { .main { grid-template-columns: minmax(0, 1fr); } }
+.shead { display: flex; align-items: baseline; gap: 14px; margin: 0 0 16px; }
+.shead h2 { margin: 0; font-size: 13px; font-weight: 800; letter-spacing: 2.5px; text-transform: uppercase; color: #fff; }
+.shead span { font: 700 12px ui-monospace, Consolas, monospace; color: var(--mut); }
+.shead::after { content: ""; flex: 1; height: 1px; background: var(--line); align-self: center; }
+.recent { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; margin-bottom: 34px; }
+.recent:empty, .recent.hide, #recentTitle.hide, #favTitle.hide { display: none; }
+.shead h2 .st { color: #ffd23f; }
+/* favorieten-ster op de kaarten */
+.fav { position: absolute; top: 8px; right: 8px; z-index: 3; width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(255,255,255,.25); background: rgba(10,10,10,.6); color: #fff; font-size: 17px; line-height: 1; display: grid; place-items: center; cursor: pointer; padding: 0; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); transition: transform .15s, background .15s, color .15s, border-color .15s; }
+.fav:hover { transform: scale(1.12); border-color: #ffd23f; }
+.fav.on { color: #ffd23f; border-color: rgba(255,210,63,.6); }
+.fav.pop { animation: favPop .35s ease; }
+@keyframes favPop { 50% { transform: scale(1.35); } }
+a.card .new { right: 50px; }
+.rc .fs { color: #ffd23f; font-size: 13px; margin-left: 4px; }
+.rc { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 14px; text-decoration: none; color: #fff; background: var(--panel); border: 1px solid var(--line); transition: border-color .15s, transform .15s; animation: rise .4s ease both; }
+.rc:hover { border-color: #fff; transform: translateY(-2px); }
+.rc img { width: 72px; height: 46px; object-fit: cover; border-radius: 9px; flex: none; filter: grayscale(.4); transition: filter .3s; }
+.rc:hover img { filter: none; }
+.rc div { min-width: 0; flex: 1; } .rc b { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .rc small { color: var(--mut); font-size: 12px; }
+.rc .go { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line2); display: grid; place-items: center; font-size: 12px; transition: background .15s, color .15s; }
+.rc:hover .go { background: #fff; color: #0a0a0a; }
+/* filters */
+.bar { display: flex; align-items: center; gap: 6px; margin-bottom: 18px; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
+.chip { position: relative; border: 0; background: none; color: var(--mut); padding: 10px 12px 14px; font: 700 14px inherit; font-family: inherit; cursor: pointer; }
+.chip:hover { color: #fff; }
+.chip.on { color: #fff; } .chip.on::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: -1px; height: 2px; background: #fff; }
+.chip i { font-style: normal; font: 700 11px ui-monospace, Consolas, monospace; color: var(--mut); margin-left: 4px; }
+.stats { margin-left: auto; color: var(--mut); font-size: 13px; padding-bottom: 6px; }
+.stats b { color: #fff; font-family: ui-monospace, Consolas, monospace; }
+/* kaarten */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+a.card { position: relative; display: flex; flex-direction: column; text-decoration: none; color: #fff; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; transition: border-color .2s, transform .2s; animation: rise .45s ease both; }
+a.card:hover { border-color: #fff; transform: translateY(-4px); }
+a.card.hide { display: none; }
+.thumb { position: relative; aspect-ratio: 16 / 10; overflow: hidden; background: #000; }
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; filter: grayscale(.4) contrast(1.04) brightness(.88); transition: filter .4s ease, transform .5s ease; }
+a.card:hover .thumb img { filter: grayscale(0) brightness(1); transform: scale(1.05); }
+.num { position: absolute; top: 10px; left: 12px; z-index: 1; font: 800 12px ui-monospace, Consolas, monospace; color: #fff; mix-blend-mode: difference; }
+.new { position: absolute; top: 10px; right: 10px; z-index: 1; background: #fff; color: #0a0a0a; font: 800 10px ui-monospace, Consolas, monospace; letter-spacing: 1.5px; padding: 4px 7px; border-radius: 6px; }
+.body { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px 16px; flex: 1; }
+.cat { font: 700 10.5px ui-monospace, Consolas, monospace; letter-spacing: 1.6px; color: var(--mut); }
+.card h3 { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: -.3px; }
+.card p { margin: 0; color: #9e9e9e; font-size: 13.5px; line-height: 1.45; flex: 1; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.9em; }
+.meta { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 12px; color: var(--mut); }
+.meta b { color: #fff; font: 800 13px ui-monospace, Consolas, monospace; margin-left: 4px; }
+.meta .arr { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line2); display: grid; place-items: center; color: #fff; font-size: 14px; transition: background .15s, color .15s, border-color .15s; }
+a.card:hover .meta .arr { background: #fff; color: #0a0a0a; border-color: #fff; }
+.none { display: none; padding: 40px 0; color: var(--mut); text-align: center; grid-column: 1 / -1; } .none.show { display: block; }
+/* ranglijst */
+#board { position: sticky; top: 88px; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 18px; animation: rise .5s .1s ease both; }
+@media (max-width: 1100px) { #board { position: relative; top: 0; margin-top: 30px; } }
+.bhead h2 { font-style: normal !important; font-size: 13px !important; letter-spacing: 2.5px; text-transform: uppercase; }
+#bGame { background-color: #0a0a0a !important; } #bGame:focus { border-color: #fff !important; }
+#sug { margin-top: 44px; scroll-margin-top: 90px; }
+/* bovenblok: heb jij een idee? */
+.sugcta { position: relative; overflow: hidden; border-radius: 20px; padding: 22px; background: radial-gradient(120% 140% at 0% 0%, rgba(255,210,63,.16), rgba(255,210,63,0) 55%), var(--panel); border: 1px solid rgba(255,210,63,.28); }
+.sugcta::after { content: ""; position: absolute; right: -60px; top: -60px; width: 200px; height: 200px; border-radius: 50%; background: radial-gradient(circle, rgba(255,210,63,.12), transparent 70%); pointer-events: none; }
+.sugintro { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+.sugbulb { flex: none; width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; font-size: 28px; background: rgba(255,210,63,.14); border: 1px solid rgba(255,210,63,.35); box-shadow: 0 0 30px rgba(255,210,63,.25); }
+.sugintro h3 { margin: 0 0 3px; font-size: 22px; font-weight: 900; letter-spacing: -.4px; }
+.sugintro p { margin: 0; color: var(--soft); font-size: 14px; line-height: 1.4; }
+#sugForm[hidden], .suglogin[hidden], #sugMore[hidden] { display: none; }
+#sugText { position: relative; z-index: 1; width: 100%; resize: vertical; min-height: 84px; border: 1px solid var(--line2); border-radius: 14px; background: rgba(0,0,0,.55); color: #fff; padding: 13px 15px; font: 500 15px inherit; font-family: inherit; outline: none; transition: border-color .15s, box-shadow .15s; -webkit-user-select: text; user-select: text; }
+#sugText:focus { border-color: #ffd23f; box-shadow: 0 0 0 3px rgba(255,210,63,.15); }
+.sugrow { position: relative; z-index: 1; display: flex; align-items: center; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
+.sugrow small { color: var(--mut); font: 700 12px ui-monospace, Consolas, monospace; transition: color .15s; }
+.sugrow small.warn { color: #ffd23f; } .sugrow small.full { color: #ff6b6b; }
+#sugMsg { flex: 1; min-width: 140px; font-size: 13px; color: var(--soft); }
+#sugMsg.err { color: #ff8a8a; } #sugMsg.ok { color: #7bd88f; }
+#sugBtn { height: 42px; border: 1px solid var(--line2); border-radius: 12px; background: rgba(255,255,255,.06); color: var(--mut); padding: 0 20px; font: 800 14px inherit; font-family: inherit; cursor: pointer; transition: background .2s, color .2s, transform .15s; }
+#sugBtn.ready { background: #fff; color: #0a0a0a; border-color: #fff; }
+#sugBtn.ready:hover { background: #ffd23f; border-color: #ffd23f; transform: translateY(-1px); }
+#sugBtn:disabled { opacity: .5; cursor: default; }
+.suglogin { position: relative; z-index: 1; width: 100%; height: 52px; border: 0; border-radius: 14px; background: #fff; color: #0a0a0a; font: 800 15px inherit; font-family: inherit; cursor: pointer; transition: background .15s; }
+.suglogin:hover { background: #ffd23f; }
+/* tabbladen */
+.sugbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 20px 0 12px; }
+.sugtabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.sugsort { display: inline-flex; padding: 3px; border-radius: 99px; background: rgba(255,255,255,.05); border: 1px solid var(--line); }
+.sugsort button { border: 0; background: none; color: var(--mut); border-radius: 99px; padding: 5px 12px; font: 700 12.5px inherit; font-family: inherit; cursor: pointer; transition: background .15s, color .15s; }
+.sugsort button:hover { color: #fff; }
+.sugsort button.on { background: rgba(255,255,255,.12); color: #fff; }
+/* stemmen */
+.sugfoot { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
+.sughot { font: 800 10.5px ui-monospace, Consolas, monospace; letter-spacing: 1px; padding: 4px 8px; border-radius: 99px; background: rgba(255,120,60,.15); color: #ff9a5c; text-transform: uppercase; }
+.vote { margin-left: auto; display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--line2); background: rgba(255,255,255,.04); color: #fff; font: 800 14px inherit; font-family: inherit; cursor: pointer; transition: border-color .15s, background .15s, color .15s, transform .12s; }
+.vote .th { font-size: 16px; line-height: 1; filter: grayscale(1) brightness(1.6); transition: filter .15s, transform .2s; }
+.vote b { font: 800 13px ui-monospace, Consolas, monospace; min-width: 10px; text-align: center; }
+.vote:hover:not(:disabled) { border-color: #ffd23f; background: rgba(255,210,63,.08); }
+.vote:hover:not(:disabled) .th { transform: rotate(-12deg) scale(1.1); }
+.vote:active:not(:disabled) { transform: scale(.94); }
+.vote.on { background: #ffd23f; border-color: #ffd23f; color: #0a0a0a; }
+.vote.on .th { filter: none; }
+.vote.on:hover:not(:disabled) { background: #ffdf6b; }
+.vote:disabled { cursor: default; opacity: .7; }
+.vote.pop .th { animation: votePop .45s ease; }
+@keyframes votePop { 30% { transform: scale(1.6) rotate(-18deg); } 60% { transform: scale(.9); } }
+/* meldingen: je idee staat gepland / is toegevoegd */
+#sugNotes { position: fixed; right: 18px; bottom: 18px; z-index: 96; display: flex; flex-direction: column; gap: 10px; width: min(360px, calc(100% - 32px)); pointer-events: none; }
+.snote { position: relative; pointer-events: auto; display: flex; flex-direction: column; gap: 6px; padding: 16px 16px 14px 18px; border-radius: 16px; background: #141414; border: 1px solid rgba(255,210,63,.5); box-shadow: 0 18px 50px rgba(0,0,0,.6), 0 0 0 1px rgba(0,0,0,.4); overflow: hidden; animation: snIn .45s cubic-bezier(.2,.9,.3,1.2) both; }
+.snote::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: #ffd23f; }
+.snote.ok { border-color: rgba(123,216,143,.5); } .snote.ok::before { background: #7bd88f; }
+.snote b { font-size: 15px; font-weight: 900; padding-right: 26px; line-height: 1.3; }
+.snote q { color: #e6e6e6; font-size: 14px; line-height: 1.45; font-style: italic; }
+.snote small { color: var(--mut); font-size: 12.5px; }
+.snote .snb { align-self: flex-start; margin-top: 4px; height: 34px; padding: 0 16px; border: 0; border-radius: 10px; background: #ffd23f; color: #111; font: 800 13px inherit; font-family: inherit; cursor: pointer; }
+.snote.ok .snb { background: #7bd88f; }
+.snote .snb:hover { filter: brightness(1.08); }
+.snote .snx { position: absolute; top: 10px; right: 10px; width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--line2); background: none; color: #fff; font-size: 11px; cursor: pointer; }
+.snote .snx:hover { background: #fff; color: #111; }
+.snote.out { animation: snOut .25s ease forwards; }
+.snmore { pointer-events: auto; align-self: flex-end; padding: 6px 12px; border-radius: 99px; background: #141414; border: 1px solid var(--line2); color: var(--soft); font-size: 12.5px; font-weight: 700; }
+@keyframes snIn { from { opacity: 0; transform: translateX(40px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes snOut { to { opacity: 0; transform: translateX(40px); } }
+#sugList li.flash { animation: sugFlash 1.6s ease; }
+@keyframes sugFlash { 0%, 40% { border-color: #ffd23f; box-shadow: 0 0 0 3px rgba(255,210,63,.35); } 100% { box-shadow: none; } }
+@media (max-width: 620px) { #sugNotes { right: 16px; left: 16px; bottom: 16px; width: auto; } }
+#sugToast { position: fixed; left: 16px; right: 16px; bottom: 22px; z-index: 95; width: fit-content; max-width: 520px; margin: 0 auto; text-align: center; transform: translateY(20px); opacity: 0; pointer-events: none; padding: 12px 18px; border-radius: 12px; background: #1b1b1b; border: 1px solid var(--line2); color: #fff; font-size: 14px; font-weight: 700; box-shadow: 0 14px 40px rgba(0,0,0,.5); transition: opacity .2s, transform .2s; }
+#sugToast.show { opacity: 1; transform: translateY(0); }
+.sugtabs button { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--line2); background: none; color: var(--soft); border-radius: 99px; padding: 7px 8px 7px 14px; font: 700 13px inherit; font-family: inherit; cursor: pointer; transition: border-color .15s; }
+.sugtabs button:hover { border-color: #fff; }
+.sugtabs button i { font: 800 11px ui-monospace, Consolas, monospace; font-style: normal; min-width: 22px; padding: 2px 6px; border-radius: 99px; background: rgba(255,255,255,.1); color: #fff; text-align: center; }
+.sugtabs button.on { background: #fff; color: #0a0a0a; border-color: #fff; }
+.sugtabs button.on i { background: #0a0a0a; color: #fff; }
+/* kaarten */
+#sugList { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 760px) { #sugList { grid-template-columns: minmax(0, 1fr); } }
+#sugList li { position: relative; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px 16px 16px 20px; overflow: hidden; animation: rise .35s ease both; transition: border-color .15s, transform .15s; }
+#sugList li:hover { border-color: var(--line2); transform: translateY(-2px); }
+#sugList li::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: rgba(255,255,255,.18); }
+#sugList li.s-gepland::before { background: #ffd23f; } #sugList li.s-toegevoegd::before { background: #7bd88f; } #sugList li.s-gesloten::before { background: #555; }
+#sugList li.s-gesloten .sugtxt { color: #9a9a9a; }
+#sugList li.sempty { grid-column: 1 / -1; align-items: center; text-align: center; color: var(--mut); padding: 34px 20px; border-style: dashed; }
+#sugList li.sempty::before { display: none; } #sugList li.sempty:hover { transform: none; }
+#sugList li.sempty .big { font-size: 34px; margin-bottom: 6px; }
+.sugtop { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; min-width: 0; }
+.sav { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: 900; font-size: 16px; color: #0a0a0a; }
+.sugwho { min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.sugwho b { color: #fff; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sugwho span { color: var(--mut); font-size: 12px; }
+.sbadge { margin-left: auto; flex: none; font: 800 10.5px ui-monospace, Consolas, monospace; letter-spacing: 1px; padding: 4px 9px; border-radius: 99px; background: rgba(255,255,255,.08); color: var(--soft); text-transform: uppercase; }
+.sbadge.gepland { background: rgba(255,210,63,.14); color: #ffd23f; } .sbadge.toegevoegd { background: rgba(123,216,143,.15); color: #7bd88f; } .sbadge.gesloten { color: #8c8c8c; }
+.sugtxt { flex: 1; color: #e6e6e6; font-size: 15px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
+.sugadm { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line2); }
+.sugadm button { border: 1px solid var(--line2); background: rgba(255,255,255,.03); color: #fff; border-radius: 99px; padding: 5px 11px; font: 700 12px inherit; font-family: inherit; cursor: pointer; transition: border-color .15s, background .15s; }
+.sugadm button:hover { border-color: #fff; background: rgba(255,255,255,.08); } .sugadm button.del { color: #ff8a8a; } .sugadm button.del:hover { border-color: #ff8a8a; } .sugadm button.sure { background: #ff3b3b; color: #fff; border-color: #ff3b3b; }
+#sugMore { display: block; margin: 14px auto 0; height: 42px; padding: 0 22px; border: 1px solid var(--line2); border-radius: 99px; background: none; color: #fff; font: 700 14px inherit; font-family: inherit; cursor: pointer; }
+#sugMore:hover { border-color: #fff; background: rgba(255,255,255,.06); }
+@media (max-width: 620px) { .sugcta { padding: 18px 16px; } .sugbulb { width: 44px; height: 44px; font-size: 23px; border-radius: 13px; } .sugintro h3 { font-size: 19px; } #sugBtn { flex: 1 1 100%; order: 3; } .sugtabs { gap: 5px; } .sugtabs button { font-size: 12px; padding: 6px 6px 6px 10px; gap: 5px; } }
+footer { margin-top: 46px; padding-top: 22px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: #6f6f6f; font-size: 13px; }
+@media (max-width: 900px) {
+  .hero { grid-template-columns: minmax(0, 1fr); padding-top: 34px; gap: 30px; }
+  .links { display: none; }
+}
+@media (max-width: 620px) {
+  .nav .in { padding: 0 64px 0 14px; gap: 10px; height: 60px; }
+  .logo b { display: none; }
+  .search { width: auto; flex: 1; } .search kbd { display: none; }
+  .syncbtn { padding: 0 12px; font-size: 13px; }
+  .page { padding: 0 14px 30px; }
+  .hero h1 { letter-spacing: -1.5px; }
+  .nums { gap: 22px; } .nums div b { font-size: 24px; }
+  .stats { margin-left: 0; width: 100%; padding: 0 0 10px 12px; }
+  #acctMenu { right: -50px !important; }
+  .spot { aspect-ratio: 1 / 1; border-radius: 18px; }
+  .slide .cap { left: 18px; right: 18px; bottom: 18px; } .slide p { display: none; } .slide .go { width: 46px; height: 46px; }
+  .dots { top: 14px; right: 14px; }
+}
+.ann { display: flex; align-items: center; gap: 12px; margin: -20px 0 24px; padding: 12px 14px 12px 16px; border-radius: 14px; font-weight: 700; font-size: 15px; animation: rise 0.4s ease both; }
+.ann[hidden] { display: none; }
+.ann.red { background: linear-gradient(90deg, rgba(232,40,47,0.22), rgba(232,40,47,0.08)); border: 1px solid rgba(232,40,47,0.5); }
+.ann.grey { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.16); }
+.ann.green { background: linear-gradient(90deg, rgba(61,220,132,0.2), rgba(61,220,132,0.06)); border: 1px solid rgba(61,220,132,0.45); }
+.ann #annText { flex: 1; line-height: 1.4; } .annIc { font-size: 18px; }
+.ann a { flex: none; color: #111214; background: #fff; text-decoration: none; padding: 6px 11px; border-radius: 9px; font-size: 13px; font-weight: 800; }
+.ann button { flex: none; border: 0; background: none; color: #aab; font-size: 16px; cursor: pointer; padding: 4px 6px; } .ann button:hover { color: #fff; }
+#bList li[data-uid] { cursor: pointer; } #bList li[data-uid]:hover { background: rgba(255,255,255,0.05); } #bList li.me[data-uid]:hover { background: rgba(255,255,255,0.10); }
+#profModal { position: fixed; inset: 0; z-index: 55; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(5,6,8,0.8); backdrop-filter: blur(5px); overflow-y: auto; }
+#profModal.open { display: flex; }
+.pbox { position: relative; width: min(520px, 100%); margin: auto; background: #15171d; border: 1px solid rgba(255,255,255,0.12); border-radius: 20px; padding: 24px; box-shadow: 0 30px 80px rgba(0,0,0,0.6); animation: rise 0.3s ease both; }
+#profClose { position: absolute; top: 14px; right: 14px; border: 0; background: rgba(255,255,255,0.08); color: #fff; width: 32px; height: 32px; border-radius: 50%; cursor: pointer; font-size: 14px; } #profClose:hover { background: #fff; color: #0a0a0a; }
+.phead { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+.pav { width: 60px; height: 60px; flex: none; border-radius: 18px; background: #fff; color: #0a0a0a; display: grid; place-items: center; font-size: 28px; font-weight: 900; box-shadow: 0 10px 30px rgba(0,0,0,0.4); }
+.phead h2 { margin: 0; font-size: 24px; font-weight: 900; font-style: italic; } .phead p { margin: 4px 0 0; color: #8a919b; font-size: 13px; }
+.pme { font-style: normal; font-size: 11px; background: #fff; color: #0a0a0a; padding: 2px 7px; border-radius: 99px; vertical-align: middle; }
+.pstats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+.pstats div { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 10px; text-align: center; }
+.pstats b { display: block; font: 900 22px ui-monospace, Consolas, monospace; } .pstats small { color: #8a919b; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; }
+.pgrid { display: grid; gap: 2px; }
+.pg { display: flex; align-items: center; gap: 10px; padding: 8px 6px; border-radius: 9px; font-size: 14px; } .pg:nth-child(odd) { background: rgba(255,255,255,0.025); }
+.pg.none { opacity: 0.4; } .pic { width: 22px; text-align: center; } .pn { flex: 1; font-weight: 600; }
+.pg b { font: 800 13px ui-monospace, Consolas, monospace; }
+.prk { flex: none; min-width: 68px; text-align: right; font: 900 12px ui-monospace, Consolas, monospace; color: #aab; } .prk small { font-weight: 600; color: #6f7680; }
+.prk.m1 { color: #f5c542; } .prk.m2 { color: #cfd5dd; } .prk.m3 { color: #d08a4e; }
+@media (max-width: 480px) { .prk small { display: none; } .prk { min-width: 30px; } }
+.bhead { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 12px; }
+.bhead h2 { margin: 0; font-size: 18px; font-weight: 900; font-style: italic; } #bCount { color: #8a919b; font-size: 12px; font-weight: 700; }
+#bGame { width: 100%; appearance: none; -webkit-appearance: none; background: #0b0c10 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23aab' stroke-width='2' fill='none'/%3E%3C/svg%3E") no-repeat right 12px center; color: #fff; border: 1px solid rgba(255,255,255,0.14); border-radius: 11px; padding: 10px 34px 10px 12px; font: 700 14px system-ui, sans-serif; cursor: pointer; outline: none; margin-bottom: 10px; }
+#bGame:focus { border-color: #ffffff; } #bGame option { background: #15171d; }
+#bList { list-style: none; margin: 0; padding: 0; }
+#bList li { display: flex; align-items: center; gap: 10px; padding: 9px 8px; border-radius: 10px; font-size: 14px; }
+#bList li + li { border-top: 1px solid rgba(255,255,255,0.05); }
+#bList li.me { background: rgba(255,255,255,0.07); box-shadow: inset 3px 0 0 #fff; }
+#bList .rk { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font: 900 12px ui-monospace, Consolas, monospace; color: #9aa1ab; background: rgba(255,255,255,0.06); }
+#bList li:nth-child(1) .rk { background: #f5c542; color: #1a1400; } #bList li:nth-child(2) .rk { background: #cfd5dd; color: #15171d; } #bList li:nth-child(3) .rk { background: #d08a4e; color: #1c0f04; }
+#bList .nm { flex: 1; min-width: 0; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#bList .sc { flex: none; font: 800 13px ui-monospace, Consolas, monospace; color: #fff; }
+#bList li.empty { color: #8a919b; justify-content: center; padding: 20px 8px; font-size: 13px; }
+#bLvl { display: flex; flex-wrap: wrap; gap: 5px; margin: -2px 0 10px; } #bLvl[hidden] { display: none; }
+#bLvl button { flex: 1 0 calc(100% / 6 - 5px); min-width: 0; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.05); color: #c9ced6; border-radius: 8px; padding: 6px 0; font: 800 12px ui-monospace, Consolas, monospace; cursor: pointer; }
+#bLvl button:hover { background: rgba(255,255,255,0.12); } #bLvl button.on { background: #fff; color: #111214; border-color: #fff; }
+.psub { display: flex; flex-wrap: wrap; gap: 4px 6px; padding: 0 6px 8px 38px; } .psub span { font: 700 11px ui-monospace, Consolas, monospace; color: #9aa1ab; background: rgba(255,255,255,0.04); border-radius: 6px; padding: 3px 6px; }
+.psub span.gold { color: #f5c542; } .psub i { font-style: normal; color: #6f7680; }
+.bnote { margin: 10px 0 0; color: #8a919b; font-size: 12px; line-height: 1.45; text-align: center; } .bnote:empty { display: none; }
+.bnote a { color: #fff; font-weight: 800; cursor: pointer; text-decoration: underline; }
+.acct { position: relative; }
+#acctMenu { display: none; position: absolute; right: 0; top: calc(100% + 8px); z-index: 40; width: 260px; background: #15171d; border: 1px solid rgba(255,255,255,0.14); border-radius: 14px; padding: 14px; box-shadow: 0 20px 50px rgba(0,0,0,0.5); }
+#acctMenu.open { display: block; }
+#acctMenu p { margin: 6px 0 12px; color: #aab; font-size: 13px; line-height: 1.4; }
+#acctMenu .astate { font-weight: 800; font-size: 14px; } #acctMenu .aerr { color: #ff8a8f; font-size: 13px; font-weight: 700; }
+#acctMenu .ghostbtn { display: block; box-sizing: border-box; text-align: center; text-decoration: none; margin-bottom: 8px; font-size: 13px; padding: 9px; }
+#nameBox { margin: 10px 0 4px; } .nlabel { display: block; font-size: 12px; font-weight: 800; color: #ccd; margin-bottom: 5px; }
+.nrow { display: flex; gap: 6px; } .nrow input { flex: 1; min-width: 0; padding: 8px 10px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.16); background: #0b0c10; color: #fff; font: 600 14px system-ui, sans-serif; outline: none; -webkit-user-select: text; user-select: text; }
+.nrow input:focus { border-color: #ffffff; } .nrow button { border: 0; border-radius: 9px; padding: 8px 10px; background: #fff; color: #111; font: 800 13px system-ui, sans-serif; cursor: pointer; }
+#nameMsg { display: block; min-height: 16px; margin-top: 4px; font-size: 12px; font-weight: 700; color: #aab; } #nameMsg.err { color: #ff8a8f; } #nameMsg.ok { color: #5fd38a; }
+#acctOut { width: 100%; border: 0; border-radius: 10px; padding: 10px; background: #fff; color: #0a0a0a; font: 800 14px system-ui, sans-serif; cursor: pointer; }
+#authGate { position: fixed; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(5,6,8,0.88); backdrop-filter: blur(6px); overflow-y: auto; }
+#authGate.open { display: flex; }
+.abox { width: min(400px, 100%); background: #15171d; border: 1px solid rgba(255,255,255,0.12); border-radius: 20px; padding: 26px 24px 20px; box-shadow: 0 30px 80px rgba(0,0,0,0.6); text-align: center; animation: rise 0.35s ease both; margin: auto; }
+.abox img { width: 56px; height: 56px; border-radius: 14px; }
+.abox h2 { margin: 10px 0 6px; font-size: 24px; font-style: italic; font-weight: 900; } .abox h2 span { color: #fff; -webkit-text-stroke: 0; opacity: .55; }
+.abox .lead { margin: 0 0 16px; color: #aab; font-size: 14px; line-height: 1.45; }
+.abox .tabs { display: flex; background: rgba(255,255,255,0.06); border-radius: 12px; padding: 4px; margin-bottom: 14px; }
+.abox .tab { flex: 1; border: 0; background: none; color: #aab; padding: 9px; border-radius: 9px; font: 800 14px system-ui, sans-serif; cursor: pointer; }
+.abox .tab.on { background: #fff; color: #0b0c10; }
+.abox label { display: block; text-align: left; font-size: 13px; font-weight: 700; color: #ccd; margin-bottom: 10px; }
+.abox input { display: block; width: 100%; margin-top: 5px; padding: 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.16); background: #0b0c10; color: #fff; font: 600 16px system-ui, sans-serif; outline: none; -webkit-user-select: text; user-select: text; }
+.abox input:focus { border-color: #ffffff; }
+.abox .go { width: 100%; margin-top: 4px; border: 0; border-radius: 12px; padding: 13px; background: #fff; color: #0a0a0a; font: 900 16px system-ui, sans-serif; cursor: pointer; }
+.abox .go:disabled { opacity: 0.6; }
+.abox .link { border: 0; background: none; color: #aab; font: 700 13px system-ui, sans-serif; margin-top: 10px; cursor: pointer; text-decoration: underline; }
+#aMsg { min-height: 18px; margin-top: 8px; font-size: 14px; font-weight: 700; } #aMsg.ok { color: #5fd38a; } #aMsg.err { color: #ff8a8f; }
+.abox .or { display: flex; align-items: center; gap: 10px; color: #667; font-size: 12px; margin: 10px 0; } .abox .or::before, .abox .or::after { content: ""; flex: 1; height: 1px; background: rgba(255,255,255,0.12); }
+.ghostbtn { width: 100%; border: 1px solid rgba(255,255,255,0.2); background: none; color: #fff; border-radius: 12px; padding: 11px; font: 800 14px system-ui, sans-serif; cursor: pointer; }
+.ghostbtn:hover { background: rgba(255,255,255,0.08); }
+.abox .small { margin: 8px 0 0; color: #778; font-size: 12px; }
+#syncModal { position: fixed; inset: 0; z-index: 50; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(5,6,8,0.75); backdrop-filter: blur(4px); }
+#syncModal.open { display: flex; }
+.sbox { width: min(560px, 100%); max-height: 92vh; overflow: auto; background: linear-gradient(180deg, #20232a, #15171c); border: 1px solid rgba(255,255,255,0.14); border-radius: 18px; padding: 22px; box-shadow: 0 30px 80px rgba(0,0,0,0.6); }
+.sbox h2 { margin: 0 0 4px; font-size: 22px; }
+.sbox p { margin: 0 0 14px; color: #aab0b9; font-size: 14px; line-height: 1.45; }
+.sbox h3 { margin: 16px 0 6px; font-size: 15px; }
+.sbox textarea { width: 100%; height: 76px; resize: vertical; background: #0e0f13; color: #e6e9ee; border: 1px solid rgba(255,255,255,0.14); border-radius: 10px; padding: 10px; font: 12px ui-monospace, Consolas, monospace; word-break: break-all; }
+.sbox .row { display: flex; gap: 8px; margin-top: 8px; }
+.sbox button { border: 0; border-radius: 10px; padding: 10px 14px; font: 800 14px system-ui, sans-serif; cursor: pointer; background: #fff; color: #111214; }
+.sbox button.ghost { background: rgba(255,255,255,0.08); color: #fff; border: 1px solid rgba(255,255,255,0.16); }
+#syncMsg { min-height: 20px; margin-top: 12px; font-size: 14px; font-weight: 700; }
+#syncMsg.ok { color: #5fd38a; } #syncMsg.err { color: #ff8a8f; }
+@media (max-width: 620px) { </style>
+</head>
+<body>
+  <nav class="nav"><div class="in">
+    <a class="logo" href="./"><span class="mk"><svg viewBox="0 0 24 24" fill="#0a0a0a"><path d="M7 6h10a5 5 0 0 1 4.9 6l-.8 4.2a2.6 2.6 0 0 1-4.5 1.2L14.4 15H9.6l-2.2 2.4a2.6 2.6 0 0 1-4.5-1.2L2.1 12A5 5 0 0 1 7 6zm0 3v1.5H5.5v1.5H7v1.5h1.5V12H10v-1.5H8.5V9H7zm9.3.2a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2zm2.2 2.2a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2z"/></svg></span><b>Game<i>/</i>Arcade</b></a>
+    <div class="links"><a href="#games">Games</a><a href="#board">Ranglijst</a><a href="#sug">Suggesties</a></div>
+    <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Zoek een game…" autocomplete="off"><kbd>/</kbd></label>
+    <button class="newsbtn" id="newsBtn" type="button" aria-label="Wat is er nieuw?" title="Wat is er nieuw?">🎁<span class="lbl">Nieuw</span><span class="dot" id="newsDot" hidden></span></button>
+    <div class="acct">
+      <button class="syncbtn" id="acctBtn">🔑 Inloggen</button>
+          <div id="acctMenu">
+            <div class="astate" id="acctState"></div>
+            <div class="aerr" id="acctErr"></div>
+            <div id="nameBox" style="display:none">
+              <label class="nlabel">Spelersnaam (voor de ranglijst)</label>
+              <div class="nrow"><input id="nameIn" maxlength="16" placeholder="Kies een naam" autocomplete="nickname"><button id="nameSave">Opslaan</button></div>
+              <small id="nameMsg"></small>
+            </div>
+            <p>Je records en je PC Tycoon-winkel worden automatisch in je account opgeslagen.</p>
+            <button id="acctProfile" class="ghostbtn" style="display:none">👤 Mijn profiel</button>
+            <a id="acctAdmin" class="ghostbtn" href="admin/" style="display:none">🛠️ Admin-pagina</a>
+            <button id="syncOpen" class="ghostbtn">🔄 Records overzetten met code</button>
+            <button id="acctOut">Uitloggen</button>
+          </div>
+    </div>
+  </div></nav>
+ <div id="newsModal" role="dialog" aria-modal="true" aria-labelledby="newsH"><div class="nbox"><button id="newsClose" aria-label="Sluiten">✕</button><div class="nhead"><h2 id="newsH">Wat is er <span>nieuw?</span></h2><p>Alle updates van Game Arcade, de nieuwste bovenaan.</p></div><div id="newsList"></div></div></div>
+  <div class="page">
+    <div id="annBar" class="ann" hidden><span class="annIc">📢</span><span id="annText"></span><a id="annLink" target="_blank" rel="noopener" hidden>Bekijk →</a><button id="annClose" aria-label="Sluiten">✕</button></div>
+    <div id="profModal"><div class="pbox"><button id="profClose" aria-label="Sluiten">✕</button><div id="profBody"></div></div></div>
+    <div id="authGate">
+      <form class="abox" id="authForm" autocomplete="on">
+        <img src="arcade-icon.svg" alt="">
+        <h2>Welkom bij <span>Game Arcade</span></h2>
+        <p class="lead">Log in, dan worden je records en je PC Tycoon-winkel opgeslagen. Op elk apparaat heb je alles terug.</p>
+        <div class="tabs"><button type="button" class="tab on" data-m="login">Inloggen</button><button type="button" class="tab" data-m="signup">Account maken</button></div>
+        <label id="aNameRow">Spelersnaam (zie je op de ranglijst)<input id="aName" maxlength="16" autocomplete="nickname" placeholder="bijv. Bas"></label>
+        <label>E-mailadres<input id="aEmail" type="email" autocomplete="email" required></label>
+        <label>Wachtwoord<input id="aPass" type="password" autocomplete="current-password" required minlength="6"></label>
+        <label id="aPass2Row">Herhaal wachtwoord<input id="aPass2" type="password" autocomplete="new-password"></label>
+        <button type="submit" id="aGo" class="go">Inloggen</button>
+        <button type="button" id="aForgot" class="link">Wachtwoord vergeten?</button>
+        <div id="aMsg"></div>
+        <div class="or"><span>of</span></div>
+        <button type="button" id="aGuest" class="ghostbtn">Zonder account spelen</button>
+        <p class="small">Zonder account blijven je records alleen in deze browser.</p>
+      </form>
+    </div>
+    <div id="syncModal">
+      <div class="sbox">
+        <h2>🔄 Records overzetten</h2>
+        <p>Records worden in je browser bewaard. Met een code neem je ze mee naar een ander apparaat, een andere browser of je school-laptop. Je beste score blijft altijd bewaard, er gaat niets verloren.</p>
+        <h3>1. Jouw code (op het apparaat mét je records)</h3>
+        <textarea id="syncCode" readonly></textarea>
+        <div class="row"><button id="syncCopy">📋 Kopieer code</button></div>
+        <p style="margin-top:8px">Stuur de code naar jezelf (bijvoorbeeld via WhatsApp, Discord of mail) of zet hem in je notities als back-up.</p>
+        <h3>2. Code plakken (op het nieuwe apparaat)</h3>
+        <textarea id="syncIn" placeholder="Plak hier de code die begint met BAS…"></textarea>
+        <div class="row"><button id="syncGo">Overzetten</button><button class="ghost" data-close>Sluiten</button></div>
+        <div id="syncMsg"></div>
+      </div>
+    </div>
+
+    <section class="hero">
+      <div>
+        <span class="kick">17 gratis games · pc en telefoon</span>
+        <h1>Speel.<br><span>Verbeter.</span><br>Win.</h1>
+        <p class="lead">Racen, puzzelen, schieten of een potje pool. Log in, dan bewaar je je records op elk apparaat en strijd je mee op de ranglijst.</p>
+        <div class="cta"><a class="btn w" href="#games">Bekijk alle games ↓</a><a class="btn o" href="#board">🏆 Ranglijst</a></div>
+        <div class="nums"><div><b>17</b><small>Games</small></div><div><b><span id="nRec">0</span>/17</b><small>Jouw records</small></div><div><b id="nPlayers">–</b><small>Spelers</small></div></div>
+      </div>
+      <div class="spot" id="spot"><a class="slide on" href="schedule2/"><img src="schedule2/preview.jpg?v=1" alt=""><div class="cap"><div><small>Nieuw · open stad · 3D</small><h3>Schedule 2</h3><p>Brouw in je lab, rij door de nacht en verkoop aan je klanten. Ontwijk de politie en bouw je imperium.</p></div><span class="go">→</span></div></a><a class="slide" href="basket/"><img src="basket/preview.jpg?v=4" alt=""><div class="cap"><div><small>Nieuw · 1 tegen 1 · dunks</small><h3>Basket Koning</h3><p>Tijdrace, toernooi of 1 tegen 1 met een vriend op één toetsenbord.</p></div><span class="go">→</span></div></a><a class="slide" href="dief/"><img src="dief/preview.jpg?v=4" alt=""><div class="cap"><div><small>Nieuw · 12 levels · stealth</small><h3>Nachtdief</h3><p>Sluip door de schaduw, kraak de kluis en ontsnap ongezien.</p></div><span class="go">→</span></div></a><a class="slide" href="penalty/"><img src="penalty/preview.jpg?v=4" alt=""><div class="cap"><div><small>Nieuw · schieten en keepen</small><h3>Penalty Koning</h3><p>Houd spatie vast, mik in de hoek en word de Penalty Koning.</p></div><span class="go">→</span></div></a><a class="slide" href="race/"><img src="race/banner.png" alt=""><div class="cap"><div><small>Uitgelicht · 3D · 20 levels</small><h3>Turbo Tijdrit</h3><p>Race tegen de klok over loopings, schansen en muren. Haal goud op elk level!</p></div><span class="go">→</span></div></a><a class="slide" href="pool/"><img src="pool/preview.jpg?v=4" alt=""><div class="cap"><div><small>Nieuw · tegen bot of vriend</small><h3>Pool</h3><p>8-ball met powerups. Win het toernooi van 8 rondes.</p></div><span class="go">→</span></div></a><a class="slide" href="escape/"><img src="escape/preview.jpg?v=4" alt=""><div class="cap"><div><small>Puzzel · 3D · 10 kamers</small><h3>Escape Room</h3><p>Kraak codes en sloten. Je tijd komt op de ranglijst.</p></div><span class="go">→</span></div></a><div class="dots"><button class="on" data-s="0" aria-label="Dia 1"></button><button class="" data-s="1" aria-label="Dia 2"></button><button class="" data-s="2" aria-label="Dia 3"></button><button class="" data-s="3" aria-label="Dia 4"></button><button class="" data-s="4" aria-label="Dia 5"></button><button class="" data-s="5" aria-label="Dia 6"></button><button class="" data-s="6" aria-label="Dia 7"></button></div></div>
+    </section>
+    <div class="main">
+      <div>
+        <div class="shead hide" id="favTitle"><h2><span class="st">★</span> Favorieten</h2></div>
+        <div class="recent" id="favs"></div>
+        <div class="shead hide" id="recentTitle"><h2>Verder spelen</h2></div>
+        <div class="recent" id="recent"></div>
+        <div class="shead" id="games"><h2>Alle games</h2><span id="gCount">17</span></div>
+        <div class="bar"><button class="chip on" data-f="">Alles<i>17</i></button><button class="chip" data-f="ACTIE">Actie<i>7</i></button><button class="chip" data-f="3D">3D<i>4</i></button><button class="chip" data-f="PUZZEL">Puzzel<i>2</i></button><button class="chip" data-f="STRATEGIE">Strategie<i>3</i></button><button class="chip" data-f="SPORT">Sport<i>4</i></button><span class="stats">Records gezet: <b id="nRec2">0</b>/17</span></div>
+        <div class="grid">
+          <a class="card" href="race/" data-cat="RACE · 3D · ACTIE" data-name="turbo tijdrit" style="animation-delay:0.00s">
+        <div class="thumb"><span class="num">01</span><img src="race/banner.png" alt="" loading="lazy"></div>
+        <div class="body"><span class="cat">RACE · 3D · ACTIE</span><h3>Turbo Tijdrit</h3><p>Race tegen de klok over loopings, schansen en muren. Haal goud op elk level!</p><div class="meta"><span>Levels <b id="raceDone">–</b></span><span class="arr">→</span></div></div>
+      </a><a class="card" href="basket/" data-cat="SPORT" data-name="basket koning" style="animation-delay:0.06s">
+        <div class="thumb"><span class="num">02</span><img src="basket/preview.jpg?v=4" alt="" loading="lazy"></div>
+        <div class="body"><span class="cat">SPORT</span><h3>Basket Koning</h3><p>Basketbal: tijdrace met de krachtmeter, of 1 tegen 1 met dunks, blocks en afpakken tegen de bot of een vriend.</p><div class="meta"><span>Record <b data-best="basket">–</b></span><span class="arr">→</span></div></div>
+      </a><a class="card" href="penalty/" data-cat="SPORT" data-name="penalty koning" style="animation-delay:0.09s">
+        <div class="thumb"><span class="num">03</span><img src="penalty/preview.jpg?v=4" alt="" loading="lazy"></div>
+        <div class="body"><span class="cat">SPORT</span><h3>Penalty Koning</h3><p>Houd spatie ingedrukt, het mikpunt zigzagt omhoog: laat los en schiet! Keep zelf ook en word Penalty Koning.</p><div class="meta"><span>Record <b data-best="penalty">–</b></span><span class="arr">→</span></div></div>
+      </a><a class="card" href="dief/" data-cat="ACTIE · STRATEGIE" data-name="nachtdief" style="animation-delay:0.12s">
+        <div class="thumb"><span class="num">04</span><img src="dief/preview.jpg?v=4" alt="" loading="lazy"></div>
+        <div class="body"><span class="cat">ACTIE · STRATEGIE</span><h3>Nachtdief</h3><p>Sluip door 12 gebouwen, ontwijk bewakers, camera's en lasers, kraak de kluis en ontsnap. Je tijd komt op de ranglijst!</p><div class="meta"><span>Record <b data-best="dief">–</b></span><span class="arr">→</span></div></div>
+      </a><a class="card" href="pool/" data-cat="SPORT" data-name="pool" style="animation-delay:0.15s">
+        <div class="thumb"><span class="num">05</span><img src="pool/preview.jpg?v=4" alt="" loading="lazy"></div>
+        <div class="body"><span class="cat">SPORT</span><h3>Pool</h3><p>8-ball tegen de bot of een vriend: pot je ballen, kies een slimme powerup en win het toernooi.</p><div class="meta"><span>Record <b data-best="pool">–</b></span><span class="arr">→</span></div></div>
+      </a><a class="card" href="voetbal/" data-cat="SPORT" data-name="puck voetbal" style="animation-delay:0.18s">
+        <div class="thumb"><span class="num">06</span><img src="voetbal/preview.jpg?v=4" alt="" loading="lazy"></div>
+        <div class="body"><span class="cat">SPORT</span><h3>Puck Voetbal</h3><p>Voetbal van bovenaf: schiet je schijven tegen de bal, kies 1 slimme powerup en win het toernooi. Of speel tegen een vriend!</p><div class="meta"><span>Record <b data-best="voetbal">–</b></span><span class="arr">→</span></div></div>
+      </a><a class="card" href="escape/" data-cat="PUZZEL · 3D" data-name="escape room" style="animation-delay:0.21s">
+        <div class="thumb"><span class="num">07</span><img src="escape/preview.jpg?v=4" alt="" loading="lazy"></div>
+        <div class="body"><span class="cat">PUZZEL · 3D</span><h3>Escape Room</h3><p>10 moeilijke 3D-kamers vol codes, sloten en puzzels. Ontsnap zo snel mogelijk: je tijd komt op de ranglijst!</p><div class="meta"><span>Record <b data-best="escape">–</b></span><span class="arr">→</span></div></div>
+      </a><a class="card" href="tycoon/" data-cat="TYCOON · 3D" data-name="pc tycoon" style="animation-delay:0.27s">
+        <div class="thumb"><span class="num">08</span><img src="tycoon/preview.jpg?v=4" alt="" loading="lazy"></div>
+        <div class="body"><span class="cat">TYCOON · 3D</span><h3>PC Tycoon</h3><p>Run je eigen pc-winkel: pak dozen, vul de schappen, reken af bij de kassa en bouw steeds grotere winkels.</p><div class="meta"><span>Record <b data-best="tycoon">–</b></span><span class="arr">→</span></div></div>
+      </a><a class="card" href="td/" data-cat="STRATEGIE" data-name="robo defense" style="animation-delay:0.30s">
+        <div class="thumb"><span class="num">09</span><img src="td/preview.jpg?v=4" alt="" loading="lazy"></div>
+        <div class="body"><span class="cat">STRATEGIE</span><h3>Robo Defense</h3><p>Bouw torens langs het pad en houd de golven robots tegen.</p><div class="meta"><span>Record <b data-best="td">–</b></span><span class="arr">→</span></div></div>
+      </a><a class="card" href="meteoren/" data-cat="ACTIE" data-name="meteorenregen 2.0" style="animation-delay:0.33s">
+        <div class="thumb"><span class="num">10</span><img src="meteoren/preview.jpg?v=4" alt="" loading="lazy"></div>
+        <div class="body"><span class="cat">ACTIE</span><h3>Meteorenregen 2.0</h3><p>Schiet meteoren en vijanden kapot. Elke minuut een baas!</p><div class="meta"><span>Record <b data-best="meteoren">–</b></span><span class="arr">→</span></div></div>
+      </a><a class="card" href="runner/" data-cat="ACTIE" data-name="neon runner" style="animation-delay:0.36s">
+        <div class="thumb"><span class="num">11</span><img src="runner/preview.jpg?v=4" alt="" loading="lazy"></div>
+        <div class="body"><span class="cat">ACTIE</span><h3>Neon Runner</h3><p>Ren, spring en duik door een neonwereld die steeds sneller gaat.</p><div class="meta"><span>Record <b data-best="runner">–</b></span><span class="arr">→</span></div></div>
+      </a><a class="card" href="snake/" data-cat="KLASSIEK" data-name="snake 2.0" style="animation-delay:0.39s">
+        <div class="thumb"><span class="num">12</span><img src="snake/preview.jpg?v=4" alt="" loading="lazy"></div>
+        <div class="body"><span class="cat">KLASSIEK</span><h3>Snake 2.0</h3><p>Eet appels, word langer en overleef de levels met muren.</p><div class="meta"><span>Record <b data-best="snake">–</b></span><span class="arr">→</span></div></div>
+      </a><a class="card" href="2048/" data-cat="PUZZEL" data-name="2048" style="animation-delay:0.42s">
+        <div class="thumb"><span class="num">13</span><img src="2048/preview.jpg?v=4" alt="" loading="lazy"></div>
+        <div class="body"><span class="cat">PUZZEL</span><h3>2048</h3><p>Schuif de tegels en maak 2048.</p><div class="meta"><span>Record <b data-best="2048">–</b></span><span class="arr">→</span></div></div>
+      </a><a class="card" href="stack/" data-cat="BEHENDIG" data-name="stack tower" style="animation-delay:0.45s">
+        <div class="thumb"><span class="num">14</span><img src="stack/preview.jpg?v=4" alt="" loading="lazy"></div>
+        <div class="body"><span class="cat">BEHENDIG</span><h3>Stack Tower</h3><p>Stapel de blokken precies op elkaar. Hoe hoog kom jij?</p><div class="meta"><span>Record <b data-best="stack">–</b></span><span class="arr">→</span></div></div>
+      </a><a class="card" href="klimmer/" data-cat="ACTIE · BEHENDIG" data-name="toren klimmer" style="animation-delay:0.45s">
+        <div class="thumb"><span class="num">15</span><span class="new">NIEUW</span><img src="klimmer/preview.jpg?v=1" alt="" loading="lazy"></div>
+        <div class="body"><span class="cat">ACTIE · BEHENDIG</span><h3>Toren Klimmer</h3><p>Klim zo hoog als je kunt terwijl de lava stijgt. Elke dag een nieuwe dagtoren!</p><div class="meta"><span>Record <b data-best="klimmer">–</b></span><span class="arr">→</span></div></div>
+      </a><a class="card" href="schedule2/" data-cat="3D · ACTIE · STRATEGIE" data-name="schedule 2" style="animation-delay:0.48s">
+        <div class="thumb"><span class="num">16</span><span class="new">NIEUW</span><img src="schedule2/preview.jpg?v=1" alt="" loading="lazy"></div>
+        <div class="body"><span class="cat">3D · ACTIE · STRATEGIE</span><h3>Schedule 2</h3><p>Open stad in 3D: brouw in je lab, verkoop aan klanten, ontwijk de politie en upgrade je auto en lab.</p><div class="meta"><span>Verdiend <b data-best="schedule2">–</b></span><span class="arr">→</span></div></div>
+      </a><a class="card" href="motorstunt/" data-cat="ACTIE · STUNTS" data-name="motor stunt" style="animation-delay:0.5s">
+        <div class="thumb"><span class="num">17</span><span class="new">NIEUW</span><img src="motorstunt/preview.jpg?v=1" alt="" loading="lazy"></div>
+        <div class="body"><span class="cat">ACTIE · STUNTS</span><h3>Motor Stunt</h3><p>Rij over heuvels en schansen, doe salto's en wheelies en pak benzine. Hoe ver kom jij?</p><div class="meta"><span>Record <b data-best="motorstunt">–</b></span><span class="arr">→</span></div></div>
+      </a>
+          <div class="none" id="none">Geen game gevonden. Probeer een andere zoekterm.</div>
+        </div>
+        <section id="sug">
+          <div class="shead"><h2>💡 Suggesties</h2><span id="sugCount"></span></div>
+          <div class="sugcta">
+            <div class="sugintro"><span class="sugbulb">💡</span><div><h3>Heb jij een idee?</h3><p>Welke game of verbetering wil jij zien? Bas leest alles!</p></div></div>
+            <form id="sugForm" autocomplete="off" hidden>
+              <textarea id="sugText" maxlength="300" rows="3" placeholder="Bijvoorbeeld: een nieuwe game, een extra level of iets wat beter kan…"></textarea>
+              <div class="sugrow"><small id="sugLeft">0/300</small><span id="sugMsg"></span><button type="submit" id="sugBtn">Insturen ➜</button></div>
+            </form>
+            <button type="button" class="suglogin" id="sugLogin">🔑 Log in om je idee in te sturen</button>
+          </div>
+          <div class="sugbar">
+            <div class="sugtabs"><button data-s="open" class="on">💡 Open<i id="sugN_open">0</i></button><button data-s="toegevoegd">✅ Toegevoegd<i id="sugN_toegevoegd">0</i></button><button data-s="gesloten">Gesloten<i id="sugN_gesloten">0</i></button></div>
+            <div class="sugsort" role="group" aria-label="Sorteren"><button data-o="new" class="on">🕒 Nieuwste</button><button data-o="top">🔥 Populairste</button></div>
+          </div>
+          <ul id="sugList"><li class="sempty">Laden…</li></ul>
+          <button type="button" id="sugMore" hidden>Meer laten zien</button>
+          <div id="sugToast" role="status" aria-live="polite"></div>
+        </section>
+      </div>
+      <aside id="board">
+        <div class="bhead"><h2>🏆 Ranglijst</h2><span id="bCount"></span></div>
+        <select id="bGame" aria-label="Kies een ranglijst">
+        <option value="">👑 Klassement</option>
+        <option value="race">🏎️ Turbo Tijdrit (tijd)</option>
+        <option value="escape">🔐 Escape Room (tijd)</option>
+        <option value="dief">🕵️ Nachtdief (tijd)</option>
+        <option value="tycoon">💻 PC Tycoon</option>
+        <option value="td">🛡️ Robo Defense</option>
+        <option value="meteoren">☄️ Meteorenregen</option>
+        <option value="runner">🏃 Neon Runner</option>
+        <option value="snake">🐍 Snake 2.0</option>
+        <option value="2048">🔢 2048</option>
+        <option value="stack">🏗️ Stack Tower</option>
+        <option value="schedule2">🌃 Schedule 2 (verdiend)</option>
+        <option value="klimmer">🧗 Toren Klimmer</option>
+        <option value="klimmer:dag">📅 Toren Klimmer · vandaag</option>
+        <option value="motorstunt">🏍️ Motor Stunt</option>
+        <option value="basket">🏀 Basket Koning</option>
+        <option value="penalty">⚽ Penalty Koning</option>
+        <option value="pool">🎱 Pool</option>
+        </select>
+        <div id="bLvl" hidden></div>
+        <ol id="bList"><li class="empty">Laden…</li></ol>
+        <p class="bnote" id="bNote"></p>
+      </aside>
+    </div>
+    <footer><span>© Game Arcade · gemaakt door Bas</span><span>Alle games werken op pc en telefoon · log in om je records te bewaren</span></footer>
+  </div>
+  <script>
+// ================= Game Arcade: instellingen + muziek (gedeeld door alle pagina's) =================
+// Wijzigtijden bijhouden, zodat bij het samenvoegen met je account altijd de NIEUWSTE stand wint
+(() => {
+  try {
+    const RAW = Storage.prototype.setItem, RM = Storage.prototype.removeItem, KEY = 'arcade_mtimes';
+    const re = /^(arcade_|tt2_)/, skip = /^tt2_ghost|^arcade_settings$|^arcade_mtimes$|^arcade_recent$/;
+    let mt; try { mt = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { mt = {}; }
+    let tm = 0;
+    const flush = () => { if (tm) clearTimeout(tm); tm = 0; try { RAW.call(localStorage, KEY, JSON.stringify(mt)); } catch (e) { /* vol */ } };
+    const touch = (k, t) => { if (!re.test(k) || skip.test(k)) return; mt[k] = t || Date.now(); if (!tm) tm = setTimeout(flush, 250); };
+    Storage.prototype.setItem = function (k, v) {
+      if (this !== localStorage) return RAW.call(this, k, v);
+      const old = this.getItem(k); RAW.call(this, k, v);
+      if (old !== String(v)) touch(k);
+    };
+    Storage.prototype.removeItem = function (k) { if (this === localStorage && this.getItem(k) != null) touch(k); RM.call(this, k); };
+    addEventListener('pagehide', flush);
+    // voor auth.js: tijden lezen en (na overnemen uit de cloud) de tijd van de cloud zetten
+    window.ArcadeTimes = { all: () => mt, set: (k, t) => { mt[k] = t; flush(); }, merge: (o) => { for (const k in o || {}) if (!(mt[k] >= o[k])) mt[k] = o[k]; flush(); } };
+  } catch (e) { /* oude browser: dan gewoon zonder tijden */ }
+})();
+const ArcadeCore = (() => {
+  const KEY = 'arcade_settings';
+  const DEF = { music: 0.5, sfx: 0.8, quality: 'normaal', muted: false };
+  let S = { ...DEF };
+  try { Object.assign(S, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { /* standaard */ }
+  const listeners = [];
+  const save = () => {
+    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* */ }
+    listeners.forEach((f) => f(S));
+  };
+  const set = (k, v) => { S[k] = v; save(); };
+  const sfx = () => (S.muted ? 0 : S.sfx);
+  const musicVol = () => (S.muted ? 0 : S.music);
+  // Hoeveel pixels we tekenen: lager = soepeler op trage apparaten
+  const dprCap = () => ({ hoog: 2, normaal: 1.5, laag: 1 })[S.quality] || 1.5;
+
+  // ---------- Muziek: kleine sequencer met drums, bas, akkoorden en melodie ----------
+  const SCALE = [0, 2, 3, 5, 7, 8, 10]; // mineur
+  function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+  // Elke game een eigen nummer
+  const SONGS = {
+    menu:     { bpm: 92,  root: 57, prog: [[0, 3, 7], [-4, 0, 3], [3, 7, 10], [-2, 2, 5]], kick: 'x.......x.......', snare: '....x.......x...', hat: '..x...x...x...x.', bass: 'x.....x.x.......', arp: true,  lead: 'triangle', seed: 3, density: 0.35, pad: 'triangle' },
+    race:     { bpm: 128, root: 52, prog: [[0, 3, 7], [-4, 0, 3], [-2, 2, 5], [-5, -1, 2]], kick: 'x...x...x...x...', snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.xo', bass: 'x.xox.xox.xox.xo', arp: true,  lead: 'sawtooth', seed: 11, density: 0.45, pad: 'sawtooth' },
+    meteoren: { bpm: 140, root: 50, prog: [[0, 3, 7], [1, 5, 8], [-2, 2, 5], [0, 3, 7]], kick: 'x..x..x.x..x..x.', snare: '....x.......x..x', hat: 'xxxxxxxxxxxxxxxx', bass: 'xxoxxxoxxxoxxxox', arp: false, lead: 'square', seed: 21, density: 0.55, pad: 'sawtooth' },
+    runner:   { bpm: 124, root: 54, prog: [[0, 3, 7], [-4, 0, 3], [3, 7, 10], [-2, 2, 5]], kick: 'x...x...x...x...', snare: '....x.......x...', hat: '..o...o...o...o.', bass: 'x.x.x.x.x.x.x.x.', arp: true,  lead: 'sawtooth', seed: 31, density: 0.4, pad: 'sawtooth' },
+    snake:    { bpm: 112, root: 60, prog: [[0, 3, 7], [5, 8, 12], [3, 7, 10], [-2, 2, 5]], kick: 'x.....x.x.......', snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.x.', bass: 'x...o...x...o...', arp: false, lead: 'square', seed: 41, density: 0.6, pad: null },
+    2048:     { bpm: 84,  root: 55, prog: [[0, 3, 7, 10], [-4, 0, 3, 7], [3, 7, 10, 14], [-2, 2, 5, 9]], kick: 'x.........x.....', snare: '....x.......x...', hat: '..x...x...x..xx.', bass: 'x.......x..x....', arp: false, lead: 'triangle', seed: 51, density: 0.25, pad: 'triangle' },
+    blokken:  { bpm: 120, root: 57, prog: [[0, 3, 7], [-2, 2, 5], [-4, 0, 3], [-5, -1, 2]], kick: 'x...x...x...x...', snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.x.', bass: 'x.o.x.o.x.o.x.o.', arp: false, lead: 'square', seed: 61, density: 0.65, pad: null },
+    td:       { bpm: 108, root: 55, prog: [[0, 3, 7], [-4, 0, 3], [-2, 2, 5], [3, 7, 10]], kick: 'x.......x.x.....', snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.x.', bass: 'x...x.o.x...x.o.', arp: true, lead: 'triangle', seed: 91, density: 0.4, pad: 'triangle' },
+    mijnen:   { bpm: 80,  root: 57, prog: [[0, 4, 7], [-3, 0, 4], [-7, -3, 0], [-5, -1, 2]], kick: 'x.........x.....', snare: '................', hat: '........x.......', bass: 'x.......x.......', arp: true,  lead: 'sine', seed: 81, density: 0.25, pad: 'triangle' },
+    sudoku:   { bpm: 72,  root: 60, prog: [[0, 4, 7], [5, 9, 12], [-3, 0, 4], [-5, -1, 2]], kick: 'x...............', snare: '................', hat: '................', bass: 'x.......x.......', arp: true,  lead: 'sine', seed: 91, density: 0.2, pad: 'triangle' },
+    memory:   { bpm: 88,  root: 62, prog: [[0, 4, 7], [-5, -1, 2], [-3, 0, 4], [-7, -3, 0]], kick: 'x.......x.......', snare: '................', hat: '....x.......x...', bass: 'x...x...x...x...', arp: true,  lead: 'triangle', seed: 101, density: 0.3, pad: 'triangle' },
+    vier:     { bpm: 84,  root: 55, prog: [[0, 3, 7], [-4, 0, 3], [-2, 2, 5], [-5, -2, 2]], kick: 'x.......x.......', snare: '............x...', hat: '..x.......x.....', bass: 'x.....x.........', arp: false, lead: 'triangle', seed: 111, density: 0.28, pad: 'triangle' },
+    basket:   { bpm: 96,  root: 40, prog: [[0, 3, 7, 10], [5, 8, 12, 15], [3, 7, 10, 14], [7, 10, 14, 17]], kick: 'x..x..x.x..x....', snare: '....x.......x...', hat: 'x.xxx.x.x.xxx.x.', bass: 'x..x..x.x..x..x.', arp: false, lead: 'square', seed: 91, density: 0.22, pad: 'sawtooth' },
+    penalty:  { bpm: 126, root: 45, prog: [[0, 4, 7], [7, 11, 14], [9, 12, 16], [5, 9, 12]], kick: 'x...x...x...x...', snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.x.', bass: 'x.x...x.x.x...x.', arp: true, lead: 'square', seed: 55, density: 0.28, pad: 'sawtooth' },
+    dief:     { bpm: 84,  root: 38, prog: [[0, 3, 7], [0, 3, 8], [5, 8, 12], [3, 7, 10]], kick: 'x.......x..x....', snare: '........x.......', hat: '..x...x...x...x.', bass: 'x..x....x..x....', arp: false, lead: 'triangle', seed: 13, density: 0.12, pad: 'sine' },
+    pool:     { bpm: 92,  root: 43, prog: [[0, 4, 7, 10], [5, 9, 12, 15], [2, 5, 9, 12], [7, 11, 14, 17]], kick: 'x.......x.......', snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.x.', bass: 'x...x..xx...x...', arp: false, lead: 'triangle', seed: 31, density: 0.18, pad: 'sine' },
+    voetbal:  { bpm: 128, root: 50, prog: [[0, 4, 7], [5, 9, 12], [7, 11, 14], [5, 9, 12]], kick: 'x...x...x...x...', snare: '....x.......x...', hat: '..x...x...x...x.', bass: 'x..x..x.x..x..x.', arp: true,  lead: 'square', seed: 77, density: 0.3, pad: 'sawtooth' },
+    escape:   { bpm: 84,  root: 45, prog: [[0, 3, 7], [-4, 0, 3], [-2, 1, 5], [-5, -2, 2]], kick: 'x.......x.......', snare: '........x.......', hat: '....x.......x...', bass: 'x.......x...x...', arp: true,  lead: 'triangle', seed: 171, density: 0.22, pad: 'triangle' },
+    moto:     { bpm: 132, root: 50, prog: [[0, 3, 7], [-2, 2, 5], [-4, 0, 3], [-5, -1, 2]], kick: 'x...x...x...x...', snare: '....x.......x...', hat: 'x.xox.xox.xox.xo', bass: 'x.x.xox.x.x.xox.', arp: true,  lead: 'sawtooth', seed: 151, density: 0.42, pad: 'sawtooth' },
+    tycoon:   { bpm: 96,  root: 57, prog: [[0, 4, 7], [-3, 0, 4], [5, 9, 12], [-5, -1, 2]], kick: 'x.......x.......', snare: '....x.......x...', hat: '..x...x...x...x.', bass: 'x..x..x.x..x..x.', arp: true,  lead: 'triangle', seed: 131, density: 0.32, pad: 'triangle' },
+    patience: { bpm: 70,  root: 58, prog: [[0, 4, 7, 11], [-3, 0, 4, 7], [5, 9, 12, 16], [-5, -1, 2, 5]], kick: 'x...............', snare: '................', hat: '................', bass: 'x.......x.......', arp: true,  lead: 'sine', seed: 121, density: 0.18, pad: 'triangle' },
+    stack:    { bpm: 100, root: 59, prog: [[0, 3, 7], [3, 7, 10], [-4, 0, 3], [-2, 2, 5]], kick: 'x.......x.......', snare: '........x.......', hat: 'x...x...x...x...', bass: 'x.....x.........', arp: true,  lead: 'triangle', seed: 71, density: 0.3, pad: 'triangle' },
+  };
+  // Melodie maken uit de toonladder (altijd hetzelfde per nummer)
+  function makeMelody(song) {
+    const R = rng(song.seed);
+    const motif = [];
+    for (let i = 0; i < 32; i++) {
+      if (R() > song.density || i % 2 === 1 && R() < 0.5) { motif.push(null); continue; }
+      const deg = Math.floor(R() * 7) + (R() < 0.3 ? 7 : 0);
+      const len = R() < 0.25 ? 3 : R() < 0.5 ? 2 : 1;
+      motif.push({ deg, len });
+    }
+    const mel = [];
+    for (let bar = 0; bar < 8; bar++) {
+      for (let i = 0; i < 16; i++) {
+        let m = motif[(bar % 2) * 16 + i];
+        if (m && bar >= 4 && bar % 2 === 1 && i > 8) m = { deg: m.deg + 2, len: m.len }; // kleine variatie
+        mel.push(m);
+      }
+    }
+    return mel;
+  }
+  for (const k in SONGS) SONGS[k].mel = makeMelody(SONGS[k]);
+
+  let ac = null, master = null, delayIn = null, reverbIn = null, duck = null, noise = null, timer = null;
+  let song = null, wanted = null, step = 0, nextT = 0;
+  const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  // Galm: zelf gemaakte impulsrespons (geen bestanden nodig)
+  function makeReverb(sec = 2.2) {
+    const len = Math.floor(ac.sampleRate * sec), buf = ac.createBuffer(2, len, ac.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2); }
+    const cv = ac.createConvolver(); cv.buffer = buf; return cv;
+  }
+  function initAudio() {
+    if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+    try {
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+      master = ac.createGain();
+      master.gain.value = musicVol() * 0.5;
+      const comp = ac.createDynamicsCompressor();
+      comp.threshold.value = -16; comp.ratio.value = 3.5; comp.attack.value = 0.004; comp.release.value = 0.2;
+      const warm = ac.createBiquadFilter(); warm.type = 'highshelf'; warm.frequency.value = 6000; warm.gain.value = -4;
+      master.connect(warm); warm.connect(comp); comp.connect(ac.destination);
+      // 'duck' zakt even weg op elke kick (pompend effect zoals in echte dance-muziek)
+      duck = ac.createGain(); duck.connect(master);
+      // Echo voor melodie
+      delayIn = ac.createGain(); delayIn.gain.value = 0.2;
+      const d = ac.createDelay(); d.delayTime.value = 0.3;
+      const fb = ac.createGain(); fb.gain.value = 0.32;
+      const dlp = ac.createBiquadFilter(); dlp.type = 'lowpass'; dlp.frequency.value = 2400;
+      delayIn.connect(d); d.connect(dlp); dlp.connect(fb); fb.connect(d); dlp.connect(duck);
+      reverbIn = ac.createGain(); reverbIn.gain.value = 0.28;
+      const rv = makeReverb(); reverbIn.connect(rv); rv.connect(duck);
+      noise = ac.createBuffer(1, Math.floor(ac.sampleRate * 0.5), ac.sampleRate);
+      const data = noise.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    } catch (e) { ac = null; }
+  }
+  function env(g, t, a, peak, dur) {
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(peak, t + a);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  }
+  function out(node, pan = 0) {
+    if (pan && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = pan; node.connect(p); return p; }
+    return node;
+  }
+  function kick(t) {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(160, t);
+    o.frequency.exponentialRampToValueAtTime(45, t + 0.12);
+    env(g, t, 0.002, 0.95, 0.28);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.3);
+    noiseHit(t, 3000, 0.12, 0.012, 0, master);            // tikje voor de aanslag
+    duck.gain.cancelScheduledValues(t);
+    duck.gain.setValueAtTime(0.45, t); duck.gain.linearRampToValueAtTime(1, t + 0.22);
+  }
+  function noiseHit(t, hp, peak, dur, pan = 0, dest = null, type = 'highpass', q = 0.7) {
+    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    s.buffer = noise;
+    f.type = type; f.frequency.value = hp; f.Q.value = q;
+    env(g, t, 0.002, peak, dur);
+    s.connect(f); f.connect(g); out(g, pan).connect(dest || master);
+    s.start(t, Math.random() * 0.3); s.stop(t + dur + 0.02);
+    return g;
+  }
+  function snare(t) {
+    const g = noiseHit(t, 1800, 0.32, 0.18, 0, master, 'bandpass', 0.6);
+    g.connect(reverbIn);
+    const o = ac.createOscillator(), g2 = ac.createGain();
+    o.type = 'triangle'; o.frequency.setValueAtTime(220, t); o.frequency.exponentialRampToValueAtTime(140, t + 0.08);
+    env(g2, t, 0.002, 0.22, 0.1); o.connect(g2); g2.connect(master); o.start(t); o.stop(t + 0.12);
+  }
+  // Toon met twee licht ontstemde oscillatoren en een filter dat 'opengaat'
+  function tone(t, midi, dur, type, vol, cutoff, echo, attack = 0.006, opt = {}) {
+    const f = ac.createBiquadFilter(), g = ac.createGain();
+    f.type = 'lowpass'; f.Q.value = opt.q || 0.8;
+    f.frequency.setValueAtTime(cutoff * (opt.sweep ? 0.25 : 1), t);
+    if (opt.sweep) f.frequency.exponentialRampToValueAtTime(cutoff, t + Math.min(dur, 0.08)), f.frequency.exponentialRampToValueAtTime(cutoff * 0.35, t + dur);
+    const n = opt.unison ? 2 : 1;
+    for (let k = 0; k < n; k++) {
+      const o = ac.createOscillator();
+      o.type = type; o.frequency.value = mtof(midi); o.detune.value = n > 1 ? (k ? 9 : -9) : 0;
+      if (opt.vib) { const l = ac.createOscillator(), lg = ac.createGain(); l.frequency.value = 5.5; lg.gain.value = 7; l.connect(lg); lg.connect(o.detune); l.start(t + 0.12); l.stop(t + dur + 0.05); }
+      o.connect(f); o.start(t); o.stop(t + dur + 0.05);
+    }
+    env(g, t, attack, vol / n, dur);
+    f.connect(g);
+    const dst = out(g, opt.pan || 0);
+    dst.connect(opt.dry ? master : duck);
+    if (echo) dst.connect(delayIn);
+    if (opt.verb) dst.connect(reverbIn);
+  }
+  function playStep(s, t) {
+    const sp = 60 / song.bpm / 4;
+    const i = s % 16, barN = Math.floor(s / 16), bar = barN % 4, chord = song.prog[bar];
+    const intro = barN < 2 && song.introDone !== true;
+    const fill = barN % 8 === 7 && i >= 12;                       // drumroffel aan het eind van elke 8 maten
+    if (!intro) {
+      if (song.kick[i] === 'x') kick(t);
+      if (song.snare[i] === 'x' || (fill && i % 2 === 0)) snare(t);
+      if (song.hat[i] === 'x') noiseHit(t, 8000, 0.06 + (i % 4 === 2 ? 0.03 : 0), 0.03, i % 2 ? 0.25 : -0.25);
+      if (song.hat[i] === 'o') noiseHit(t, 7000, 0.08, 0.16, 0.2);
+      if (barN % 8 === 0 && i === 0 && song.introDone) noiseHit(t, 5000, 0.12, 1.4, 0, reverbIn);  // bekken
+    }
+    const b = song.bass[i];
+    if (b !== '.') tone(t, song.root - 12 + chord[0] + (b === 'o' ? 12 : 0), sp * 0.9, 'sawtooth', 0.2, 900, false, 0.004, { sweep: true, unison: true, q: 4 });
+    if (song.pad && i === 0) for (const n of chord) tone(t, song.root + n, sp * 16 * 0.98, song.pad, 0.045, intro ? 700 : 1500, false, 0.35, { unison: true, verb: true, pan: (n % 3 - 1) * 0.3 });
+    if (song.arp && i % 2 === 0) tone(t, song.root + 12 + chord[(i / 2) % chord.length] + (barN % 2 && i >= 8 ? 12 : 0), sp * 0.7, 'square', 0.022, 2400, true, 0.003, { pan: ((i / 2) % 2 ? 0.35 : -0.35) });
+    const m = song.mel[s % song.mel.length];
+    if (m && !intro) {
+      const deg = m.deg;
+      const note = song.root + 12 + SCALE[deg % 7] + 12 * Math.floor(deg / 7);
+      tone(t, note, sp * m.len * 0.95, song.lead, 0.055, song.lead === 'sawtooth' ? 2600 : 3800, true, 0.008, { vib: m.len > 1, verb: true, unison: song.lead === 'sawtooth' });
+    }
+  }
+  function tick() {
+    if (!ac || !song) return;
+    const sp = 60 / song.bpm / 4;
+    if (nextT < ac.currentTime) nextT = ac.currentTime + 0.05;
+    while (nextT < ac.currentTime + 0.15) {
+      playStep(step, nextT);
+      nextT += sp;
+      step++;
+      if (step >= 128) { step = 0; song.introDone = true; }
+    }
+  }
+  function startIfWanted() {
+    if (!wanted) return;
+    initAudio();
+    if (!ac) return;
+    if (song !== SONGS[wanted]) { song = SONGS[wanted]; step = 0; nextT = ac.currentTime + 0.1; }
+    if (!timer) timer = setInterval(tick, 25);
+  }
+  // Muziek mag pas starten na een klik of toetsaanslag (regel van browsers)
+  addEventListener('pointerdown', startIfWanted);
+  addEventListener('keydown', startIfWanted);
+  document.addEventListener('visibilitychange', () => {
+    if (!ac) return;
+    if (document.hidden) ac.suspend(); else ac.resume();
+  });
+  listeners.push(() => { if (master) master.gain.setTargetAtTime(musicVol() * 0.5, ac.currentTime, 0.1); });
+
+  const music = { play(name) { wanted = name; if (ac) startIfWanted(); }, status: () => ({ running: !!timer, song: wanted, step, audio: ac ? ac.state : 'geen' }) };
+
+  // ---------- Instellingenpaneel ----------
+  const CSS = `
+  .ac-gear { position: fixed; top: 12px; right: 12px; z-index: 50; width: 42px; height: 42px; border-radius: 12px; cursor: pointer;
+    background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.22); color: #fff; display: flex; align-items: center; justify-content: center; padding: 0; }
+  .ac-gear:hover { background: rgba(255,255,255,0.2); }
+  .ac-gear svg { width: 22px; height: 22px; transition: transform 0.4s ease; }
+  .ac-gear:hover svg { transform: rotate(60deg); }
+  .ac-ov { position: fixed; inset: 0; z-index: 60; background: rgba(5,6,9,0.6); display: none; align-items: center; justify-content: center; padding: 16px;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-user-select: none; user-select: none; }
+  .ac-ov.open { display: flex; }
+  .ac-card { width: min(380px, 100%); background: #16181d; border: 1px solid rgba(255,255,255,0.14); border-radius: 18px; padding: 20px 22px; color: #fff;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5); }
+  .ac-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .ac-head b { font-size: 20px; font-weight: 900; }
+  .ac-x { background: rgba(255,255,255,0.1); border: 0; color: #fff; width: 34px; height: 34px; border-radius: 10px; cursor: pointer; font-size: 16px; }
+  .ac-row { margin: 14px 0; }
+  .ac-lab { display: flex; justify-content: space-between; font-size: 14px; font-weight: 700; margin-bottom: 8px; color: #e6e9ee; }
+  .ac-lab span { color: #9aa1ab; font-family: ui-monospace, Consolas, monospace; }
+  .ac-card input[type=range] { width: 100%; accent-color: #e8282f; height: 22px; }
+  .ac-seg { display: flex; gap: 6px; background: #0e0f13; padding: 4px; border-radius: 12px; }
+  .ac-seg button { flex: 1; border: 0; background: transparent; color: #c9ced6; padding: 9px 0; border-radius: 9px; font-weight: 800; font-size: 13px; cursor: pointer; }
+  .ac-seg button.on { background: #fff; color: #111214; }
+  .ac-hint { font-size: 12px; color: #7d848e; margin-top: 6px; }
+  .ac-check { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 700; color: #e6e9ee; cursor: pointer; }
+  .ac-check input { width: 18px; height: 18px; accent-color: #e8282f; }
+  .ac-danger { width: 100%; margin-top: 8px; padding: 11px; border-radius: 12px; border: 1px solid rgba(232,40,47,0.6); background: rgba(232,40,47,0.12);
+    color: #ff6b72; font-weight: 800; font-size: 14px; cursor: pointer; }
+  .ac-danger:hover { background: rgba(232,40,47,0.25); }`;
+  const GEAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
+  let ov = null;
+  function buildPanel() {
+    const st = document.createElement('style');
+    st.textContent = CSS;
+    document.head.appendChild(st);
+    const gear = document.createElement('button');
+    gear.className = 'ac-gear';
+    gear.type = 'button';
+    gear.title = 'Instellingen';
+    gear.setAttribute('aria-label', 'Instellingen');
+    gear.innerHTML = GEAR;
+    document.body.appendChild(gear);
+    ov = document.createElement('div');
+    ov.className = 'ac-ov';
+    ov.innerHTML = `
+      <div class="ac-card" role="dialog" aria-label="Instellingen">
+        <div class="ac-head"><b>⚙ Instellingen</b><button class="ac-x" type="button" aria-label="Sluiten">✕</button></div>
+        <div class="ac-row"><div class="ac-lab">🎵 Muziek <span id="acMv"></span></div><input type="range" min="0" max="100" id="acM"></div>
+        <div class="ac-row"><div class="ac-lab">🔊 Geluidseffecten <span id="acSv"></span></div><input type="range" min="0" max="100" id="acS"></div>
+        <div class="ac-row"><label class="ac-check"><input type="checkbox" id="acMute"> Alles dempen (sneltoets M)</label></div>
+        <div class="ac-row"><div class="ac-lab">🖥 Beeldkwaliteit</div>
+          <div class="ac-seg"><button type="button" data-q="laag">Laag</button><button type="button" data-q="normaal">Normaal</button><button type="button" data-q="hoog">Hoog</button></div>
+          <div class="ac-hint">Laag = soepeler op oudere laptops en telefoons. Hoog = scherper beeld.</div></div>
+        <button class="ac-danger" type="button">🗑 Alle records wissen</button>
+      </div>`;
+    document.body.appendChild(ov);
+    const $ = (id) => ov.querySelector('#' + id);
+    const refresh = () => {
+      $('acM').value = Math.round(S.music * 100); $('acMv').textContent = Math.round(S.music * 100) + '%';
+      $('acS').value = Math.round(S.sfx * 100); $('acSv').textContent = Math.round(S.sfx * 100) + '%';
+      $('acMute').checked = !!S.muted;
+      ov.querySelectorAll('[data-q]').forEach((b) => b.classList.toggle('on', b.dataset.q === S.quality));
+    };
+    refresh();
+    listeners.push(refresh);
+    $('acM').addEventListener('input', (e) => { set('music', e.target.value / 100); startIfWanted(); });
+    $('acS').addEventListener('input', (e) => set('sfx', e.target.value / 100));
+    $('acS').addEventListener('change', () => { if (window.Arcade) Arcade.beep(660, 0.08, 'triangle', 0.06); });
+    $('acMute').addEventListener('change', (e) => set('muted', e.target.checked));
+    ov.querySelectorAll('[data-q]').forEach((b) => b.addEventListener('click', () => set('quality', b.dataset.q)));
+    ov.querySelector('.ac-danger').addEventListener('click', () => {
+      if (!confirm('Weet je zeker dat je ALLE records, medailles en spookauto\'s wilt wissen? Dit kan niet ongedaan worden.')) return;
+      const kill = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (/^arcade_(best_|2048_state)|^tt2_(bests|ghost)/.test(k)) kill.push(k);
+      }
+      kill.forEach((k) => localStorage.removeItem(k));
+      location.reload();
+    });
+    const close = () => ov.classList.remove('open');
+    ov.querySelector('.ac-x').addEventListener('click', close);
+    ov.addEventListener('pointerdown', (e) => { if (e.target === ov) close(); });
+    // Toetsen in het paneel niet doorgeven aan de game
+    ov.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); e.stopPropagation(); });
+    gear.addEventListener('click', (e) => {
+      e.stopPropagation();
+      ov.classList.add('open');
+      // Games pauzeren als het venster de focus verliest: dat doen we hier ook
+      window.dispatchEvent(new Event('blur'));
+      gear.blur();
+    });
+    gear.addEventListener('pointerdown', (e) => e.stopPropagation());
+  }
+  addEventListener('keydown', (e) => {
+    if (e.code === 'KeyM' && !(ov && ov.classList.contains('open'))) set('muted', !S.muted);
+  });
+  if (document.body) buildPanel(); else document.addEventListener('DOMContentLoaded', buildPanel);
+
+  const cheats = [];   // admin-voordelen per game (alleen zichtbaar voor de admin)
+  return {
+    cheats,
+    cheat: (label, fn) => cheats.push({ label, fn }),
+    toggle: (label, get, set) => cheats.push({ label, get, set }),
+    get settings() { return S; },
+    set, sfx, musicVol, dprCap, music,
+    onChange: (f) => listeners.push(f),
+    isOpen: () => !!(ov && ov.classList.contains('open')),
+  };
+})();
+
+
+ArcadeCore.music.play('menu');
+    const load = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+    window.renderRecords = () => {
+    document.querySelectorAll('[data-best]').forEach((el) => {
+      const v = load('arcade_best_' + el.dataset.best);
+      el.textContent = v ? (el.dataset.best === 'tycoon' ? 'Level ' + v : el.dataset.best === 'escape' ? v + '/10 kamers' : el.dataset.best === 'pool' ? v + '/8 rondes' : el.dataset.best === 'dief' ? v + '/12 levels' : el.dataset.best === 'penalty' ? v + ' op rij' : el.dataset.best === 'basket' ? v + ' punten' : el.dataset.best === 'schedule2' ? '€' + Number(v).toLocaleString('nl-NL') : v) : '–';
+    });
+    const race = load('tt2_bests2');
+    document.getElementById('raceDone').textContent = race ? Object.keys(race).length + '/' + 20 : '0/20';
+    let n = race && Object.keys(race).length ? 1 : 0;
+    ['td', 'meteoren', 'runner', 'snake', '2048', 'stack', 'tycoon', 'klimmer', 'escape', 'voetbal', 'pool', 'dief', 'penalty', 'basket', 'schedule2', 'motorstunt'].forEach((g) => { if (load('arcade_best_' + g)) n++; });
+    document.getElementById('nRec').textContent = n;
+    renderRecent();
+    };
+    const INFO = {"schedule2": ["Schedule 2", "schedule2/preview.jpg?v=1"], "basket": ["Basket Koning", "basket/preview.jpg?v=4"], "penalty": ["Penalty Koning", "penalty/preview.jpg?v=4"], "dief": ["Nachtdief", "dief/preview.jpg?v=4"], "pool": ["Pool", "pool/preview.jpg?v=4"], "voetbal": ["Puck Voetbal", "voetbal/preview.jpg?v=4"], "escape": ["Escape Room", "escape/preview.jpg?v=4"], "tycoon": ["PC Tycoon", "tycoon/preview.jpg?v=4"], "td": ["Robo Defense", "td/preview.jpg?v=4"], "meteoren": ["Meteorenregen 2.0", "meteoren/preview.jpg?v=4"], "runner": ["Neon Runner", "runner/preview.jpg?v=4"], "snake": ["Snake 2.0", "snake/preview.jpg?v=4"], "2048": ["2048", "2048/preview.jpg?v=4"], "stack": ["Stack Tower", "stack/preview.jpg?v=4"], "klimmer": ["Toren Klimmer", "klimmer/preview.jpg?v=1"], "motorstunt": ["Motor Stunt", "motorstunt/preview.jpg?v=1"], "race": ["Turbo Tijdrit", "race/banner.png"]};
+    const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'zojuist' : m < 60 ? m + ' min geleden' : m < 1440 ? Math.round(m / 60) + ' uur geleden' : Math.round(m / 1440) === 1 ? 'gisteren' : Math.round(m / 1440) + ' dagen geleden'; };
+    function renderRecent() {
+      const r = (load('arcade_recent') || []).filter((x) => INFO[x.id]).slice(0, 4), box = document.getElementById('recent');
+      box.innerHTML = r.map((x, i) => `<a class="rc" href="${x.id}/" style="animation-delay:${i * 0.04}s"><img src="${INFO[x.id][1]}" alt=""><div><b>${INFO[x.id][0]}</b><small>${ago(x.t)}</small></div><span class="go">→</span></a>`).join('');
+      const filtering = !!((document.querySelector('.chip.on') || {}).dataset || {}).f || !!document.getElementById('q').value.trim();
+      document.getElementById('recentTitle').classList.toggle('hide', !r.length || filtering); box.classList.toggle('hide', filtering);
+      renderFavs(filtering);
+    }
+    // ---------- Favorieten: ster op elke kaart, lijstje bovenaan (gaat mee naar je account) ----------
+    const favList = () => { const f = load('arcade_favs'); return Array.isArray(f) ? f.filter((id) => INFO[id]) : []; };
+    function renderFavs(filtering) {
+      const f = favList(), box = document.getElementById('favs');
+      box.innerHTML = f.map((id, i) => `<a class="rc" href="${id}/" style="animation-delay:${i * 0.04}s"><img src="${INFO[id][1]}" alt=""><div><b>${INFO[id][0]}<span class="fs">★</span></b><small>Favoriet</small></div><span class="go">→</span></a>`).join('');
+      document.getElementById('favTitle').classList.toggle('hide', !f.length || filtering); box.classList.toggle('hide', filtering);
+      document.querySelectorAll('a.card .fav').forEach((b) => { const on = f.includes(b.dataset.id); b.classList.toggle('on', on); b.textContent = on ? '★' : '☆'; b.title = on ? 'Uit favorieten halen' : 'Toevoegen aan favorieten'; b.setAttribute('aria-pressed', on); });
+    }
+    document.querySelectorAll('a.card').forEach((cd) => {
+      const id = cd.getAttribute('href').replace(/\/$/, '');
+      if (!INFO[id]) return;
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'fav'; b.dataset.id = id; b.setAttribute('aria-label', 'Favoriet: ' + INFO[id][0]);
+      b.addEventListener('click', (e) => {
+        e.preventDefault(); e.stopPropagation();
+        let f = favList();
+        f = f.includes(id) ? f.filter((x) => x !== id) : [id].concat(f);
+        try { localStorage.setItem('arcade_favs', JSON.stringify(f)); } catch (err) { /* vol */ }
+        b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
+        renderRecent();
+      });
+      cd.appendChild(b);
+    });
+
+    renderRecords();
+    // filters + zoeken
+    const q = document.getElementById('q');
+    function applyFilter() {
+      const f = (document.querySelector('.chip.on') || {}).dataset.f || '', t = q.value.trim().toLowerCase();
+      let n = 0;
+      document.querySelectorAll('a.card').forEach((cd) => { const ok = (!f || cd.dataset.cat.includes(f)) && (!t || cd.dataset.name.includes(t) || cd.dataset.cat.toLowerCase().includes(t)); cd.classList.toggle('hide', !ok); if (ok) n++; });
+      document.getElementById('gCount').textContent = n;
+      document.getElementById('none').classList.toggle('show', !n);
+      renderRecent();
+    }
+    document.querySelectorAll('.chip').forEach((b) => b.addEventListener('click', () => { document.querySelectorAll('.chip').forEach((x) => x.classList.toggle('on', x === b)); applyFilter(); }));
+    q.addEventListener('input', () => { applyFilter(); if (q.value.trim()) document.getElementById('games').scrollIntoView({ block: 'start', behavior: 'smooth' }); });
+    addEventListener('keydown', (e) => { if (e.key === '/' && document.activeElement.tagName !== 'INPUT') { e.preventDefault(); q.focus(); } if (e.key === 'Escape' && document.activeElement === q) { q.value = ''; applyFilter(); q.blur(); } });
+    // spotlight
+    (() => {
+      const sl = [...document.querySelectorAll('.slide')], dt = [...document.querySelectorAll('.dots button')]; let k = 0, tm;
+      const show = (n) => { k = (n + sl.length) % sl.length; sl.forEach((x, i) => x.classList.toggle('on', i === k)); dt.forEach((x, i) => x.classList.toggle('on', i === k)); };
+      const auto = () => { clearInterval(tm); tm = setInterval(() => show(k + 1), 6000); };
+      dt.forEach((d) => d.addEventListener('click', (e) => { e.preventDefault(); show(+d.dataset.s); auto(); }));
+      auto();
+    })();
+    // aantal records ook in de balk
+    new MutationObserver(() => { document.getElementById('nRec2').textContent = document.getElementById('nRec').textContent; }).observe(document.getElementById('nRec'), { childList: true });
+    document.getElementById('nRec2').textContent = document.getElementById('nRec').textContent;
+    // ---------- 🎁 Nieuw: alle updates uit version.json, de nieuwste bovenaan ----------
+    (() => {
+      const btn = document.getElementById('newsBtn'), dot = document.getElementById('newsDot'), modal = document.getElementById('newsModal'), list = document.getElementById('newsList');
+      const KEY = 'arcade_news_seen', esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+      const MAAND = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+      const dag = (d) => { const [y, m, dd] = d.split('-').map(Number), t = new Date(y, m - 1, dd), now = new Date(); const diff = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - t) / 864e5); return diff === 0 ? 'Vandaag' : diff === 1 ? 'Gisteren' : dd + ' ' + MAAND[m - 1] + (y !== now.getFullYear() ? ' ' + y : ''); };
+      let log = [];
+      const total = () => log.reduce((n, x) => n + x.items.length, 0);
+      // nog nooit gekeken? dan telt alleen de nieuwste dag als nieuw
+      const seen = () => { const v = load(KEY); return v == null ? total() - (log[0] ? log[0].items.length : 0) : Math.min(+v || 0, total()); };
+      const badge = () => { const n = total() - seen(); dot.hidden = n <= 0; dot.textContent = n > 9 ? '9+' : n; };
+      function render() {
+        let left = total() - seen();   // de bovenste 'left' updates heb je nog niet gezien
+        list.innerHTML = log.map((day) => `<div class="nday"><h3>${esc(dag(day.d))}</h3>${day.items.map((it) => {
+          const un = left-- > 0, g = it.g && INFO[it.g];
+          const tags = (un ? '<span class="ntag r">NIEUW</span>' : '') + (it.new ? '<span class="ntag y">NIEUWE GAME</span>' : '');
+          return `<div class="nitem${un ? ' unseen' : ''}">${g ? `<img src="${esc(g[1])}" alt="" loading="lazy">` : ''}<div class="ntx">${tags ? `<div class="tags">${tags}</div>` : ''}${esc(it.t)}</div>${g ? `<a class="play" href="${esc(it.g)}/">Spelen →</a>` : ''}</div>`;
+        }).join('')}</div>`).join('') || '<p style="color:var(--mut)">Nog geen updates.</p>';
+      }
+      const open = () => { render(); modal.classList.add('show'); document.body.style.overflow = 'hidden'; list.scrollTop = 0; try { localStorage.setItem(KEY, JSON.stringify(total())); } catch (e) { /* vol */ } badge(); };
+      const close = () => { modal.classList.remove('show'); document.body.style.overflow = ''; };
+      btn.addEventListener('click', open);
+      document.getElementById('newsClose').addEventListener('click', close);
+      modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
+      addEventListener('keydown', (e) => { if (e.key === 'Escape' && modal.classList.contains('show')) close(); });
+      addEventListener('storage', (e) => { if (e.key === KEY) badge(); });
+      const rr = window.renderRecords; window.renderRecords = () => { rr(); badge(); };   // na ophalen uit je account: bolletje opnieuw
+      fetch('version.json?n=' + Date.now(), { cache: 'no-store' }).then((r) => r.json()).then((v) => { log = Array.isArray(v.log) ? v.log : []; badge(); }).catch(() => { /* offline: geen bolletje */ });
+    })();
+  </script>
+  <script>// ================= Records overzetten met een code (geen account nodig) =================
+(() => {
+  const collect = () => window.ArcadeStore.collect();   // opslag-logica staat in auth.js
+  const b64u = (bytes) => { let s = ''; for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+  async function pack(obj) {
+    let bytes = new TextEncoder().encode(JSON.stringify(obj)), z = 0;
+    if (window.CompressionStream) {
+      try { bytes = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()); z = 1; } catch (e) { z = 0; }
+    }
+    return 'BAS' + z + '-' + b64u(bytes);
+  }
+  async function unpack(code) {
+    const m = /^BAS([01])-([A-Za-z0-9_-]+)$/.exec(code.replace(/\s+/g, ''));
+    if (!m) throw new Error('Dit is geen geldige code. Een code begint met BAS0- of BAS1-.');
+    let b = m[2].replace(/-/g, '+').replace(/_/g, '/');
+    while (b.length % 4) b += '=';
+    let bytes = Uint8Array.from(atob(b), (ch) => ch.charCodeAt(0));
+    if (m[1] === '1') {
+      if (!window.DecompressionStream) throw new Error('Deze browser is te oud om de code te lezen.');
+      bytes = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+    }
+    const o = JSON.parse(new TextDecoder().decode(bytes));
+    if (!o || typeof o !== 'object') throw new Error('Code is beschadigd.');
+    return o;
+  }
+  const merge = (o) => window.ArcadeStore.merge(o);
+
+  // ----- Venster -----
+  const modal = document.getElementById('syncModal');
+  const out = document.getElementById('syncCode'), inp = document.getElementById('syncIn'), msg = document.getElementById('syncMsg');
+  const say = (t, ok) => { msg.textContent = t; msg.className = ok ? 'ok' : 'err'; };
+  document.getElementById('syncOpen').addEventListener('click', async () => {
+    modal.classList.add('open'); msg.textContent = ''; inp.value = '';
+    const n = Object.keys(collect()).filter((k) => /best|stats/.test(k)).length;
+    out.value = n ? await pack(collect()) : '';
+    out.placeholder = 'Je hebt nog geen records op dit apparaat.';
+  });
+  modal.addEventListener('click', (e) => { if (e.target === modal || e.target.dataset.close != null) modal.classList.remove('open'); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') modal.classList.remove('open'); });
+  document.getElementById('syncCopy').addEventListener('click', async () => {
+    if (!out.value) return say('Er is nog niets om te kopiëren.');
+    try { await navigator.clipboard.writeText(out.value); } catch (e) { out.select(); document.execCommand('copy'); }
+    say('Gekopieerd! Plak de code op je andere apparaat (stuur hem bijvoorbeeld naar jezelf).', true);
+  });
+  document.getElementById('syncGo').addEventListener('click', async () => {
+    if (!inp.value.trim()) return say('Plak eerst een code in het vak.');
+    try {
+      const n = merge(await unpack(inp.value));
+      say(n ? `Gelukt! ${n} dingen bijgewerkt. De pagina wordt ververst…` : 'Gelukt, maar je had hier al dezelfde of betere records.', true);
+      if (n) setTimeout(() => location.reload(), 1400);
+    } catch (e) { say(e.message && !/JSON|atob|Unexpected/.test(e.message) ? e.message : 'Deze code klopt niet. Kopieer hem nog een keer helemaal.'); }
+  });
+})();
+</script>
+  <script type="module" src="auth.js?v=e08555c316"></script>
+</body>
+</html>

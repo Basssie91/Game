@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta name="site-build" content="e08555c316">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Motor Stunt · Game Arcade</title>
+  <meta name="description" content="Rij over heuvels en schansen, doe salto's en wheelies en pak benzine. Hoe ver kom jij?">
+  <meta name="theme-color" content="#0b0c10">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%2316181d%22/%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2242%22%20r%3D%2210%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%224%22/%3E%3Ccircle%20cx%3D%2248%22%20cy%3D%2242%22%20r%3D%2210%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%224%22/%3E%3Cpath%20d%3D%22M16%2042%20L28%2024%20H44%20L48%2042%20M28%2024%20L34%2042%22%20stroke%3D%22%23e8282f%22%20stroke-width%3D%225%22%20fill%3D%22none%22/%3E%3C/svg%3E">
+  <style>
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #0b0c10; color: #fff; overflow: hidden;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-user-select: none; user-select: none; }
+body { display: flex; align-items: center; justify-content: center; }
+canvas { display: block; touch-action: none; box-shadow: 0 0 0 1px rgba(255,255,255,0.08); }
+.terug, .geluid { position: fixed; top: 12px; z-index: 5; color: #fff; text-decoration: none; background: rgba(255,255,255,0.1);
+  border: 1px solid rgba(255,255,255,0.22); padding: 8px 12px; border-radius: 10px; font: 600 14px system-ui, sans-serif; cursor: pointer; }
+.terug { left: 12px; } .geluid { right: 12px; }
+.terug:hover, .geluid:hover { background: rgba(255,255,255,0.2); }
+</style>
+</head>
+<body>
+  <a class="terug" href="../">← Games</a>
+  <canvas id="c"></canvas>
+  
+  <script>
+'use strict';
+// ================= Game Arcade: instellingen + muziek (gedeeld door alle pagina's) =================
+// Wijzigtijden bijhouden, zodat bij het samenvoegen met je account altijd de NIEUWSTE stand wint
+(() => {
+  try {
+    const RAW = Storage.prototype.setItem, RM = Storage.prototype.removeItem, KEY = 'arcade_mtimes';
+    const re = /^(arcade_|tt2_)/, skip = /^tt2_ghost|^arcade_settings$|^arcade_mtimes$|^arcade_recent$/;
+    let mt; try { mt = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { mt = {}; }
+    let tm = 0;
+    const flush = () => { if (tm) clearTimeout(tm); tm = 0; try { RAW.call(localStorage, KEY, JSON.stringify(mt)); } catch (e) { /* vol */ } };
+    const touch = (k, t) => { if (!re.test(k) || skip.test(k)) return; mt[k] = t || Date.now(); if (!tm) tm = setTimeout(flush, 250); };
+    Storage.prototype.setItem = function (k, v) {
+      if (this !== localStorage) return RAW.call(this, k, v);
+      const old = this.getItem(k); RAW.call(this, k, v);
+      if (old !== String(v)) touch(k);
+    };
+    Storage.prototype.removeItem = function (k) { if (this === localStorage && this.getItem(k) != null) touch(k); RM.call(this, k); };
+    addEventListener('pagehide', flush);
+    // voor auth.js: tijden lezen en (na overnemen uit de cloud) de tijd van de cloud zetten
+    window.ArcadeTimes = { all: () => mt, set: (k, t) => { mt[k] = t; flush(); }, merge: (o) => { for (const k in o || {}) if (!(mt[k] >= o[k])) mt[k] = o[k]; flush(); } };
+  } catch (e) { /* oude browser: dan gewoon zonder tijden */ }
+})();
+const ArcadeCore = (() => {
+  const KEY = 'arcade_settings';
+  const DEF = { music: 0.5, sfx: 0.8, quality: 'normaal', muted: false };
+  let S = { ...DEF };
+  try { Object.assign(S, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { /* standaard */ }
+  const listeners = [];
+  const save = () => {
+    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* */ }
+    listeners.forEach((f) => f(S));
+  };
+  const set = (k, v) => { S[k] = v; save(); };
+  const sfx = () => (S.muted ? 0 : S.sfx);
+  const musicVol = () => (S.muted ? 0 : S.music);
+  // Hoeveel pixels we tekenen: lager = soepeler op trage apparaten
+  const dprCap = () => ({ hoog: 2, normaal: 1.5, laag: 1 })[S.quality] || 1.5;
+
+  // ---------- Muziek: kleine sequencer met drums, bas, akkoorden en melodie ----------
+  const SCALE = [0, 2, 3, 5, 7, 8, 10]; // mineur
+  function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+  // Elke game een eigen nummer
+  const SONGS = {
+    menu:     { bpm: 92,  root: 57, prog: [[0, 3, 7], [-4, 0, 3], [3, 7, 10], [-2, 2, 5]], kick: 'x.......x.......', snare: '....x.......x...', hat: '..x...x...x...x.', bass: 'x.....x.x.......', arp: true,  lead: 'triangle', seed: 3, density: 0.35, pad: 'triangle' },
+    race:     { bpm: 128, root: 52, prog: [[0, 3, 7], [-4, 0, 3], [-2, 2, 5], [-5, -1, 2]], kick: 'x...x...x...x...', snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.xo', bass: 'x.xox.xox.xox.xo', arp: true,  lead: 'sawtooth', seed: 11, density: 0.45, pad: 'sawtooth' },
+    meteoren: { bpm: 140, root: 50, prog: [[0, 3, 7], [1, 5, 8], [-2, 2, 5], [0, 3, 7]], kick: 'x..x..x.x..x..x.', snare: '....x.......x..x', hat: 'xxxxxxxxxxxxxxxx', bass: 'xxoxxxoxxxoxxxox', arp: false, lead: 'square', seed: 21, density: 0.55, pad: 'sawtooth' },
+    runner:   { bpm: 124, root: 54, prog: [[0, 3, 7], [-4, 0, 3], [3, 7, 10], [-2, 2, 5]], kick: 'x...x...x...x...', snare: '....x.......x...', hat: '..o...o...o...o.', bass: 'x.x.x.x.x.x.x.x.', arp: true,  lead: 'sawtooth', seed: 31, density: 0.4, pad: 'sawtooth' },
+    snake:    { bpm: 112, root: 60, prog: [[0, 3, 7], [5, 8, 12], [3, 7, 10], [-2, 2, 5]], kick: 'x.....x.x.......', snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.x.', bass: 'x...o...x...o...', arp: false, lead: 'square', seed: 41, density: 0.6, pad: null },
+    2048:     { bpm: 84,  root: 55, prog: [[0, 3, 7, 10], [-4, 0, 3, 7], [3, 7, 10, 14], [-2, 2, 5, 9]], kick: 'x.........x.....', snare: '....x.......x...', hat: '..x...x...x..xx.', bass: 'x.......x..x....', arp: false, lead: 'triangle', seed: 51, density: 0.25, pad: 'triangle' },
+    blokken:  { bpm: 120, root: 57, prog: [[0, 3, 7], [-2, 2, 5], [-4, 0, 3], [-5, -1, 2]], kick: 'x...x...x...x...', snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.x.', bass: 'x.o.x.o.x.o.x.o.', arp: false, lead: 'square', seed: 61, density: 0.65, pad: null },
+    td:       { bpm: 108, root: 55, prog: [[0, 3, 7], [-4, 0, 3], [-2, 2, 5], [3, 7, 10]], kick: 'x.......x.x.....', snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.x.', bass: 'x...x.o.x...x.o.', arp: true, lead: 'triangle', seed: 91, density: 0.4, pad: 'triangle' },
+    mijnen:   { bpm: 80,  root: 57, prog: [[0, 4, 7], [-3, 0, 4], [-7, -3, 0], [-5, -1, 2]], kick: 'x.........x.....', snare: '................', hat: '........x.......', bass: 'x.......x.......', arp: true,  lead: 'sine', seed: 81, density: 0.25, pad: 'triangle' },
+    sudoku:   { bpm: 72,  root: 60, prog: [[0, 4, 7], [5, 9, 12], [-3, 0, 4], [-5, -1, 2]], kick: 'x...............', snare: '................', hat: '................', bass: 'x.......x.......', arp: true,  lead: 'sine', seed: 91, density: 0.2, pad: 'triangle' },
+    memory:   { bpm: 88,  root: 62, prog: [[0, 4, 7], [-5, -1, 2], [-3, 0, 4], [-7, -3, 0]], kick: 'x.......x.......', snare: '................', hat: '....x.......x...', bass: 'x...x...x...x...', arp: true,  lead: 'triangle', seed: 101, density: 0.3, pad: 'triangle' },
+    vier:     { bpm: 84,  root: 55, prog: [[0, 3, 7], [-4, 0, 3], [-2, 2, 5], [-5, -2, 2]], kick: 'x.......x.......', snare: '............x...', hat: '..x.......x.....', bass: 'x.....x.........', arp: false, lead: 'triangle', seed: 111, density: 0.28, pad: 'triangle' },
+    basket:   { bpm: 96,  root: 40, prog: [[0, 3, 7, 10], [5, 8, 12, 15], [3, 7, 10, 14], [7, 10, 14, 17]], kick: 'x..x..x.x..x....', snare: '....x.......x...', hat: 'x.xxx.x.x.xxx.x.', bass: 'x..x..x.x..x..x.', arp: false, lead: 'square', seed: 91, density: 0.22, pad: 'sawtooth' },
+    penalty:  { bpm: 126, root: 45, prog: [[0, 4, 7], [7, 11, 14], [9, 12, 16], [5, 9, 12]], kick: 'x...x...x...x...', snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.x.', bass: 'x.x...x.x.x...x.', arp: true, lead: 'square', seed: 55, density: 0.28, pad: 'sawtooth' },
+    dief:     { bpm: 84,  root: 38, prog: [[0, 3, 7], [0, 3, 8], [5, 8, 12], [3, 7, 10]], kick: 'x.......x..x....', snare: '........x.......', hat: '..x...x...x...x.', bass: 'x..x....x..x....', arp: false, lead: 'triangle', seed: 13, density: 0.12, pad: 'sine' },
+    pool:     { bpm: 92,  root: 43, prog: [[0, 4, 7, 10], [5, 9, 12, 15], [2, 5, 9, 12], [7, 11, 14, 17]], kick: 'x.......x.......', snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.x.', bass: 'x...x..xx...x...', arp: false, lead: 'triangle', seed: 31, density: 0.18, pad: 'sine' },
+    voetbal:  { bpm: 128, root: 50, prog: [[0, 4, 7], [5, 9, 12], [7, 11, 14], [5, 9, 12]], kick: 'x...x...x...x...', snare: '....x.......x...', hat: '..x...x...x...x.', bass: 'x..x..x.x..x..x.', arp: true,  lead: 'square', seed: 77, density: 0.3, pad: 'sawtooth' },
+    escape:   { bpm: 84,  root: 45, prog: [[0, 3, 7], [-4, 0, 3], [-2, 1, 5], [-5, -2, 2]], kick: 'x.......x.......', snare: '........x.......', hat: '....x.......x...', bass: 'x.......x...x...', arp: true,  lead: 'triangle', seed: 171, density: 0.22, pad: 'triangle' },
+    moto:     { bpm: 132, root: 50, prog: [[0, 3, 7], [-2, 2, 5], [-4, 0, 3], [-5, -1, 2]], kick: 'x...x...x...x...', snare: '....x.......x...', hat: 'x.xox.xox.xox.xo', bass: 'x.x.xox.x.x.xox.', arp: true,  lead: 'sawtooth', seed: 151, density: 0.42, pad: 'sawtooth' },
+    tycoon:   { bpm: 96,  root: 57, prog: [[0, 4, 7], [-3, 0, 4], [5, 9, 12], [-5, -1, 2]], kick: 'x.......x.......', snare: '....x.......x...', hat: '..x...x...x...x.', bass: 'x..x..x.x..x..x.', arp: true,  lead: 'triangle', seed: 131, density: 0.32, pad: 'triangle' },
+    patience: { bpm: 70,  root: 58, prog: [[0, 4, 7, 11], [-3, 0, 4, 7], [5, 9, 12, 16], [-5, -1, 2, 5]], kick: 'x...............', snare: '................', hat: '................', bass: 'x.......x.......', arp: true,  lead: 'sine', seed: 121, density: 0.18, pad: 'triangle' },
+    stack:    { bpm: 100, root: 59, prog: [[0, 3, 7], [3, 7, 10], [-4, 0, 3], [-2, 2, 5]], kick: 'x.......x.......', snare: '........x.......', hat: 'x...x...x...x...', bass: 'x.....x.........', arp: true,  lead: 'triangle', seed: 71, density: 0.3, pad: 'triangle' },
+    klimmer:  { bpm: 138, root: 52, prog: [[0, 4, 7], [-3, 0, 4], [5, 9, 12], [7, 11, 14]], kick: 'x...x...x...x...', snare: '....x.......x...', hat: 'x.xxx.x.x.xxx.x.', bass: 'x.x.x..xx.x.x..x', arp: true,  lead: 'square', seed: 271, density: 0.5, pad: 'sawtooth' },
+  };
+  // Melodie maken uit de toonladder (altijd hetzelfde per nummer)
+  function makeMelody(song) {
+    const R = rng(song.seed);
+    const motif = [];
+    for (let i = 0; i < 32; i++) {
+      if (R() > song.density || i % 2 === 1 && R() < 0.5) { motif.push(null); continue; }
+      const deg = Math.floor(R() * 7) + (R() < 0.3 ? 7 : 0);
+      const len = R() < 0.25 ? 3 : R() < 0.5 ? 2 : 1;
+      motif.push({ deg, len });
+    }
+    const mel = [];
+    for (let bar = 0; bar < 8; bar++) {
+      for (let i = 0; i < 16; i++) {
+        let m = motif[(bar % 2) * 16 + i];
+        if (m && bar >= 4 && bar % 2 === 1 && i > 8) m = { deg: m.deg + 2, len: m.len }; // kleine variatie
+        mel.push(m);
+      }
+    }
+    return mel;
+  }
+  for (const k in SONGS) SONGS[k].mel = makeMelody(SONGS[k]);
+
+  let ac = null, master = null, delayIn = null, reverbIn = null, duck = null, noise = null, timer = null;
+  let song = null, wanted = null, step = 0, nextT = 0;
+  const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  // Galm: zelf gemaakte impulsrespons (geen bestanden nodig)
+  function makeReverb(sec = 2.2) {
+    const len = Math.floor(ac.sampleRate * sec), buf = ac.createBuffer(2, len, ac.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2); }
+    const cv = ac.createConvolver(); cv.buffer = buf; return cv;
+  }
+  function initAudio() {
+    if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+    try {
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+      master = ac.createGain();
+      master.gain.value = musicVol() * 0.5;
+      const comp = ac.createDynamicsCompressor();
+      comp.threshold.value = -16; comp.ratio.value = 3.5; comp.attack.value = 0.004; comp.release.value = 0.2;
+      const warm = ac.createBiquadFilter(); warm.type = 'highshelf'; warm.frequency.value = 6000; warm.gain.value = -4;
+      master.connect(warm); warm.connect(comp); comp.connect(ac.destination);
+      // 'duck' zakt even weg op elke kick (pompend effect zoals in echte dance-muziek)
+      duck = ac.createGain(); duck.connect(master);
+      // Echo voor melodie
+      delayIn = ac.createGain(); delayIn.gain.value = 0.2;
+      const d = ac.createDelay(); d.delayTime.value = 0.3;
+      const fb = ac.createGain(); fb.gain.value = 0.32;
+      const dlp = ac.createBiquadFilter(); dlp.type = 'lowpass'; dlp.frequency.value = 2400;
+      delayIn.connect(d); d.connect(dlp); dlp.connect(fb); fb.connect(d); dlp.connect(duck);
+      reverbIn = ac.createGain(); reverbIn.gain.value = 0.28;
+      const rv = makeReverb(); reverbIn.connect(rv); rv.connect(duck);
+      noise = ac.createBuffer(1, Math.floor(ac.sampleRate * 0.5), ac.sampleRate);
+      const data = noise.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    } catch (e) { ac = null; }
+  }
+  function env(g, t, a, peak, dur) {
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(peak, t + a);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  }
+  function out(node, pan = 0) {
+    if (pan && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = pan; node.connect(p); return p; }
+    return node;
+  }
+  function kick(t) {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(160, t);
+    o.frequency.exponentialRampToValueAtTime(45, t + 0.12);
+    env(g, t, 0.002, 0.95, 0.28);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.3);
+    noiseHit(t, 3000, 0.12, 0.012, 0, master);            // tikje voor de aanslag
+    duck.gain.cancelScheduledValues(t);
+    duck.gain.setValueAtTime(0.45, t); duck.gain.linearRampToValueAtTime(1, t + 0.22);
+  }
+  function noiseHit(t, hp, peak, dur, pan = 0, dest = null, type = 'highpass', q = 0.7) {
+    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    s.buffer = noise;
+    f.type = type; f.frequency.value = hp; f.Q.value = q;
+    env(g, t, 0.002, peak, dur);
+    s.connect(f); f.connect(g); out(g, pan).connect(dest || master);
+    s.start(t, Math.random() * 0.3); s.stop(t + dur + 0.02);
+    return g;
+  }
+  function snare(t) {
+    const g = noiseHit(t, 1800, 0.32, 0.18, 0, master, 'bandpass', 0.6);
+    g.connect(reverbIn);
+    const o = ac.createOscillator(), g2 = ac.createGain();
+    o.type = 'triangle'; o.frequency.setValueAtTime(220, t); o.frequency.exponentialRampToValueAtTime(140, t + 0.08);
+    env(g2, t, 0.002, 0.22, 0.1); o.connect(g2); g2.connect(master); o.start(t); o.stop(t + 0.12);
+  }
+  // Toon met twee licht ontstemde oscillatoren en een filter dat 'opengaat'
+  function tone(t, midi, dur, type, vol, cutoff, echo, attack = 0.006, opt = {}) {
+    const f = ac.createBiquadFilter(), g = ac.createGain();
+    f.type = 'lowpass'; f.Q.value = opt.q || 0.8;
+    f.frequency.setValueAtTime(cutoff * (opt.sweep ? 0.25 : 1), t);
+    if (opt.sweep) f.frequency.exponentialRampToValueAtTime(cutoff, t + Math.min(dur, 0.08)), f.frequency.exponentialRampToValueAtTime(cutoff * 0.35, t + dur);
+    const n = opt.unison ? 2 : 1;
+    for (let k = 0; k < n; k++) {
+      const o = ac.createOscillator();
+      o.type = type; o.frequency.value = mtof(midi); o.detune.value = n > 1 ? (k ? 9 : -9) : 0;
+      if (opt.vib) { const l = ac.createOscillator(), lg = ac.createGain(); l.frequency.value = 5.5; lg.gain.value = 7; l.connect(lg); lg.connect(o.detune); l.start(t + 0.12); l.stop(t + dur + 0.05); }
+      o.connect(f); o.start(t); o.stop(t + dur + 0.05);
+    }
+    env(g, t, attack, vol / n, dur);
+    f.connect(g);
+    const dst = out(g, opt.pan || 0);
+    dst.connect(opt.dry ? master : duck);
+    if (echo) dst.connect(delayIn);
+    if (opt.verb) dst.connect(reverbIn);
+  }
+  function playStep(s, t) {
+    const sp = 60 / song.bpm / 4;
+    const i = s % 16, barN = Math.floor(s / 16), bar = barN % 4, chord = song.prog[bar];
+    const intro = barN < 2 && song.introDone !== true;
+    const fill = barN % 8 === 7 && i >= 12;                       // drumroffel aan het eind van elke 8 maten
+    if (!intro) {
+      if (song.kick[i] === 'x') kick(t);
+      if (song.snare[i] === 'x' || (fill && i % 2 === 0)) snare(t);
+      if (song.hat[i] === 'x') noiseHit(t, 8000, 0.06 + (i % 4 === 2 ? 0.03 : 0), 0.03, i % 2 ? 0.25 : -0.25);
+      if (song.hat[i] === 'o') noiseHit(t, 7000, 0.08, 0.16, 0.2);
+      if (barN % 8 === 0 && i === 0 && song.introDone) noiseHit(t, 5000, 0.12, 1.4, 0, reverbIn);  // bekken
+    }
+    const b = song.bass[i];
+    if (b !== '.') tone(t, song.root - 12 + chord[0] + (b === 'o' ? 12 : 0), sp * 0.9, 'sawtooth', 0.2, 900, false, 0.004, { sweep: true, unison: true, q: 4 });
+    if (song.pad && i === 0) for (const n of chord) tone(t, song.root + n, sp * 16 * 0.98, song.pad, 0.045, intro ? 700 : 1500, false, 0.35, { unison: true, verb: true, pan: (n % 3 - 1) * 0.3 });
+    if (song.arp && i % 2 === 0) tone(t, song.root + 12 + chord[(i / 2) % chord.length] + (barN % 2 && i >= 8 ? 12 : 0), sp * 0.7, 'square', 0.022, 2400, true, 0.003, { pan: ((i / 2) % 2 ? 0.35 : -0.35) });
+    const m = song.mel[s % song.mel.length];
+    if (m && !intro) {
+      const deg = m.deg;
+      const note = song.root + 12 + SCALE[deg % 7] + 12 * Math.floor(deg / 7);
+      tone(t, note, sp * m.len * 0.95, song.lead, 0.055, song.lead === 'sawtooth' ? 2600 : 3800, true, 0.008, { vib: m.len > 1, verb: true, unison: song.lead === 'sawtooth' });
+    }
+  }
+  function tick() {
+    if (!ac || !song) return;
+    const sp = 60 / song.bpm / 4;
+    if (nextT < ac.currentTime) nextT = ac.currentTime + 0.05;
+    while (nextT < ac.currentTime + 0.15) {
+      playStep(step, nextT);
+      nextT += sp;
+      step++;
+      if (step >= 128) { step = 0; song.introDone = true; }
+    }
+  }
+  function startIfWanted() {
+    if (!wanted) return;
+    initAudio();
+    if (!ac) return;
+    if (song !== SONGS[wanted]) { song = SONGS[wanted]; step = 0; nextT = ac.currentTime + 0.1; }
+    if (!timer) timer = setInterval(tick, 25);
+  }
+  // Muziek mag pas starten na een klik of toetsaanslag (regel van browsers)
+  addEventListener('pointerdown', startIfWanted);
+  addEventListener('keydown', startIfWanted);
+  document.addEventListener('visibilitychange', () => {
+    if (!ac) return;
+    if (document.hidden) ac.suspend(); else ac.resume();
+  });
+  listeners.push(() => { if (master) master.gain.setTargetAtTime(musicVol() * 0.5, ac.currentTime, 0.1); });
+
+  const music = { play(name) { wanted = name; if (ac) startIfWanted(); }, status: () => ({ running: !!timer, song: wanted, step, audio: ac ? ac.state : 'geen' }) };
+
+  // ---------- Instellingenpaneel ----------
+  const CSS = `
+  .ac-gear { position: fixed; top: 12px; right: 12px; z-index: 50; width: 42px; height: 42px; border-radius: 12px; cursor: pointer;
+    background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.22); color: #fff; display: flex; align-items: center; justify-content: center; padding: 0; }
+  .ac-gear:hover { background: rgba(255,255,255,0.2); }
+  .ac-gear svg { width: 22px; height: 22px; transition: transform 0.4s ease; }
+  .ac-gear:hover svg { transform: rotate(60deg); }
+  .ac-ov { position: fixed; inset: 0; z-index: 60; background: rgba(5,6,9,0.6); display: none; align-items: center; justify-content: center; padding: 16px;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-user-select: none; user-select: none; }
+  .ac-ov.open { display: flex; }
+  .ac-card { width: min(380px, 100%); background: #16181d; border: 1px solid rgba(255,255,255,0.14); border-radius: 18px; padding: 20px 22px; color: #fff;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5); }
+  .ac-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .ac-head b { font-size: 20px; font-weight: 900; }
+  .ac-x { background: rgba(255,255,255,0.1); border: 0; color: #fff; width: 34px; height: 34px; border-radius: 10px; cursor: pointer; font-size: 16px; }
+  .ac-row { margin: 14px 0; }
+  .ac-lab { display: flex; justify-content: space-between; font-size: 14px; font-weight: 700; margin-bottom: 8px; color: #e6e9ee; }
+  .ac-lab span { color: #9aa1ab; font-family: ui-monospace, Consolas, monospace; }
+  .ac-card input[type=range] { width: 100%; accent-color: #e8282f; height: 22px; }
+  .ac-seg { display: flex; gap: 6px; background: #0e0f13; padding: 4px; border-radius: 12px; }
+  .ac-seg button { flex: 1; border: 0; background: transparent; color: #c9ced6; padding: 9px 0; border-radius: 9px; font-weight: 800; font-size: 13px; cursor: pointer; }
+  .ac-seg button.on { background: #fff; color: #111214; }
+  .ac-hint { font-size: 12px; color: #7d848e; margin-top: 6px; }
+  .ac-check { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 700; color: #e6e9ee; cursor: pointer; }
+  .ac-check input { width: 18px; height: 18px; accent-color: #e8282f; }
+  .ac-danger { width: 100%; margin-top: 8px; padding: 11px; border-radius: 12px; border: 1px solid rgba(232,40,47,0.6); background: rgba(232,40,47,0.12);
+    color: #ff6b72; font-weight: 800; font-size: 14px; cursor: pointer; }
+  .ac-danger:hover { background: rgba(232,40,47,0.25); }`;
+  const GEAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
+  let ov = null;
+  function buildPanel() {
+    const st = document.createElement('style');
+    st.textContent = CSS;
+    document.head.appendChild(st);
+    const gear = document.createElement('button');
+    gear.className = 'ac-gear';
+    gear.type = 'button';
+    gear.title = 'Instellingen';
+    gear.setAttribute('aria-label', 'Instellingen');
+    gear.innerHTML = GEAR;
+    document.body.appendChild(gear);
+    ov = document.createElement('div');
+    ov.className = 'ac-ov';
+    ov.innerHTML = `
+      <div class="ac-card" role="dialog" aria-label="Instellingen">
+        <div class="ac-head"><b>⚙ Instellingen</b><button class="ac-x" type="button" aria-label="Sluiten">✕</button></div>
+        <div class="ac-row"><div class="ac-lab">🎵 Muziek <span id="acMv"></span></div><input type="range" min="0" max="100" id="acM"></div>
+        <div class="ac-row"><div class="ac-lab">🔊 Geluidseffecten <span id="acSv"></span></div><input type="range" min="0" max="100" id="acS"></div>
+        <div class="ac-row"><label class="ac-check"><input type="checkbox" id="acMute"> Alles dempen (sneltoets M)</label></div>
+        <div class="ac-row"><div class="ac-lab">🖥 Beeldkwaliteit</div>
+          <div class="ac-seg"><button type="button" data-q="laag">Laag</button><button type="button" data-q="normaal">Normaal</button><button type="button" data-q="hoog">Hoog</button></div>
+          <div class="ac-hint">Laag = soepeler op oudere laptops en telefoons. Hoog = scherper beeld.</div></div>
+        <button class="ac-danger" type="button">🗑 Alle records wissen</button>
+      </div>`;
+    document.body.appendChild(ov);
+    const $ = (id) => ov.querySelector('#' + id);
+    const refresh = () => {
+      $('acM').value = Math.round(S.music * 100); $('acMv').textContent = Math.round(S.music * 100) + '%';
+      $('acS').value = Math.round(S.sfx * 100); $('acSv').textContent = Math.round(S.sfx * 100) + '%';
+      $('acMute').checked = !!S.muted;
+      ov.querySelectorAll('[data-q]').forEach((b) => b.classList.toggle('on', b.dataset.q === S.quality));
+    };
+    refresh();
+    listeners.push(refresh);
+    $('acM').addEventListener('input', (e) => { set('music', e.target.value / 100); startIfWanted(); });
+    $('acS').addEventListener('input', (e) => set('sfx', e.target.value / 100));
+    $('acS').addEventListener('change', () => { if (window.Arcade) Arcade.beep(660, 0.08, 'triangle', 0.06); });
+    $('acMute').addEventListener('change', (e) => set('muted', e.target.checked));
+    ov.querySelectorAll('[data-q]').forEach((b) => b.addEventListener('click', () => set('quality', b.dataset.q)));
+    ov.querySelector('.ac-danger').addEventListener('click', () => {
+      if (!confirm('Weet je zeker dat je ALLE records, medailles en spookauto\'s wilt wissen? Dit kan niet ongedaan worden.')) return;
+      const kill = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (/^arcade_(best_|2048_state)|^tt2_(bests|ghost)/.test(k)) kill.push(k);
+      }
+      kill.forEach((k) => localStorage.removeItem(k));
+      location.reload();
+    });
+    const close = () => ov.classList.remove('open');
+    ov.querySelector('.ac-x').addEventListener('click', close);
+    ov.addEventListener('pointerdown', (e) => { if (e.target === ov) close(); });
+    // Toetsen in het paneel niet doorgeven aan de game
+    ov.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); e.stopPropagation(); });
+    gear.addEventListener('click', (e) => {
+      e.stopPropagation();
+      ov.classList.add('open');
+      // Games pauzeren als het venster de focus verliest: dat doen we hier ook
+      window.dispatchEvent(new Event('blur'));
+      gear.blur();
+    });
+    gear.addEventListener('pointerdown', (e) => e.stopPropagation());
+  }
+  addEventListener('keydown', (e) => {
+    if (e.code === 'KeyM' && !(ov && ov.classList.contains('open'))) set('muted', !S.muted);
+  });
+  if (document.body) buildPanel(); else document.addEventListener('DOMContentLoaded', buildPanel);
+
+  const cheats = [];   // admin-voordelen per game (alleen zichtbaar voor de admin)
+  return {
+    cheats,
+    cheat: (label, fn) => cheats.push({ label, fn }),
+    toggle: (label, get, set) => cheats.push({ label, get, set }),
+    get settings() { return S; },
+    set, sfx, musicVol, dprCap, music,
+    onChange: (f) => listeners.push(f),
+    isOpen: () => !!(ov && ov.classList.contains('open')),
+  };
+})();
+
+
+// ================= Gedeeld voor alle games: opslag, geluid, scherm, knoppen =================
+const Arcade = (() => {
+  const load = (k, d) => { try { const v = localStorage.getItem('arcade_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
+  const save = (k, v) => { try { localStorage.setItem('arcade_' + k, JSON.stringify(v)); } catch (e) { /* uit */ } };
+  let audio = null;
+
+  function initAudio() {
+    if (audio) { if (audio.state === 'suspended') audio.resume(); return; }
+    try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audio = null; }
+  }
+  addEventListener('pointerdown', initAudio);
+  addEventListener('keydown', initAudio);
+
+  let sfxBus = null, noiseBuf = null;
+  function bus() {
+    if (sfxBus || !audio) return sfxBus;
+    // zachte filter + compressor: effecten klinken voller en minder schel
+    const lp = audio.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 5200;
+    const comp = audio.createDynamicsCompressor(); comp.threshold.value = -12; comp.ratio.value = 4;
+    lp.connect(comp); comp.connect(audio.destination);
+    sfxBus = lp;
+    noiseBuf = audio.createBuffer(1, audio.sampleRate, audio.sampleRate);
+    const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    return sfxBus;
+  }
+  function beep(freq, dur, type = 'square', vol = 0.05, slide = 0, delay = 0) {
+    const level = ArcadeCore.sfx();
+    if (!level || !audio) return;
+    vol *= level * 1.25 * (type === 'square' || type === 'sawtooth' ? 0.8 : 1.1);
+    try {
+      const t = audio.currentTime + delay;
+      const o = audio.createOscillator(), o2 = audio.createOscillator(), g = audio.createGain();
+      o.type = o2.type = type;
+      o.frequency.setValueAtTime(freq, t); o2.frequency.setValueAtTime(freq, t); o2.detune.value = 7;
+      if (slide) { o.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), t + dur); o2.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), t + dur); }
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.005);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      const g2 = audio.createGain(); g2.gain.value = 0.5;
+      o.connect(g); o2.connect(g2); g2.connect(g);
+      g.connect(bus());
+      o.start(t); o2.start(t);
+      o.stop(t + dur + 0.02); o2.stop(t + dur + 0.02);
+    } catch (e) { /* negeren */ }
+  }
+  // Ruisgeluid: knal, plof, zoef, explosie
+  function noise(dur = 0.2, vol = 0.1, f0 = 3000, f1 = 300, type = 'lowpass', delay = 0) {
+    const level = ArcadeCore.sfx();
+    if (!level || !audio) return;
+    try {
+      const t = audio.currentTime + delay;
+      bus();
+      const s = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain();
+      s.buffer = noiseBuf; f.type = type;
+      f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t + dur);
+      g.gain.setValueAtTime(vol * level * 1.4, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      s.connect(f); f.connect(g); g.connect(sfxBus);
+      s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.02);
+    } catch (e) { /* negeren */ }
+  }
+  // Effecten: deeltjes, schudden, zwevende tekst (zelfde stijl in elke game)
+  function makeFx() {
+    const parts = [], texts = [], rings = [];
+    let shakeT = 0, shakeA = 0, flashA = 0, flashC = '#fff';
+    return {
+      burst(x, y, n = 14, color = '#fff', speed = 180, life = 0.6, size = 3, grav = 200) {
+        const max = ArcadeCore.settings.quality === 'laag' ? 0.5 : 1;
+        for (let i = 0; i < n * max; i++) {
+          const a = Math.random() * Math.PI * 2, v = speed * (0.3 + Math.random() * 0.7);
+          parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: life * (0.6 + Math.random() * 0.4), max: life, color: Array.isArray(color) ? color[i % color.length] : color, size: size * (0.6 + Math.random() * 0.8), grav });
+        }
+        if (parts.length > 600) parts.splice(0, parts.length - 600);
+      },
+      ring(x, y, color = '#fff', r = 40, life = 0.4) { rings.push({ x, y, color, r, life, max: life }); },
+      text(x, y, t, color = '#fff', size = 18) { texts.push({ x, y, t, color, size, life: 0.9 }); },
+      shake(a = 6, t = 0.25) { shakeA = Math.max(shakeA, a); shakeT = Math.max(shakeT, t); },
+      flash(c = '#fff', a = 0.35) { flashC = c; flashA = Math.max(flashA, a); },
+      update(dt) {
+        for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.life -= dt; if (p.life <= 0) { parts.splice(i, 1); continue; } p.vy += p.grav * dt; p.vx *= 1 - dt * 1.5; p.x += p.vx * dt; p.y += p.vy * dt; }
+        for (let i = texts.length - 1; i >= 0; i--) { const q = texts[i]; q.life -= dt; q.y -= 40 * dt; if (q.life <= 0) texts.splice(i, 1); }
+        for (let i = rings.length - 1; i >= 0; i--) { const q = rings[i]; q.life -= dt; if (q.life <= 0) rings.splice(i, 1); }
+        shakeT = Math.max(0, shakeT - dt); if (!shakeT) shakeA = 0;
+        flashA = Math.max(0, flashA - dt * 2.5);
+      },
+      // roep aan vóór het tekenen van de wereld (ctx.save gebeurt hier)
+      begin(ctx) { ctx.save(); if (shakeT > 0) ctx.translate((Math.random() - 0.5) * shakeA * 2, (Math.random() - 0.5) * shakeA * 2); },
+      end(ctx) { ctx.restore(); },
+      draw(ctx) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (const p of parts) { ctx.globalAlpha = Math.max(0, p.life / p.max); ctx.fillStyle = p.color; ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size); }
+        ctx.globalCompositeOperation = 'source-over';
+        for (const q of rings) { const k = 1 - q.life / q.max; ctx.globalAlpha = 1 - k; ctx.strokeStyle = q.color; ctx.lineWidth = 3 * (1 - k) + 1; ctx.beginPath(); ctx.arc(q.x, q.y, q.r * (0.3 + k), 0, Math.PI * 2); ctx.stroke(); }
+        for (const q of texts) { ctx.globalAlpha = Math.min(1, q.life * 2); text(ctx, q.t, q.x, q.y, q.size, q.color, 'center', '900'); }
+        ctx.restore();
+      },
+      drawFlash(ctx, W, H) { if (flashA > 0) { ctx.save(); ctx.globalAlpha = flashA; ctx.fillStyle = flashC; ctx.fillRect(0, 0, W, H); ctx.restore(); } },
+      clear() { parts.length = 0; texts.length = 0; rings.length = 0; shakeT = 0; },
+      get count() { return parts.length; },
+    };
+  }
+
+  // Canvas met vaste spelgrootte (W×H) die netjes in het venster past
+  function canvas(id, W, H) {
+    const c = document.getElementById(id);
+    const ctx = c.getContext('2d');
+    const view = { W, H, scale: 1 };
+    const fit = () => {
+      const s = Math.min(innerWidth / W, innerHeight / H);
+      const dpr = Math.min(ArcadeCore.dprCap(), devicePixelRatio || 1);
+      c.style.width = Math.floor(W * s) + 'px';
+      c.style.height = Math.floor(H * s) + 'px';
+      c.width = Math.floor(W * s * dpr);
+      c.height = Math.floor(H * s * dpr);
+      view.scale = s * dpr;
+      ctx.setTransform(view.scale, 0, 0, view.scale, 0, 0);
+    };
+    fit();
+    addEventListener('resize', fit);
+    ArcadeCore.onChange(fit);
+    view.begin = () => ctx.setTransform(view.scale, 0, 0, view.scale, 0, 0);
+    view.toGame = (e) => {
+      const r = c.getBoundingClientRect();
+      return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H };
+    };
+    return { c, ctx, view };
+  }
+
+  // Vegen (swipe) op touchscreens: geeft 'links', 'rechts', 'op' of 'neer'
+  function onSwipe(el, fn, onTap) {
+    let sx = 0, sy = 0, st = 0, active = false;
+    el.addEventListener('pointerdown', (e) => { sx = e.clientX; sy = e.clientY; st = performance.now(); active = true; });
+    el.addEventListener('pointerup', (e) => {
+      if (!active) return;
+      active = false;
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) { if (onTap) onTap(e); return; }
+      if (Math.abs(dx) > Math.abs(dy)) fn(dx > 0 ? 'rechts' : 'links');
+      else fn(dy > 0 ? 'neer' : 'op');
+    });
+  }
+
+  // Tekenhulpjes in dezelfde stijl
+  function rr(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+  function text(ctx, t, x, y, size, color = '#fff', align = 'center', weight = '700', mono = false) {
+    ctx.font = `${weight} ${size}px ${mono ? 'ui-monospace, Consolas, monospace' : 'system-ui, -apple-system, "Segoe UI", sans-serif'}`;
+    ctx.fillStyle = color;
+    ctx.textAlign = align;
+    ctx.textBaseline = 'middle';
+    ctx.fillText(t, x, y);
+  }
+  // Knoppen op het canvas (zelfde stijl overal). btn() elke frame opnieuw tekenen; hit() bij klikken.
+  function ui(ctx) {
+    let list = [], hover = null;
+    return {
+      clear() { list = []; },
+      btn(label, x, y, w, h, fn, primary = false, active = false, size = 0) {
+        const on = hover && hover.x >= x && hover.x <= x + w && hover.y >= y && hover.y <= y + h;
+        const g = ctx.createLinearGradient(0, y, 0, y + h);
+        if (primary || active) { g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#dfe2e6'); }
+        else { g.addColorStop(0, on ? '#30343c' : '#262930'); g.addColorStop(1, on ? '#24272d' : '#1b1d22'); }
+        ctx.fillStyle = g; rr(ctx, x, y, w, h, Math.min(10, h / 3)); ctx.fill();
+        ctx.strokeStyle = primary || active ? 'rgba(255,255,255,0.6)' : on ? 'rgba(255,255,255,0.3)' : 'rgba(255,255,255,0.1)';
+        ctx.lineWidth = 1; ctx.stroke();
+        text(ctx, label, x + w / 2, y + h / 2 + 1, size || Math.min(16, h * 0.4), primary || active ? '#111214' : '#ffffff', 'center', '800');
+        list.push({ x, y, w, h, fn });
+      },
+      hit(q) { for (let i = list.length - 1; i >= 0; i--) { const b = list[i]; if (q.x >= b.x && q.x <= b.x + b.w && q.y >= b.y && q.y <= b.y + b.h) { b.fn(); return true; } } return false; },
+      hover(q) { hover = q; },
+    };
+  }
+  const fmtTime = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  // Standaard scherm voor start / pauze / game over
+  function overlay(ctx, W, H, title, lines = [], hint = '') {
+    const g = ctx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.max(W, H) * 0.7);
+    g.addColorStop(0, 'rgba(10, 11, 14, 0.55)'); g.addColorStop(1, 'rgba(4, 5, 7, 0.85)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+    const pw = Math.min(W - 40, 400), ph = 130 + lines.length * 30 + (hint ? 40 : 0);
+    const x = (W - pw) / 2, y = (H - ph) / 2;
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 12;
+    const cg = ctx.createLinearGradient(0, y, 0, y + ph);
+    cg.addColorStop(0, 'rgba(32, 35, 42, 0.97)'); cg.addColorStop(1, 'rgba(18, 20, 24, 0.97)');
+    ctx.fillStyle = cg;
+    rr(ctx, x, y, pw, ph, 18);
+    ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+    ctx.lineWidth = 1.5;
+    rr(ctx, x, y, pw, ph, 18);
+    ctx.stroke();
+    ctx.fillStyle = '#e8282f';
+    rr(ctx, W / 2 - 24, y + 78, 48, 3, 1.5); ctx.fill();
+    text(ctx, title, W / 2, y + 48, 32, '#fff', 'center', '900');
+    lines.forEach((l, i) => {
+      const s = typeof l === 'string' ? { t: l } : l;
+      text(ctx, s.t, W / 2, y + 108 + i * 30, s.size || 18, s.color || '#c9ced6', 'center', s.weight || '600', s.mono);
+    });
+    if (hint) { ctx.globalAlpha = 0.55 + 0.45 * Math.abs(Math.sin(performance.now() / 450)); text(ctx, hint, W / 2, y + ph - 30, 15, '#ffffff', 'center', '700'); ctx.globalAlpha = 1; }
+  }
+  // Achtergrond met diepte: zacht licht in het midden + vignet
+  function backdrop(ctx, W, H, top = '#15171c', bottom = '#0a0b0e') {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, top); g.addColorStop(1, bottom);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    const v = ctx.createRadialGradient(W / 2, H * 0.45, Math.min(W, H) * 0.2, W / 2, H / 2, Math.max(W, H) * 0.75);
+    v.addColorStop(0, 'rgba(255,255,255,0.035)'); v.addColorStop(1, 'rgba(0,0,0,0.35)');
+    ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+  }
+
+  return {
+    load, save, beep, noise, makeFx, backdrop, ui, fmtTime,
+    get muted() { return !ArcadeCore.sfx(); },
+    best: (game) => load('best_' + game, 0),
+    // Slaat een nieuwe topscore op; geeft true terug als het een record is
+    record: (game, score, lowerIsBetter = false) => {
+      const b = load('best_' + game, 0);
+      if (!b || (lowerIsBetter ? score < b : score > b)) { save('best_' + game, score); return true; }
+      return false;
+    },
+    canvas, onSwipe, rr, text, overlay,
+    touch: matchMedia('(hover: none) and (pointer: coarse)').matches,
+  };
+})();
+
+ArcadeCore.music.play('runner');
+
+// ================= MOTOR STUNT =================
+// Rij over heuvels en schansen, doe salto's en pak benzine. Wereld in pixels, y naar beneden. 50 px = 1 meter.
+const W = 960, H = 540;
+const { c, ctx, view } = Arcade.canvas('c', W, H);
+const GAME = 'motorstunt';
+const S = 20;                    // afstand tussen terreinpunten
+const PXM = 50;                  // pixels per meter
+const GRAV = 1500, WB = 66, WR = 16, VMAX = 780, ACC = 980, LEAN = 330, WMAX = 9;
+const TAU = Math.PI * 2;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const smooth = (u) => u * u * (3 - 2 * u);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ui = Arcade.ui(ctx);
+
+// ---------- terrein ----------
+let ys, base, chunkIdx, coins, barrels, cans, lastCanX;
+const endX = () => (base + ys.length - 1) * S;
+function gy(x) {
+  const f = x / S - base, i = Math.floor(f);
+  if (i < 0) return ys[0];
+  if (i >= ys.length - 1) return ys[ys.length - 1];
+  return ys[i] + (ys[i + 1] - ys[i]) * (f - i);
+}
+function gs(x) {
+  let i = Math.floor(x / S - base);
+  if (i < 0) i = 0; if (i > ys.length - 2) i = ys.length - 2;
+  return (ys[i + 1] - ys[i]) / S;
+}
+function emit(len, fn) {
+  const y0 = ys[ys.length - 1], n = Math.max(1, Math.round(len / S));
+  for (let k = 1; k <= n; k++) ys.push(y0 + fn(k / n));
+}
+function kicker(h, D, L2, withCoins = true) {
+  emit(190 + h * 1.2, (u) => -h * Math.pow(u, 1.7));
+  const lipX = endX(), lipY = ys[ys.length - 1];
+  emit(L2, (u) => D * smooth(u));
+  if (withCoins) for (let i = 0; i < 5; i++) { const f = (i + 0.5) / 5; coins.push({ x: lipX + 80 + f * L2 * 0.55, y: lipY - 70 - Math.sin(f * Math.PI) * (60 + h * 0.6) + f * D * 0.3, got: false }); }
+  emit(170, () => 0);
+}
+function genChunk() {
+  const n = chunkIdx++, d = Math.min(1, n / 30), y = ys[ys.length - 1], x0 = endX();
+  if (y > 640) { const D = Math.min(320, y - 480); emit(D * 3.6 + 320, (u) => -D * smooth(u)); return; }
+  if (y < 260) { emit(560, (u) => 300 * smooth(u)); return; }
+  const r = Math.random();
+  // brandstof op een rustig stuk
+  const wantCan = x0 - lastCanX > 3600 + Math.random() * 1600;
+  if (wantCan || n < 2 || r < 0.12) {
+    const len = rnd(300, 520);
+    if (wantCan && n >= 1) { cans.push({ x: x0 + len * 0.6, y: 0, got: false }); lastCanX = x0; }
+    emit(len, () => 0); coinLine(x0 + 80, len - 160); return;
+  }
+  if (n < 3 || r < 0.26) { const amp = 14 + 22 * d, k = 2 + Math.floor(Math.random() * 3); emit(k * 260, (u) => -amp * (1 - Math.cos(TAU * k * u)) / 2); return; }
+  if (r < 0.38) { const A = rnd(60, 110); const len = A * 7 + 200; emit(len, (u) => -A * (1 - Math.cos(TAU * u)) / 2); return; }
+  if (r < 0.46) { const D = rnd(50, 130); emit(D * 3.5 + 300, (u) => -D * smooth(u)); return; }
+  if (n >= 6 && r < 0.58) {            // schans met vat(en): hard genoeg en eroverheen!
+    emit(200, () => 0);
+    emit(230, (u) => -98 * Math.pow(u, 1.7));
+    const lipX = endX(), gy0 = ys[ys.length - 1];
+    emit(560, () => 0);
+    const two = Math.random() < 0.35 + 0.3 * d;
+    barrels.push({ x: lipX + 105, w: two ? 56 : 28, h: 24, y: gy0, passed: false });
+    for (let i = 0; i < 4; i++) coins.push({ x: lipX + 40 + i * 52, y: gy0 - 85 - Math.sin(i / 3 * Math.PI) * 55, got: false });
+    emit(160, () => 0); return;
+  }
+  if (n >= 9 && r < 0.68) {            // dubbele schans
+    kicker(rnd(70, 95), rnd(40, 70), 330, true);
+    kicker(rnd(85, 120), rnd(120, 220), 420, true); return;
+  }
+  if (n >= 10 && r < 0.78) { kicker(rnd(120, 150), rnd(240, 340), 620, true); return; }   // mega-schans
+  kicker(rnd(70, 85 + 55 * d), rnd(60, 100 + 240 * d), 330 + 100 * d, true);
+}
+function coinLine(x, len) { const k = Math.floor(len / 55); for (let i = 0; i < k; i++) coins.push({ x: x + i * 55, y: 0, ground: true, got: false }); }
+function ensure(x) { while (endX() < x) genChunk(); }
+function trim(x) {
+  const n = Math.floor((x - 1500) / S - base);
+  if (n > 200) { ys.splice(0, n); base += n; }
+  const lim = x - 800;
+  coins = coins.filter((q) => q.x > lim); barrels = barrels.filter((q) => q.x > lim); cans = cans.filter((q) => q.x > lim);
+}
+// zet y van muntjes/blikken op de grond (pas nadat het terrein er ligt)
+function settle() {
+  for (const q of coins) if (q.ground && q.y === 0) q.y = gy(q.x) - 46;
+  for (const q of cans) if (q.y === 0) q.y = gy(q.x) - 44;
+}
+
+// ---------- spelstaat ----------
+let state = 'menu', time = 0, deadWhy = '', deadT = 0, newRecord = false;
+let A, B, wr = 0, fuel = 1, coinsGot = 0, stuntPts = 0, maxX = 0, score = 0, best = Arcade.best(GAME);
+let airT = 0, rot = 0, prevAng = 0, wasAir = false, pend = null, wheelieT = 0, combo = 0, lastTrickT = -99, stallT = 0, lowFuelT = 0, engT = 0, dustT = 0;
+let camX = 0, camY = 0, shake = 0, flash = 0, banner = null, rider = null;
+let parts = [], pops = [];
+
+function reset() {
+  ys = [420]; base = -60; chunkIdx = 0; coins = []; barrels = []; cans = []; lastCanX = 0;
+  emit(1000, () => 0);
+  A = { x: 200, y: 420 - WR, vx: 0, vy: 0, g: true }; B = { x: 200 + WB, y: 420 - WR, vx: 0, vy: 0, g: true };
+  wr = 0; fuel = 1; coinsGot = 0; stuntPts = 0; maxX = A.x; score = 0; airT = 0; rot = 0; prevAng = 0; wasAir = false; pend = null;
+  wheelieT = 0; combo = 0; lastTrickT = -99; stallT = 0; lowFuelT = 0; parts = []; pops = []; banner = null; rider = null; newRecord = false;
+  ensure(3000); settle();
+  camX = A.x - 330; camY = 420 - H * 0.6;
+}
+function startGame() {
+  if (window.ArcadeBoard && ArcadeBoard.hideCard) ArcadeBoard.hideCard();
+  reset(); state = 'play'; Arcade.beep(440, 0.12, 'triangle', 0.05, 300);
+}
+const meters = () => Math.max(0, Math.floor((maxX - 200) / PXM));
+const calcScore = () => Math.floor(meters() * 0.5) + stuntPts + coinsGot * 10;
+
+// ---------- invoer ----------
+const keys = {};
+const KEYMAP = { ArrowUp: 'gas', KeyW: 'gas', KeyZ: 'gas', Space: 'gas', ArrowDown: 'brake', KeyS: 'brake', ArrowLeft: 'back', KeyA: 'back', KeyQ: 'back', ArrowRight: 'fwd', KeyD: 'fwd' };
+const TZ = { back: [20, H - 118, 100, 96], fwd: [130, H - 118, 100, 96], brake: [W - 270, H - 118, 110, 96], gas: [W - 150, H - 138, 130, 116] };
+const TLAB = { back: '↶', fwd: '↷', brake: '■', gas: '⛽' };
+const tHeld = new Map();
+const botHook = { fn: null };
+function input() {
+  if (botHook.fn) return botHook.fn();
+  const o = { gas: !!keys.gas, brake: !!keys.brake, back: !!keys.back, fwd: !!keys.fwd };
+  for (const z of tHeld.values()) o[z] = true;
+  return o;
+}
+const NOIN = { gas: false, brake: false, back: false, fwd: false };
+addEventListener('keydown', (e) => {
+  const k = KEYMAP[e.code];
+  if (k) { if (state === 'play' || e.code !== 'Space') e.preventDefault(); keys[k] = true; }
+  if (e.repeat) return;
+  if (e.code === 'Escape' || e.code === 'KeyP') { if (state === 'play') state = 'pause'; else if (state === 'pause') state = 'play'; }
+  else if (e.code === 'Enter' || e.code === 'Space') { if (state === 'menu' || state === 'over') startGame(); else if (state === 'pause') state = 'play'; }
+  else if (e.code === 'KeyR' && (state === 'play' || state === 'dead' || state === 'over' || state === 'pause')) startGame();
+});
+addEventListener('keyup', (e) => { const k = KEYMAP[e.code]; if (k) keys[k] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; tHeld.clear(); if (state === 'play') state = 'pause'; });
+document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') state = 'pause'; });
+function zoneAt(q) {
+  for (const k in TZ) { const [x, y, w, h] = TZ[k]; if (q.x >= x - 10 && q.x <= x + w + 10 && q.y >= y - 10 && q.y <= y + h + 10) return k; }
+  return null;
+}
+c.addEventListener('pointerdown', (e) => {
+  const q = view.toGame(e);
+  if (ui.hit(q)) return;
+  if (state === 'play') { const z = zoneAt(q); if (z) { tHeld.set(e.pointerId, z); try { c.setPointerCapture(e.pointerId); } catch (er) { /* ok */ } } }
+});
+c.addEventListener('pointermove', (e) => {
+  const q = view.toGame(e); ui.hover(q);
+  if (tHeld.has(e.pointerId)) { const z = zoneAt(q); if (z) tHeld.set(e.pointerId, z); else tHeld.delete(e.pointerId); }
+});
+const upP = (e) => tHeld.delete(e.pointerId);
+c.addEventListener('pointerup', upP); c.addEventListener('pointercancel', upP);
+
+// ---------- natuurkunde: twee wielen met een stijve stang ----------
+function collideWheel(P) {
+  const g = gy(P.x), s = gs(P.x), ln = Math.sqrt(1 + s * s), nx = s / ln, ny = -1 / ln;
+  const dist = (g - P.y) / ln;
+  P.g = false;
+  if (dist < WR + 1.5) {
+    if (dist < WR) { const pen = WR - dist; P.x += nx * pen; P.y += ny * pen; }
+    const vn = P.vx * nx + P.vy * ny;
+    if (vn < 0) { P.vx -= nx * vn * 1.04; P.vy -= ny * vn * 1.04; }
+    P.g = true; P.nx = nx; P.ny = ny;
+  }
+}
+function constrain() {
+  const dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy) || 1, df = ((L - WB) / L) * 0.5;
+  A.x += dx * df; A.y += dy * df; B.x -= dx * df; B.y -= dy * df;
+}
+function stepPhys(dt, inp) {
+  A.vy += GRAV * dt; B.vy += GRAV * dt;
+  let ux = B.x - A.x, uy = B.y - A.y; const L = Math.hypot(ux, uy) || 1; ux /= L; uy /= L;
+  const nx = uy, ny = -ux;                                    // n = "boven" van de motor
+  const air = !A.g && !B.g;
+  const lean = (inp.back ? -1 : 0) + (inp.fwd ? 1 : 0);
+  let w = -(((B.vx - A.vx) * nx + (B.vy - A.vy) * ny)) / L;     // draaisnelheid (kloksgewijs = positief)
+  let dw = 0;
+  if (lean) dw += lean * (LEAN * 2 / WB) * dt * (air ? 1 : 0.8);
+  else if (air) dw -= w * 1.3 * dt;
+  if (Math.abs(w + dw) > WMAX) dw = Math.sign(w + dw) * WMAX - w;
+  if (dw) { const dv = (dw * L) / 2; B.vx -= nx * dv; B.vy -= ny * dv; A.vx += nx * dv; A.vy += ny * dv; }
+  // aandrijving (achterwiel) en remmen
+  const mvx = (A.vx + B.vx) / 2, mvy = (A.vy + B.vy) / 2;
+  if (A.g || B.g) {
+    const P = A.g ? A : B, s = gs(P.x), ln = Math.sqrt(1 + s * s), tx = 1 / ln, ty = s / ln;
+    const vt = mvx * tx + mvy * ty;
+    if (inp.gas && fuel > 0 && A.g) {
+      const a = ACC * clamp(1 - vt / VMAX, 0, 1);
+      A.vx += tx * a * dt; A.vy += ty * a * dt; B.vx += tx * a * dt; B.vy += ty * a * dt;
+    } else if (!inp.brake) { const f = -vt * 0.10 * dt; A.vx += tx * f; A.vy += ty * f; B.vx += tx * f; B.vy += ty * f; }
+    if (inp.brake) {
+      let d = 0;
+      if (vt > 0) d = -Math.min(vt, 1700 * dt); else if (vt > -150) d = -420 * dt;
+      A.vx += tx * d; A.vy += ty * d; B.vx += tx * d; B.vy += ty * d;
+    }
+  }
+  A.x += A.vx * dt; A.y += A.vy * dt; B.x += B.vx * dt; B.y += B.vy * dt;
+  for (let i = 0; i < 5; i++) { constrain(); collideWheel(A); collideWheel(B); }
+  // relatieve snelheid langs de stang weghalen
+  let ux2 = B.x - A.x, uy2 = B.y - A.y; const L2 = Math.hypot(ux2, uy2) || 1; ux2 /= L2; uy2 /= L2;
+  const rv = (B.vx - A.vx) * ux2 + (B.vy - A.vy) * uy2;
+  A.vx += ux2 * rv / 2; A.vy += uy2 * rv / 2; B.vx -= ux2 * rv / 2; B.vy -= uy2 * rv / 2;
+  wr += ((A.vx + B.vx) / 2 * ux2 + (A.vy + B.vy) / 2 * uy2) / WR * dt;
+}
+// punt op de motor: a = vooruit, b = omhoog (vanuit het midden van de wielen)
+function bp(a, b) {
+  const mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2, L = Math.hypot(B.x - A.x, B.y - A.y) || 1, ux = (B.x - A.x) / L, uy = (B.y - A.y) / L;
+  return { x: mx + ux * a + uy * b, y: my + uy * a - ux * b };
+}
+const headPos = () => bp(5, 56);
+
+// ---------- effecten ----------
+function burst(x, y, n, cols, sp = 160, life = 0.5, size = 4) {
+  for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = Math.random() * sp; parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - sp * 0.3, g: 700, life: life * (0.6 + Math.random() * 0.6), max: life, s: size * (0.6 + Math.random()), c: cols[(Math.random() * cols.length) | 0] }); }
+}
+function pop(t, x, y, col = '#fff', size = 22) { pops.push({ t, x, y, col, size, life: 1 }); }
+function showBanner(t, sub, col) { banner = { t, sub, col, life: 1.6 }; }
+
+// ---------- na elke stap: stunts, pickups, botsingen ----------
+function rectHit(cx, cy, r, b) {
+  const x0 = b.x - b.w / 2, x1 = b.x + b.w / 2, y0 = b.y - b.h, y1 = b.y;
+  const px = clamp(cx, x0, x1), py = clamp(cy, y0, y1);
+  return Math.hypot(cx - px, cy - py) < r;
+}
+function crash(why) {
+  if (state !== 'play') return;
+  window.__ci = window.__dbg(); state = 'dead'; deadWhy = why; deadT = 0; pend = null; wheelieT = 0;
+  const h = headPos();
+  rider = { x: h.x, y: h.y, vx: (A.vx + B.vx) / 2 * 0.9, vy: Math.min(-250, (A.vy + B.vy) / 2 - 250), r: 0, vr: rnd(-9, 9) };
+  burst(h.x, h.y + 20, 36, ['#ffd23f', '#ff9a3d', '#ffffff', '#ff5560'], 380, 0.8, 5);
+  shake = 0.5; flash = 0.35;
+  Arcade.beep(150, 0.5, 'sawtooth', 0.07, -90); Arcade.noise(0.5, 0.12, 1500, 80);
+  score = calcScore();
+  newRecord = score > 0 && Arcade.record(GAME, score); best = Arcade.best(GAME);
+}
+function postStep(dt, playing) {
+  const mid = { x: (A.x + B.x) / 2, y: (A.y + B.y) / 2 };
+  if (!playing) return;
+  maxX = Math.max(maxX, mid.x);
+  ensure(mid.x + 2600); settle(); if (Math.random() < 0.02) trim(mid.x);
+  // stunts
+  const air = !A.g && !B.g, ang = Math.atan2(B.y - A.y, B.x - A.x);
+  if (air) { airT += dt; let da = ang - prevAng; if (da > Math.PI) da -= TAU; if (da < -Math.PI) da += TAU; rot += da; }
+  else if (wasAir) {
+    if (airT > 0.3) { const flips = Math.floor(Math.abs(rot) / TAU + 0.2); pend = { flips, dir: Math.sign(rot), air: airT, t: 0 }; }
+    airT = 0; rot = 0;
+  }
+  prevAng = ang; wasAir = air;
+  if (pend) {
+    if (!air) pend.t += dt;
+    if (pend.t > 0.35) {
+      const p = pend; pend = null;
+      if (p.flips > 0) { if (time - lastTrickT > 9) combo = 0; combo++; lastTrickT = time; }
+      const mult = Math.min(5, Math.max(1, combo));
+      let pts = 0, name = '';
+      if (p.flips > 0) { pts += p.flips * 150 * mult; name = (p.flips > 1 ? (p.flips === 2 ? 'DUBBELE ' : p.flips + 'x ') : '') + (p.dir < 0 ? 'BACKFLIP' : 'FRONTFLIP'); }
+      if (p.air > 0.8) pts += Math.round(p.air * 30);
+      if (pts > 0) {
+        stuntPts += pts;
+        if (name) showBanner(name + '!', `+${pts}` + (mult > 1 ? `  ·  combo x${mult}` : ''), '#ffd23f');
+        else pop(`Zweef! +${pts}`, mid.x, mid.y - 60, '#7df9ff', 20);
+        Arcade.beep(660, 0.1, 'triangle', 0.05); Arcade.beep(990, 0.16, 'triangle', 0.05, 0, 0.09); if (p.flips) Arcade.beep(1320, 0.2, 'triangle', 0.05, 0, 0.2);
+        flash = Math.max(flash, 0.08);
+      }
+    }
+  }
+  // wheelie
+  if (A.g && !B.g) wheelieT += dt;
+  else { if (wheelieT > 1) { const pts = Math.floor(wheelieT * 40); stuntPts += pts; showBanner('WHEELIE!', `+${pts}  ·  ${wheelieT.toFixed(1)} s`, '#5dff9a'); Arcade.beep(880, 0.12, 'triangle', 0.05); } wheelieT = 0; }
+  // brandstof
+  const inp = input();
+  fuel = Math.max(0, fuel - dt * (inp.gas ? 0.021 : 0.006));
+  if (fuel < 0.2 && fuel > 0) { lowFuelT -= dt; if (lowFuelT <= 0) { lowFuelT = 0.9; Arcade.beep(300, 0.12, 'square', 0.04); } }
+  // vast / leeg / achteruit
+  const sp = Math.hypot((A.vx + B.vx) / 2, (A.vy + B.vy) / 2);
+  if ((A.g || B.g) && sp < 14) stallT += dt; else stallT = 0;
+  if (stallT > (fuel <= 0 ? 1.3 : 6)) crash(fuel <= 0 ? 'fuel' : 'stuck');
+  if (mid.x < maxX - 700) crash('back');
+  if (mid.y > gy(mid.x) + 500) crash('crash');
+  // botsing met de grond (hoofd) en vaten
+  const h = headPos();
+  if (h.y + 8 > gy(h.x) - 1) { crash('crash'); return; }
+  for (const b of barrels) {
+    if (Math.abs(b.x - mid.x) > 160) continue;
+    if (rectHit(A.x, A.y, WR - 2, b) || rectHit(B.x, B.y, WR - 2, b) || rectHit(h.x, h.y, 8, b)) { crash('barrel'); return; }
+    if (!b.passed && mid.x > b.x + 40) { b.passed = true; stuntPts += 50; pop('Over het vat! +50', mid.x, mid.y - 60, '#ffd23f', 20); Arcade.beep(780, 0.1, 'triangle', 0.05); }
+  }
+  for (const q of coins) {
+    if (q.got || Math.abs(q.x - mid.x) > 60) continue;
+    if (Math.hypot(q.x - mid.x, q.y - mid.y) < 38 || Math.hypot(q.x - h.x, q.y - h.y) < 30) { q.got = true; coinsGot++; burst(q.x, q.y, 8, ['#ffd23f', '#fff3b0'], 130, 0.4, 3); Arcade.beep(1046, 0.06, 'square', 0.04); Arcade.beep(1568, 0.08, 'square', 0.035, 0, 0.05); }
+  }
+  for (const q of cans) {
+    if (q.got || Math.abs(q.x - mid.x) > 70) continue;
+    if (Math.hypot(q.x - mid.x, q.y - mid.y) < 46) { q.got = true; fuel = Math.min(1, fuel + 0.4); burst(q.x, q.y, 16, ['#ff5560', '#ffffff', '#ffd23f'], 200, 0.5, 4); pop('⛽ +40%', q.x, q.y - 20, '#5dff9a', 24); Arcade.beep(500, 0.1, 'triangle', 0.05); Arcade.beep(750, 0.12, 'triangle', 0.05, 0, 0.08); Arcade.beep(1000, 0.16, 'triangle', 0.05, 0, 0.18); }
+  }
+  score = calcScore();
+  // stof en motorgeluid
+  if ((A.g || B.g) && sp > 160 && (dustT -= dt) <= 0) { dustT = 0.03; const P = A.g ? A : B; parts.push({ x: P.x, y: P.y + WR - 2, vx: -sp * 0.15 + rnd(-30, 30), vy: rnd(-70, -20), g: 100, life: 0.4, max: 0.4, s: rnd(4, 8), c: '#c9a57a' }); }
+  if ((engT -= dt) <= 0) { engT = 0.085; if (fuel > 0) Arcade.beep(70 + sp * 0.06 + (inp.gas ? 20 : 0), 0.1, 'sawtooth', inp.gas ? 0.022 : 0.01); }
+}
+
+// ---------- tekenen: achtergrond ----------
+function ridge(par, y0, amp, col, f1, f2) {
+  ctx.beginPath(); ctx.moveTo(0, H);
+  for (let x = 0; x <= W + 16; x += 16) {
+    const wx = x + camX * par;
+    ctx.lineTo(x, y0 - (camY - 300) * par * 0.5 - amp * (0.55 * Math.sin(wx * f1) + 0.3 * Math.sin(wx * f2 + 1.7) + 0.15 * Math.sin(wx * f1 * 3.1 + 4)));
+  }
+  ctx.lineTo(W, H); ctx.closePath(); ctx.fillStyle = col; ctx.fill();
+}
+function drawSky() {
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#2f7be0'); g.addColorStop(0.55, '#8ec9ff'); g.addColorStop(1, '#ffe7b0');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.save(); ctx.shadowColor = '#fff6c0'; ctx.shadowBlur = 60; ctx.fillStyle = '#fff7cf'; ctx.beginPath(); ctx.arc(W * 0.78, 110 - (camY - 300) * 0.02, 42, 0, TAU); ctx.fill(); ctx.restore();
+  ctx.fillStyle = 'rgba(255,255,255,0.8)';
+  for (let i = 0; i < 7; i++) {
+    const x = ((i * 337 - camX * 0.06) % (W + 300) + W + 300) % (W + 300) - 150, y = 60 + (i * 53) % 150 - (camY - 300) * 0.04;
+    ctx.beginPath(); ctx.ellipse(x, y, 54, 16, 0, 0, TAU); ctx.ellipse(x + 30, y - 10, 34, 14, 0, 0, TAU); ctx.ellipse(x - 28, y - 4, 30, 12, 0, 0, TAU); ctx.fill();
+  }
+  ridge(0.12, 330, 90, '#7aa6d6', 0.004, 0.011);
+  ridge(0.28, 400, 70, '#5b9a6c', 0.006, 0.017);
+  ridge(0.5, 450, 45, '#3f8a4f', 0.009, 0.023);
+}
+function drawTerrain() {
+  const i0 = Math.max(0, Math.floor(camX / S) - base - 1), i1 = Math.min(ys.length - 1, Math.ceil((camX + W) / S) - base + 1);
+  if (i1 <= i0) return;
+  const bot = camY + H + 100;
+  ctx.beginPath(); ctx.moveTo((base + i0) * S, ys[i0]);
+  for (let i = i0 + 1; i <= i1; i++) ctx.lineTo((base + i) * S, ys[i]);
+  const top = new Path2D(); // (surface line is stroked below)
+  ctx.lineTo((base + i1) * S, bot); ctx.lineTo((base + i0) * S, bot); ctx.closePath();
+  const g = ctx.createLinearGradient(0, camY, 0, camY + H); g.addColorStop(0, '#8a5a34'); g.addColorStop(1, '#2f1a0e');
+  ctx.fillStyle = g; ctx.fill();
+  ctx.beginPath(); ctx.moveTo((base + i0) * S, ys[i0]); for (let i = i0 + 1; i <= i1; i++) ctx.lineTo((base + i) * S, ys[i]);
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  ctx.strokeStyle = '#3f9c2e'; ctx.lineWidth = 12; ctx.stroke();
+  ctx.save(); ctx.translate(0, -2); ctx.strokeStyle = '#7fe05a'; ctx.lineWidth = 5; ctx.stroke(); ctx.restore();
+  // stippen in de grond
+  ctx.fillStyle = 'rgba(0,0,0,0.12)';
+  for (let i = i0; i <= i1; i += 2) { const x = (base + i) * S; ctx.fillRect(x + (i * 7) % 11, ys[i] + 24 + (i * 13) % 50, 6, 4); }
+  // afstandsborden
+  const m0 = Math.ceil((camX - 100) / (PXM * 100)), m1 = Math.floor((camX + W + 100) / (PXM * 100));
+  for (let k = Math.max(0, m0); k <= m1; k++) {
+    const x = k * PXM * 100 + (k === 0 ? 120 : 200 - 200), y = gy(x);
+    ctx.fillStyle = '#5a3a20'; ctx.fillRect(x - 3, y - 70, 6, 70);
+    ctx.fillStyle = k === 0 ? '#e8282f' : '#ffffff'; Arcade.rr(ctx, x - 40, y - 100, 80, 34, 6); ctx.fill();
+    Arcade.text(ctx, k === 0 ? 'START' : (k * 100) + ' m', x, y - 82, 16, k === 0 ? '#fff' : '#2a2f3a', 'center', '900');
+  }
+}
+function drawBarrel(b) {
+  const n = Math.round(b.w / 28);
+  for (let i = 0; i < n; i++) {
+    const x = b.x - b.w / 2 + i * 28;
+    const g = ctx.createLinearGradient(x, 0, x + 28, 0); g.addColorStop(0, '#d9541a'); g.addColorStop(0.5, '#ff8a3d'); g.addColorStop(1, '#b8420f');
+    ctx.fillStyle = g; Arcade.rr(ctx, x + 1, b.y - b.h, 26, b.h, 5); ctx.fill();
+    ctx.fillStyle = '#4a2208'; ctx.fillRect(x + 1, b.y - b.h + 6, 26, 3); ctx.fillRect(x + 1, b.y - 9, 26, 3);
+    ctx.fillStyle = '#ffd23f'; ctx.fillRect(x + 6, b.y - b.h / 2 - 3, 16, 5);
+  }
+}
+function drawPickups() {
+  for (const q of coins) {
+    if (q.got || q.x < camX - 40 || q.x > camX + W + 40) continue;
+    const sx = Math.abs(Math.cos(time * 4 + q.x * 0.01)) * 0.8 + 0.2;
+    ctx.save(); ctx.translate(q.x, q.y); ctx.scale(sx, 1);
+    ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(0, 0, 13, 0, TAU); ctx.fill();
+    ctx.strokeStyle = '#c98f00'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = '#fff3b0'; ctx.fillRect(-2, -7, 4, 14);
+    ctx.restore();
+  }
+  for (const q of cans) {
+    if (q.got || q.x < camX - 50 || q.x > camX + W + 50) continue;
+    const y = q.y + Math.sin(time * 3 + q.x) * 4;
+    ctx.save(); ctx.shadowColor = '#5dff9a'; ctx.shadowBlur = 18;
+    ctx.fillStyle = '#e8282f'; Arcade.rr(ctx, q.x - 16, y - 20, 32, 38, 6); ctx.fill(); ctx.restore();
+    ctx.fillStyle = '#b01a20'; ctx.fillRect(q.x - 6, y - 27, 14, 8);
+    Arcade.text(ctx, '⛽', q.x, y, 18, '#fff', 'center', '900');
+  }
+}
+
+// ---------- tekenen: motor en rijder ----------
+function line(p, q, col, w) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke(); }
+function drawWheel(P) {
+  ctx.fillStyle = '#17181c'; ctx.beginPath(); ctx.arc(P.x, P.y, WR, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#cfd3da'; ctx.beginPath(); ctx.arc(P.x, P.y, WR - 5, 0, TAU); ctx.fill();
+  ctx.strokeStyle = '#6a6f7a'; ctx.lineWidth = 2;
+  for (let i = 0; i < 4; i++) { const a = wr + i * Math.PI / 2; ctx.beginPath(); ctx.moveTo(P.x, P.y); ctx.lineTo(P.x + Math.cos(a) * (WR - 5), P.y + Math.sin(a) * (WR - 5)); ctx.stroke(); }
+  ctx.fillStyle = '#e8282f'; ctx.beginPath(); ctx.arc(P.x, P.y, 3, 0, TAU); ctx.fill();
+}
+function drawBike() {
+  drawWheel(A); drawWheel(B);
+  const Hb = bp(27, 34), seat = bp(-14, 19);
+  line(B, bp(24, 30), '#c9ced6', 5);                       // voorvork
+  line(A, bp(-2, 9), '#9aa0ac', 6);                        // achterbrug
+  line(bp(-6, 6), bp(-36, 8), '#7a7f8a', 6);               // uitlaat
+  ctx.fillStyle = '#e8282f'; ctx.beginPath();
+  [[-30, 5], [-16, 20], [12, 27], [24, 21], [10, 7], [-4, 4]].forEach(([a, b], i) => { const p = bp(a, b); i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); });
+  ctx.closePath(); ctx.fill();
+  line(bp(-24, 21), bp(-6, 23), '#15161a', 7);             // zadel
+  line(bp(-2, 4), bp(10, 4), '#3b3f48', 11);               // motorblok
+  line(Hb, bp(34, 38), '#15161a', 4);                      // stuur
+  const mid = bp(0, 0); void mid;
+  if (!rider) {
+    const hip = bp(-12, 24), sh = bp(-1, 46), head = bp(5, 57), knee = bp(8, 26), foot = bp(3, 9);
+    line(hip, knee, '#233a63', 8); line(knee, foot, '#233a63', 7);
+    line(hip, sh, '#2a6cf0', 11);
+    line(sh, bp(17, 41), '#2a6cf0', 6); line(bp(17, 41), Hb, '#2a6cf0', 6);
+    ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(head.x, head.y, 9, 0, TAU); ctx.fill();
+    const v = bp(10, 57); ctx.fillStyle = '#15161a'; ctx.beginPath(); ctx.arc(v.x, v.y, 4, 0, TAU); ctx.fill();
+  }
+}
+function drawRider() {
+  if (!rider) return;
+  ctx.save(); ctx.translate(rider.x, rider.y); ctx.rotate(rider.r);
+  ctx.strokeStyle = '#2a6cf0'; ctx.lineCap = 'round'; ctx.lineWidth = 10; ctx.beginPath(); ctx.moveTo(0, 10); ctx.lineTo(0, 32); ctx.stroke();
+  ctx.strokeStyle = '#233a63'; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(0, 32); ctx.lineTo(-8, 52); ctx.moveTo(0, 32); ctx.lineTo(9, 50); ctx.stroke();
+  ctx.strokeStyle = '#2a6cf0'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(0, 14); ctx.lineTo(-14, 26); ctx.moveTo(0, 14); ctx.lineTo(14, 4); ctx.stroke();
+  ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(0, 0, 10, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+
+// ---------- tekenen: HUD en schermen ----------
+function drawHud() {
+  Arcade.text(ctx, String(score), W / 2, 34, 34, '#ffffff', 'center', '900', true);
+  Arcade.text(ctx, `${meters()} m`, W / 2, 62, 16, 'rgba(255,255,255,0.85)', 'center', '800');
+  // brandstof
+  const x = 146, y = 20, w = 170, h = 18;
+  ctx.fillStyle = 'rgba(0,0,0,0.45)'; Arcade.rr(ctx, x, y, w, h, 9); ctx.fill();
+  const col = fuel > 0.4 ? '#5dff9a' : fuel > 0.2 ? '#ffd23f' : '#ff5560';
+  if (fuel > 0) { ctx.fillStyle = col; Arcade.rr(ctx, x + 2, y + 2, Math.max(8, (w - 4) * fuel), h - 4, 7); ctx.fill(); }
+  Arcade.text(ctx, '⛽', x - 14, y + 10, 18, '#fff');
+  if (fuel < 0.2 && Math.floor(time * 3) % 2 === 0) Arcade.text(ctx, fuel <= 0 ? 'TANK LEEG!' : 'BIJNA LEEG!', x + w / 2, y + 36, 14, '#ff5560', 'center', '900');
+  Arcade.text(ctx, `🪙 ${coinsGot}`, x + 8, y + 58, 16, '#ffd23f', 'left', '900');
+  if (combo > 1 && time - lastTrickT < 9) Arcade.text(ctx, `COMBO x${Math.min(5, combo)}`, W / 2, 86, 16, '#ffd23f', 'center', '900');
+  if (wheelieT > 0.6) Arcade.text(ctx, `WHEELIE ${wheelieT.toFixed(1)}s`, W / 2, 110, 18, '#5dff9a', 'center', '900');
+  else if (airT > 0.5) Arcade.text(ctx, `LUCHT ${airT.toFixed(1)}s`, W / 2, 110, 18, '#7df9ff', 'center', '900');
+  if (banner) {
+    const k = Math.min(1, banner.life * 3), s = 1 + (1 - Math.min(1, (1.6 - banner.life) * 6)) * 0.4;
+    ctx.save(); ctx.globalAlpha = k; ctx.translate(W / 2, 175); ctx.scale(s, s);
+    Arcade.text(ctx, banner.t, 0, 0, 46, banner.col, 'center', '900'); Arcade.text(ctx, banner.sub, 0, 36, 20, '#ffffff', 'center', '800');
+    ctx.restore();
+  }
+  ui.btn('II', W / 2 + 130, 16, 44, 36, () => { if (state === 'play') state = 'pause'; });
+  if (Arcade.touch && state === 'play') {
+    const on = input();
+    for (const k in TZ) {
+      const [bx, by, bw, bh] = TZ[k], act = on[k];
+      ctx.fillStyle = act ? 'rgba(255,255,255,0.42)' : 'rgba(0,0,0,0.32)'; Arcade.rr(ctx, bx, by, bw, bh, 18); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 2; ctx.stroke();
+      Arcade.text(ctx, TLAB[k], bx + bw / 2, by + bh / 2, k === 'gas' ? 44 : 38, '#fff', 'center', '900');
+    }
+  }
+}
+function panel(x, y, w, h) {
+  ctx.fillStyle = 'rgba(16,18,28,0.94)'; Arcade.rr(ctx, x, y, w, h, 22); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.lineWidth = 1.5; ctx.stroke();
+}
+function drawMenu() {
+  ctx.fillStyle = 'rgba(5,10,25,0.55)'; ctx.fillRect(0, 0, W, H);
+  const x = W / 2 - 250, y = 50, w = 500, h = 440;
+  panel(x, y, w, h);
+  Arcade.text(ctx, '🏍️ MOTOR STUNT', W / 2, y + 56, 40, '#ffffff', 'center', '900');
+  ctx.fillStyle = '#e8282f'; Arcade.rr(ctx, W / 2 - 30, y + 90, 60, 4, 2); ctx.fill();
+  const L = ['Rij zo ver mogelijk en doe stunts!', 'Salto\'s, wheelies en zweven geven punten.', 'Pak ⛽ om niet leeg te raken, en 🪙 voor extra.', 'Crash je op je kop, dan is het afgelopen.'];
+  L.forEach((t, i) => Arcade.text(ctx, t, W / 2, y + 128 + i * 26, 16, '#c9d2e4', 'center', '700'));
+  const kb = Arcade.touch ? ['⛽ rechts = gas', '■ = remmen', '↶ ↷ = achterover / voorover kantelen'] : ['↑ of W  =  gas', '↓ of S  =  remmen', '← →  of  A D  =  achterover / voorover kantelen', 'P of Esc = pauze'];
+  kb.forEach((t, i) => Arcade.text(ctx, t, W / 2, y + 252 + i * 24, 15, '#ffffff', 'center', '800'));
+  Arcade.text(ctx, best ? `🏆 Record: ${best}` : 'Nog geen record!', W / 2, y + 354, 20, '#ffd23f', 'center', '900');
+  ui.btn('▶  Rijden', x + 100, y + 376, w - 200, 52, () => startGame(), true, false, 22);
+}
+function drawOver() {
+  const k = Math.min(1, deadT - 1.0);
+  if (k <= 0) return;
+  ctx.fillStyle = `rgba(5,6,12,${0.6 * k})`; ctx.fillRect(0, 0, W, H);
+  ctx.globalAlpha = Math.min(1, k * 2.5);
+  const x = W / 2 - 230, y = 70, w = 460, h = 400;
+  panel(x, y, w, h);
+  const T = { crash: '💥 GECRASHT!', barrel: '🛢️ VAT GERAAKT!', fuel: '⛽ TANK LEEG!', stuck: '🛑 VAST!', back: '↩️ TE VER TERUG' };
+  Arcade.text(ctx, T[deadWhy] || 'AFGELOPEN', W / 2, y + 50, 36, '#ff9a3d', 'center', '900');
+  Arcade.text(ctx, String(score), W / 2, y + 116, 66, '#ffffff', 'center', '900', true);
+  Arcade.text(ctx, `${meters()} m  ·  stunts ${stuntPts}  ·  🪙 ${coinsGot}`, W / 2, y + 168, 17, '#c9d2e4', 'center', '800');
+  Arcade.text(ctx, newRecord ? '🏆 Nieuw record!' : `Record: ${best}`, W / 2, y + 208, 22, newRecord ? '#ffd23f' : '#9aa3b5', 'center', '900');
+  ui.btn('↻  Nog een keer', x + 60, y + 250, w - 120, 62, () => startGame(), true, false, 20);
+  ui.btn('☰  Menu', x + 60, y + 326, w - 120, 50, () => { reset(); state = 'menu'; });
+  ctx.globalAlpha = 1;
+}
+function drawPause() {
+  ctx.fillStyle = 'rgba(5,6,12,0.7)'; ctx.fillRect(0, 0, W, H);
+  Arcade.text(ctx, 'PAUZE', W / 2, 150, 48, '#ffffff', 'center', '900');
+  ui.btn('Verder rijden', W / 2 - 150, 210, 300, 60, () => { state = 'play'; }, true, false, 20);
+  ui.btn('Opnieuw', W / 2 - 150, 284, 300, 52, () => startGame());
+  ui.btn('Menu', W / 2 - 150, 350, 300, 52, () => { reset(); state = 'menu'; });
+}
+
+// ---------- hoofdlus ----------
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(1 / 30, (now - last) / 1000); last = now;
+  ui.clear();
+  if (state === 'menu' || state === 'play' || state === 'dead') time += dt;
+  if (state === 'play' || state === 'dead') {
+    const inp = state === 'play' ? input() : NOIN, n = 6;
+    for (let i = 0; i < n; i++) stepPhys(dt / n, inp);
+    postStep(dt, state === 'play');
+    if (state === 'dead') {
+      deadT += dt;
+      if (rider) {
+        rider.vy += GRAV * dt; rider.x += rider.vx * dt; rider.y += rider.vy * dt; rider.r += rider.vr * dt;
+        const g = gy(rider.x) - 14; if (rider.y > g) { rider.y = g; rider.vy *= -0.3; rider.vx *= 0.6; rider.vr *= 0.7; }
+      }
+    }
+  }
+  for (const p of parts) { p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; }
+  parts = parts.filter((p) => p.life > 0);
+  for (const p of pops) { p.life -= dt * 0.9; p.y -= 36 * dt; }
+  pops = pops.filter((p) => p.life > 0);
+  if (banner) { banner.life -= dt; if (banner.life <= 0) banner = null; }
+  shake = Math.max(0, shake - dt); flash = Math.max(0, flash - dt);
+  // camera
+  if (!ys) reset();
+  const mid = { x: (A.x + B.x) / 2, y: (A.y + B.y) / 2 }, vx = (A.vx + B.vx) / 2;
+  const tx = (rider && state !== 'play' ? rider.x : mid.x) - 330 + clamp(vx, 0, 800) * 0.22, ty = mid.y - H * 0.58;
+  camX += (tx - camX) * Math.min(1, dt * 7); camY += (ty - camY) * Math.min(1, dt * 3.5);
+
+  view.begin();
+  drawSky();
+  ctx.save();
+  if (shake > 0) ctx.translate((Math.random() - 0.5) * 22 * shake, (Math.random() - 0.5) * 22 * shake);
+  ctx.translate(-Math.round(camX), -Math.round(camY));
+  drawTerrain();
+  for (const b of barrels) if (b.x > camX - 80 && b.x < camX + W + 80) drawBarrel(b);
+  drawPickups();
+  drawBike();
+  drawRider();
+  for (const p of parts) { ctx.globalAlpha = Math.max(0, p.life / p.max); ctx.fillStyle = p.c; ctx.fillRect(p.x - p.s / 2, p.y - p.s / 2, p.s, p.s); }
+  ctx.globalAlpha = 1;
+  for (const p of pops) { ctx.globalAlpha = Math.min(1, p.life * 2); Arcade.text(ctx, p.t, p.x, p.y, p.size, p.col, 'center', '900'); }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+  if (flash > 0) { ctx.fillStyle = `rgba(255,255,255,${flash * 0.6})`; ctx.fillRect(0, 0, W, H); }
+  if (state === 'menu') drawMenu();
+  else {
+    drawHud();
+    if (state === 'pause') drawPause();
+    if (state === 'over' || state === 'dead') { if (state === 'dead' && deadT > 1.0) state = 'over'; drawOver(); }
+  }
+  requestAnimationFrame(frame);
+}
+reset();
+requestAnimationFrame(frame);
+// voor tests
+window.__dbg = () => ({ A: { x: A.x | 0, y: A.y | 0, vx: A.vx | 0, vy: A.vy | 0, g: A.g }, B: { x: B.x | 0, y: B.y | 0, g: B.g }, bar: barrels.filter((b) => Math.abs(b.x - A.x) < 200).map((b) => ({ x: b.x, y: b.y, w: b.w })), gA: gy(A.x) | 0 });
+window.__slope = (x) => Math.atan(gs(x));
+window.__moto = { get state() { return state; }, get A() { return A; }, get B() { return B; }, get score() { return score; }, get stunts() { return stuntPts; }, get meters() { return meters(); }, get why() { return deadWhy; }, get fuel() { return fuel; }, set bot(f) { botHook.fn = f; }, start: startGame, get airT() { return airT; }, get rot() { return rot; }, get coins() { return coinsGot; } };
+
+// ----- Admin-voordelen -----
+ArcadeCore.cheat('⛽ Tank vol', () => { fuel = 1; });
+ArcadeCore.cheat('🪙 +50 munten', () => { coinsGot += 50; });
+  </script>
+  <script type="module" src="../auth.js?v=e08555c316"></script>
+</body>
+</html>
