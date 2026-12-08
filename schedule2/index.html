@@ -2786,8 +2786,6 @@ function interactables() {
   if (d < 2.7) out.push({ d, t: '🔫 Praat met de wapenhandelaar', run: () => openPanel('guns', P_guns) });
   const da = Math.hypot(P.x - ATM.x, P.z - (ATM.z + 1.3));
   if (da < 1.8) out.push({ d: da, t: '🏧 Pinautomaat', run: () => openPanel('atm', P_atm) });
-  const dcs = Math.hypot(P.x - CAS.x, P.z - CAS.z);
-  if (dcs < 3.6) out.push({ d: dcs, t: '🎰 Casino: gokken met je cash', run: () => openPanel('casino', P_casino) });
   const dm = Math.hypot(P.x - MKT_SPOT.x, P.z - MKT_SPOT.z);
   if (dm < 2.8) out.push({ d: dm, t: '🛒 Praat met de kassier', run: () => openPanel('market', P_market) });
   for (const w of peds) {
@@ -3192,7 +3190,7 @@ function hotbarFrame() {
   for (let i = 0; i < 5; i++) { const k = S.bs[i]; h += `<div class="hb ${k ? '' : 'empty'} ${i === hotSel ? 'sel' : ''}" ${k ? `title="${isCash(k) ? 'Cash' : isAmo(k) ? AMMO[k.slice(4)].n : isIng(k) ? INGS[k.slice(4)].n : isGun(k) ? WEAPONS[k.slice(4)].n : PRODUCTS[pk(k).p].n}"` : ''}><span class="n">${i + 1}</span>${k ? `<span class="e">${isCash(k) ? '💵' : isAmo(k) ? ammoIcon(k.slice(4), 26) : isIng(k) ? INGS[k.slice(4)].e : isGun(k) ? gunIcon(k.slice(4), 36) : PRODUCTS[pk(k).p].e}</span>` : ''}</div>`; }
   if (h !== hotbarFrame.last) { $('hotbar').innerHTML = h; hotbarFrame.last = h; }
 }
-// ================= Casino, rivaliserende bende, events en betere schietregels =================
+// ================= Rivaliserende bende, events en betere schietregels =================
 function lieDown(w) { w.dead = true; w.dt = 5; w.spd = 0; w.mesh.rotation.set(-Math.PI / 2, w.hd, 0); w.mesh.position.y = 0.3; }
 function killPed(w) {
   const i = peds.indexOf(w); if (i >= 0) peds.splice(i, 1);
@@ -3270,43 +3268,6 @@ function eventFrame(dt) {
   }
 }
 function extrasFrame(dt, tNow) { eventFrame(dt); gangFrame(dt, tNow); }
-
-// ---- casino: kraampje met gokkast en roulette ----
-const CAS = { x: MARKET.cx + 15.2, z: MARKET.cz - 2 };
-{
-  const g = new THREE.Group(), gold = emis(0xffd23c, 0.9);
-  box(1.8, 2.6, 2.8, plain(0x2a1236, 0.5, 0.3), CAS.x, 1.4, CAS.z, g); box(0.1, 2.2, 2.4, emis(0xff2bd6, 0.5), CAS.x - 0.95, 1.4, CAS.z, g);
-  box(0.12, 0.8, 1.6, emis(0xffd23c, 0.8), CAS.x - 0.96, 1.7, CAS.z, g); box(2.0, 0.15, 3.0, gold, CAS.x, 2.8, CAS.z, g);
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: neonTex('CASINO', '#ffd23c', 512, 160), transparent: true, depthWrite: false, fog: false })); sp.scale.set(3.2, 1.0, 1); sp.position.set(CAS.x, 3.8, CAS.z); g.add(sp);
-  scene.add(g); colliders.push({ x0: CAS.x - 0.9, x1: CAS.x + 0.9, z0: CAS.z - 1.4, z1: CAS.z + 1.4 });
-}
-const cas = { bet: 100, reels: ['🍒', '🍋', '🔔'], msg: '' };
-const SYM = [['🍒', 4], ['🍋', 6], ['🔔', 8], ['⭐', 10], ['7️⃣', 15], ['💎', 30]];
-function P_casino() {
-  const net = S.st.casino || 0, off = S.cash < cas.bet ? 'disabled' : '';
-  const bets = [50, 100, 500, 2000, 10000].map((v) => `<button class="btn ${cas.bet === v ? '' : 'alt'}" style="padding:5px 10px;font-size:12px" data-a="casBet" data-n="${v}">${eur(v)}</button>`).join('');
-  $('panel').innerHTML = `<h2>🎰 Casino <button class="x" data-a="close">✕</button></h2><div class="sub">Gokken met je <b>cash</b>. Het huis wint gemiddeld iets meer dan jij. Speel voorzichtig!</div>
-    <div class="card"><div class="sgrow"><span>💵 Cash op zak</span><b class="good">${eur(S.cash)}</b></div><div class="sgrow"><span>Totaal gewonnen/verloren</span><b class="${net >= 0 ? 'good' : 'bad'}">${net >= 0 ? '+' : '-'}${eur(Math.abs(net))}</b></div></div>
-    <div class="mini" style="margin:10px 0 6px">INZET</div><div class="row">${bets}</div>
-    <div class="card" style="text-align:center;margin-top:10px"><div style="font-size:42px;letter-spacing:8px">${cas.reels.join(' ')}</div><div class="mini">${cas.msg || 'Draai aan de gokkast!'}</div>
-      <button class="btn big" data-a="casSpin" ${off}>🎰 Draaien (${eur(cas.bet)})</button>
-      <div class="mini" style="margin-top:6px">3 gelijk = tot 30x · 2 gelijk = 1,2x</div></div>
-    <div class="card" style="margin-top:10px"><h3>🎡 Roulette</h3><div class="row"><button class="btn" style="background:#c0242c" data-a="casRou" data-c="rood" ${off}>🔴 Rood (2x)</button><button class="btn" style="background:#222" data-a="casRou" data-c="zwart" ${off}>⚫ Zwart (2x)</button><button class="btn" style="background:#1f8a3a" data-a="casRou" data-c="groen" ${off}>🟢 Groen (35x)</button></div></div>`;
-}
-actions.casBet = (d) => { cas.bet = +d.n; sfx.click(); rerender(); };
-function casPay(win, mult) { if (win) { const w = Math.round(cas.bet * mult); S.cash += w - cas.bet; S.st.casino = (S.st.casino || 0) + (w - cas.bet); sfx.cash(); } else { S.cash -= cas.bet; S.st.casino = (S.st.casino || 0) - cas.bet; sfx.bad(); } saveState(); }
-actions.casSpin = () => {
-  if (S.cash < cas.bet) return; const r = [0, 0, 0].map(() => pick(SYM)); cas.reels = r.map((x) => x[0]);
-  if (r[0][0] === r[1][0] && r[1][0] === r[2][0]) { cas.msg = `🎉 JACKPOT! +${eur(cas.bet * r[0][1] - cas.bet)}`; casPay(true, r[0][1]); }
-  else if (r[0][0] === r[1][0] || r[1][0] === r[2][0] || r[0][0] === r[2][0]) { cas.msg = `Twee gelijk: +${eur(Math.round(cas.bet * 0.2))}`; casPay(true, 1.2); }
-  else { cas.msg = `Helaas, -${eur(cas.bet)}`; casPay(false); }
-  rerender();
-};
-actions.casRou = (d) => {
-  if (S.cash < cas.bet) return; const n = rint(0, 36), col = n === 0 ? 'groen' : n % 2 ? 'rood' : 'zwart', win = col === d.c, mult = d.c === 'groen' ? 35 : 2;
-  cas.reels = [col === 'rood' ? '🔴' : col === 'zwart' ? '⚫' : '🟢', String(n)]; cas.msg = win ? `🎉 ${n} ${col}! +${eur(cas.bet * mult - cas.bet)}` : `Het werd ${n} ${col}. -${eur(cas.bet)}`;
-  casPay(win, mult); rerender();
-};
 
 // ---------- Computer: upgrades ----------
 const CARCOLS = [['Zwart', 0x15161c], ['Wit', 0xf2f2f2], ['Grijs', 0x8a93a6], ['Rood', 0xe8282f], ['Oranje', 0xff8a1f], ['Geel', 0xffd23c], ['Goud', 0xd4a72c], ['Groen', 0x1fa84f], ['Cyaan', 0x27e8ff], ['Blauw', 0x2b6cff], ['Paars', 0x8a3cff], ['Roze', 0xff2bd6]];
