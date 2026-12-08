@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="nl">
 <head>
-<meta name="site-build" content="d60f6258e0">
+<meta name="site-build" content="e9f5334eb4">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>Schedule 2 · Game Arcade</title>
@@ -1117,6 +1117,7 @@ const roadMats = [];
   // tunnels onder de grond
   for (const T of TUNS2) {
     const c = T.c, hf = (x) => tunDepth(T, x) + 0.04;
+    const glass = new THREE.MeshStandardMaterial({ color: 0x8fc4ff, transparent: true, opacity: 0.16, roughness: 0.1, depthWrite: false });
     const wallL = emis(0x8892a6, 0.6), asphL = new THREE.MeshStandardMaterial({ color: 0x3a3e4c, roughness: 0.6, metalness: 0.1, emissive: 0x1c1f2a, emissiveIntensity: 1 });   // zelflichtend, zodat de ingang niet zwart is
     slab('x', c, T.x0, T.x1, hf, 0.5, 6.0, null, [wallL, asphL]); dashes('x', c, T.x0, T.x1, hf);
     for (const s of [-1, 1]) {
@@ -1129,9 +1130,9 @@ const roadMats = [];
       for (let x = T.a + 4; x < T.b; x += 8) box(1.8, 0.06, 0.3, led, x, -0.5, c + s * 3.2);
     }
     for (const [xa, xb] of [[T.x0 + TUN_M, T.a], [T.b, T.x1 - TUN_M]]) {   // overkapping over de inrit: je ziet een echte tunnelmond
-      box(xb - xa, 0.4, 12.4, dconc, (xa + xb) / 2, -0.05, c); box(xb - xa, 0.55, 12.4, hedge, (xa + xb) / 2, 0.43, c);
+      box(xb - xa, 0.3, 12.4, glass, (xa + xb) / 2, 0.0, c);   // glazen dak: je kijkt dwars door de tunnel heen
       colliders.push({ x0: xa - 0.4, x1: xb, z0: c - 6.2, z1: c + 6.2, h: 99, ymin: -1 });
-      const fx = xa === T.x0 + TUN_M ? xa : xb; box(0.5, 0.9, 12.8, wallL, fx, 0.45, c); box(0.52, 0.12, 12.8, led, fx, 0.7, c);
+      const fx = xa === T.x0 + TUN_M ? xa : xb; box(0.3, 0.3, 12.8, led, fx, 0.15, c);
       for (let x = xa + 2; x < xb; x += 4) for (const s2 of [-1, 1]) box(1.2, 0.07, 0.25, led, x, -0.32, c + s2 * 3.2);
     }
     const hz = emis(0xffc21f, 0.9);   // afsluiting aan de achterkant: vanaf het kruispunt kun je de inrit niet in rijden of vallen
@@ -1139,8 +1140,8 @@ const roadMats = [];
       colliders.push({ x0: xa, x1: xb, z0: c - 6.4, z1: c + 6.4, ymin: -0.8 });
       const bx = xa === T.a - 3 ? T.a - 0.3 : T.b + 0.3; box(0.6, 1.0, 12.6, dconc, bx, 0.5, c); box(0.62, 0.18, 12.6, hz, bx, 0.85, c); box(0.62, 0.18, 12.6, hz, bx, 0.3, c);
     }
-    box(T.b - T.a, 0.4, 12.4, dconc, (T.a + T.b) / 2, -0.2, c);   // plafond (boven je hoofd ligt de stad)
-    const hx0 = T.cross[0] + 6, hx1 = T.cross[1] - 6; box(hx1 - hx0, 0.55, 12.4, hedge, (hx0 + hx1) / 2, 0.28, c);   // het stuk tussen de kruispunten is een groenstrook: erop rijden kan niet
+    box(T.b - T.a, 0.3, 12.4, glass, (T.a + T.b) / 2, -0.15, c);   // glazen plafond (boven je hoofd ligt de stad)
+    const hx0 = T.cross[0] + 6, hx1 = T.cross[1] - 6; box(hx1 - hx0, 0.3, 12.4, glass, (hx0 + hx1) / 2, 0.0, c);   // het stuk tussen de kruispunten is een groenstrook: erop rijden kan niet
     colliders.push({ x0: hx0, x1: hx1, z0: c - 6.2, z1: c + 6.2, h: 99, ymin: -1 });
     for (const xe of [T.x0, T.x1]) {   // poort met TUNNEL-bord bij beide ingangen
       for (const s of [-1, 1]) { box(0.5, 4.8, 0.5, wallL, xe, 2.4, c + s * 6.9); box(0.12, 4.4, 0.12, led, xe + 0.3, 2.4, c + s * 6.55); }
@@ -4364,6 +4365,6 @@ buildCar(); setLabTier(0); hudFrame();
 if (location.hash === '#debug') window.__s2 = { startHigh, makeHuman, HIGHS, camLook, P_bed, P_atm, bust, portalRT, renderer, lp: () => labPortal && { vis: labPortal.visible, y: labPortal.position.toArray(), p: labPortal.parent && labPortal.parent.type, rtw: portalRT.width }, setHeat: (v) => { heat = v; }, doors, colliders, labHouses, enterLab, kokMissingNow: () => (S.recipe ? kokMissing(S.recipe) : []), payReceive, bagCapNow: () => bagCap(), rob, phpNow: () => php, tryShoot, heatNow: () => heat, interactables, labBoxes, dealerNPCs, peds, drug, useDrug, cookNPCs, labItems, IXv: () => IX, get S() { return S; }, P, C, orders, cops, footCops, traffic, actions, keys, openPanel, openDeal, newOrder, acceptOrder, start, bust, THREE, scene, camera, renderer, get heat() { return heat; }, set heat(v) { heat = v; }, get chase() { return chase; }, setRain(v) { rain = rainTarget = v; rainT = 999; }, buildCar, parkCar, labItemsRefresh, setLabTier, enterLab, leaveLab, enterCar, exitCar, P_cook, cookUI, gain, addXP, saveState, orderList: () => orders, interactables };
 requestAnimationFrame(frame);
   </script>
-  <script type="module" src="../auth.js?v=d60f6258e0"></script>
+  <script type="module" src="../auth.js?v=e9f5334eb4"></script>
 </body>
 </html>
