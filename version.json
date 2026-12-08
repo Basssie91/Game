@@ -1,7 +1,15 @@
 {
-  "build": "e08555c316",
+  "build": "d60f6258e0",
   "note": "Schedule 2: realistischere tunnels",
   "log": [
+    {
+      "d": "2026-12-08",
+      "items": [
+        {
+          "t": "🛣️ Schedule 2: de tunnel heeft nu een echte tunnelmond: de inrit is overkapt, dus je rijdt een donkere tunnel in met lichtjes."
+        }
+      ]
+    },
     {
       "d": "2026-12-08",
       "items": [
