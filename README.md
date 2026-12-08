@@ -24,7 +24,7 @@ Gratis browsergames die je meteen kunt spelen, op pc en op je telefoon.
 | 🐍 **Snake 2.0** | `snake/` | Snake met gouden appels, power-ups en levels met muren |
 | 🔢 **2048** | `2048/` | Schuif tegels en combineer tot 2048 (met terug-knop) |
 | 🧱 **Stack Tower** | `stack/` | Stapel blokken precies op elkaar |
-| 🌃 **Schedule 2** | `schedule2/` | Open 3D-stad: brouw in je geheime lab, verkoop aan klanten (lopend of met je auto), ontwijk de politie en upgrade je auto, lab en zaak. Koop een helikopter en vlieg naar het Dauw-eiland voor de beste drug. Dag en nacht, regen en een eigen verhaal van klein dealertje tot Schedule 2 |
+| 🌃 **Schedule 2** | `schedule2/` | Open 3D-stad: brouw in je geheime lab, verkoop aan klanten (lopend of met je auto), ontwijk de politie en upgrade je auto, lab en zaak. Koop een helikopter en vlieg naar het Dauw-eiland voor de beste drug. Upgrade hem naar level 2 voor het Vulkaaneiland met de Vuurbloem, en upgrade je wapens bij de wapenshop. Dag en nacht, regen en een eigen verhaal van klein dealertje tot Schedule 2 |
 | 🧗 **Toren Klimmer** | `klimmer/` | Platformer: klim zo hoog mogelijk terwijl de lava stijgt. Dubbele sprong, muursprong, bewegende en brokkelende platforms, veren en lasers. Elke dag een nieuwe dagtoren met een eigen dagranglijst |
 | 🏍️ **Motor Stunt** | `motorstunt/` | Stuntmotor: rij over heuvels en schansen, doe salto's en wheelies, ontwijk vaten en pak benzine en munten. Hoe ver kom jij? |
 

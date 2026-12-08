@@ -1,7 +1,20 @@
 {
-  "build": "70122170f7",
-  "note": "Schedule 2: realistischere tunnels",
+  "build": "d6a1a6236b",
+  "note": "Schedule 2: Vulkaaneiland, Vuurbloem, wapen-upgrades en helikopter level 2",
   "log": [
+    {
+      "d": "2026-12-08",
+      "items": [
+        {
+          "t": "🌋 Schedule 2: het Vulkaaneiland! Een groot eiland met een vulkaan met lava, jungle en een landingsplatform. Het kan alleen met helikopter level 2 (upgrade van €1.000.000 bij de helikopter-dealer): anders staat er een border omheen. Op het eiland pluk je Vuurbloemen (vanaf level 9) voor het nieuwe product Vuurbloem, dat je zelf in je lab kookt. Loop je de lava in, dan verbrand je",
+          "g": "schedule2"
+        },
+        {
+          "t": "🔧 Schedule 2: wapen-upgrades bij de wapenshop! Per wapen: demper, meer schade, sneller schieten, richtkijker en een groot magazijn",
+          "g": "schedule2"
+        }
+      ]
+    },
     {
       "d": "2026-12-08",
       "items": [

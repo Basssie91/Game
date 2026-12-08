@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="nl">
 <head>
-<meta name="site-build" content="70122170f7">
+<meta name="site-build" content="d6a1a6236b">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>Schedule 2 · Game Arcade</title>
@@ -656,6 +656,7 @@ const PRODUCTS = {
   sneeuw: { n: 'Witte Sneeuw', e: '❄️', cost: 85, price: 340, lvl: 5, col: 0xdfeaff },
   nevel: { n: 'Gouden Nevel', e: '✨', cost: 130, price: 560, lvl: 7, col: 0xffd23c },
   dauw: { n: 'Diamanten Dauw', e: '💠', cost: 250, price: 900, lvl: 9, col: 0x7dffd2 },
+  vuur: { n: 'Vuurbloem', e: '🌋', cost: 420, price: 1500, lvl: 9, col: 0xff5a1f },
 };
 const PIDS = Object.keys(PRODUCTS);
 const FX = { zoet: ['🍯', 'Zoet'], fris: ['🧊', 'Fris'], pittig: ['🔥', 'Pittig'], kalm: ['🌙', 'Kalm'], gloei: ['⚡', 'Gloeiend'] };
@@ -673,8 +674,9 @@ const INGS = {
   honing: { n: 'Honing', e: '🍯', add: 'honing' }, menthol: { n: 'Menthol', e: '🌬️', add: 'menthol' }, gember: { n: 'Gember', e: '🥕', add: 'gember' },
   lavendel: { n: 'Lavendel', e: '💜', add: 'lavendel' }, neon: { n: 'Neon-extract', e: '☢️', add: 'neon' },
   bloem: { n: 'Dauwbloemen', e: '🌸', prod: 'dauw', wild: true },   // alleen te plukken op het eiland, niet te koop
+  vloem: { n: 'Vuurbloemen', e: '🌺', prod: 'vuur', wild: true },   // alleen te plukken op het Vulkaaneiland, niet te koop
 };
-const BASE = { lotus: 'kruiden', gloed: 'chem', pulse: 'pillen', sneeuw: 'poeder', nevel: 'goud', dauw: 'bloem' };
+const BASE = { lotus: 'kruiden', gloed: 'chem', pulse: 'pillen', sneeuw: 'poeder', nevel: 'goud', dauw: 'bloem', vuur: 'vloem' };
 const ingPrice = (id) => INGS[id].prod ? PRODUCTS[INGS[id].prod].cost : ADDS[INGS[id].add].cost;
 const ingLvl = (id) => INGS[id].prod ? PRODUCTS[INGS[id].prod].lvl : ADDS[INGS[id].add].lvl;
 const QMULT = [0, 0.6, 0.85, 1.0, 1.3, 1.7];
@@ -1882,7 +1884,7 @@ function particlesFrame(dt) {
   pGeo.attributes.position.needsUpdate = true; pGeo.attributes.color.needsUpdate = true;
 }
 const HIGHS = [];
-const HIGHDUR = { lotus: 18, gloed: 16, pulse: 18, sneeuw: 0, nevel: 18, dauw: 18 };
+const HIGHDUR = { lotus: 18, gloed: 16, pulse: 18, sneeuw: 0, nevel: 18, dauw: 18, vuur: 18 };
 function startHigh(npc, prod, fx) {
   npc.traverse((o) => { if (o.isMesh && o.material) o.material = o.material.clone(); });   // eigen kleuren, de rest blijft gewoon
   npc.userData.pose = true;
@@ -2115,9 +2117,20 @@ initTuneShop();
 // ================= Helikopter, dakplatform en het Dauw-eiland =================
 const HELIPRICE = 1500000, HELILVL = 8, NOH = 4.6;   // NOH = hoogte van lage gebouwen zonder opgegeven hoogte
 const ISL = { x: 40, z: 440, r: 46 };
-const onIsland = (x, z, pad = 0) => Math.hypot(x - ISL.x, z - ISL.z) < ISL.r + pad;
+const VIS = { x: -190, z: 430, r: 80 }, VB = 105;   // Vulkaaneiland en de straal van de border eromheen (alleen open met helikopter level 2)
+const VOL = { x: VIS.x + 28, z: VIS.z - 4, R: 26, rim: 7, top: 20, lava: 15 };   // de vulkaan zelf
+const ISLS = [ISL, VIS], HELI2PRICE = 1000000;
+const islAt = (x, z, pad = 0) => { for (const I of ISLS) if (Math.hypot(x - I.x, z - I.z) < I.r + pad) return I; return null; };
+const onIsland = (x, z, pad = 0) => !!islAt(x, z, pad);
+function volH(x, z) {   // hoogte van de vulkaan: een kegel met een krater (lava onderin)
+  const d = Math.hypot(x - VOL.x, z - VOL.z); if (d >= VOL.R) return 0;
+  if (d <= VOL.rim) return d <= VOL.rim - 3 ? VOL.lava : lerp(VOL.lava, VOL.top, sstep(VOL.rim - 3, VOL.rim, d));
+  return VOL.top * (VOL.R - d) / (VOL.R - VOL.rim);
+}
 const LOODS = LABS[3], LROOF = 8 + 3 * 2.4 + 0.08;   // het dak van je Loods
 const PADS = { roof: { id: 'roof', x: LOODS.bx, z: LOODS.bz + 7.5, r: 5.4, y: LROOF + 0.08, n: 'het dak van je Loods' }, isl: { id: 'isl', x: ISL.x - 6, z: ISL.z - 28, r: 5.4, y: 0.2, n: 'het Dauw-eiland' } };
+PADS.vol = { id: 'vol', x: VIS.x - 8, z: VIS.z - 58, r: 5.4, y: 0.2, n: 'het Vulkaaneiland' };
+const islPad = () => (islAt(P.x, P.z, 2) === VIS ? 'vol' : 'isl');
 const HSPOT = { x: HELI.cx + 5, z: HELI.cz - 3.0 };   // de verkoper
 const GZ = [];   // vloeren waar je op kunt staan: dak en trap
 const STAIR = { x0: LOODS.bx + 11, x1: LOODS.bx + 13.6, z0: LOODS.bz + 17.5, run: 0.43, rise: 0.4, n: 38 };
@@ -2133,12 +2146,13 @@ function groundY(x, z, y) {
   }
   const c = hCands(x, z);   // brug, heuvel of tunnel
   if (c.length) { let b = null; for (const h of c) if (h <= y + 0.55 && (b === null || h > b)) b = h; if (b === null) b = Math.min(...c); if (!hit || b > g) g = b; }
+  const vh = volH(x, z); if (vh > g) g = vh;   // de vulkaan
   return g;
 }
 function padOf(o) { for (const k in PADS) { const p = PADS[k]; if (Math.hypot(o.x - p.x, o.z - p.z) < p.r) return p; } return null; }
 function heliFloor(x, z) {
   const p = padOf({ x, z }); if (p) return p.y;
-  let f = onIsland(x, z, 4) ? 0.06 : 0;
+  let f = onIsland(x, z, 4) ? 0.06 : 0; f = Math.max(f, volH(x, z));
   for (const b of colliders) if (x > b.x0 - 1 && x < b.x1 + 1 && z > b.z0 - 1 && z < b.z1 + 1) { const h = b.h !== undefined ? b.h : NOH; if (h > f) f = h; }
   return f;
 }
@@ -2190,10 +2204,10 @@ function makeHeli() {   // gevechtshelikopter-look, maar zonder wapens
   g.userData.rotor = rotor; g.userData.tr = tr; g.rotation.order = 'YXZ'; return g;
 }
 const HC = { x: PADS.roof.x, y: PADS.roof.y, z: PADS.roof.z, hd: Math.PI, vx: 0, vz: 0, vy: 0, alt: 0, empty: 0, rot: 0, pad: 'roof', mesh: null, tilt: 0, roll: 0, call: 0 };
-function placeHeli(id) { const p = PADS[id] || PADS.roof; HC.x = p.x; HC.z = p.z; HC.y = p.y; HC.hd = id === 'isl' ? 0 : Math.PI; HC.vx = HC.vz = HC.vy = 0; HC.alt = 0; HC.empty = 0; HC.pad = p.id; S.heliPad = p.id; }
+function placeHeli(id) { const p = PADS[id] || PADS.roof; HC.x = p.x; HC.z = p.z; HC.y = p.y; HC.hd = id === 'roof' ? Math.PI : 0; HC.vx = HC.vz = HC.vy = 0; HC.alt = 0; HC.empty = 0; HC.pad = p.id; S.heliPad = p.id; }
 function heliInit() {
   if (!HC.mesh) { HC.mesh = makeHeli(); scene.add(HC.mesh); }
-  placeHeli(S.heliPad === 'isl' ? 'isl' : 'roof'); HC.rot = 0; HC.call = 0; HC.mesh.visible = !!S.heli;
+  placeHeli(PADS[S.heliPad] && (S.heliPad !== 'vol' || S.heli2) ? S.heliPad : 'roof'); HC.rot = 0; HC.call = 0; HC.mesh.visible = !!S.heli;
 }
 function heliAbort() { P.heli = false; if (S.heli && !padOf(HC)) placeHeli('roof'); }
 function heliEnter() {
@@ -2211,28 +2225,34 @@ function heliExit() {
 }
 function flyHeli(dt) {
   const H = HC, i = inputAxes(), fl = heliFloor(H.x, H.z);
-  const fx = Math.sin(H.hd), fz = Math.cos(H.hd);
+  const fx = Math.sin(H.hd), fz = Math.cos(H.hd), HT = S.heli2 ? 84 : 62, HCL = S.heli2 ? 15 : 11;
   let vf = H.vx * fx + H.vz * fz, vl = H.vx * fz - H.vz * fx;
-  if (i.z > 0) vf += (62 - vf) * Math.min(1, dt * 0.9); else if (i.z < 0) vf += (-14 - vf) * Math.min(1, dt * 1.6); else vf -= vf * Math.min(1, dt * 0.5);
+  if (i.z > 0) vf += (HT - vf) * Math.min(1, dt * (S.heli2 ? 1.3 : 0.9)); else if (i.z < 0) vf += (-14 - vf) * Math.min(1, dt * 1.6); else vf -= vf * Math.min(1, dt * 0.5);
   vl -= vl * Math.min(1, dt * 2.5);
   const low = H.alt < 0.4 && i.z <= 0 && !i.hand;   // op de grond draait hij niet
   if (!low) H.hd -= i.x * 1.5 * dt;
   const nfx = Math.sin(H.hd), nfz = Math.cos(H.hd);
   H.vx = nfx * vf + nfz * vl; H.vz = nfz * vf - nfx * vl;
-  const tv = i.hand ? 11 : i.sprint ? -11 : 0; H.vy += (tv - H.vy) * Math.min(1, dt * 3);
+  const tv = i.hand ? HCL : i.sprint ? -HCL : 0; H.vy += (tv - H.vy) * Math.min(1, dt * 3);
   H.x += H.vx * dt; H.z += H.vz * dt; H.y += H.vy * dt;
   const q = { x: H.x, z: H.z, y: H.y }; if (pushOut(q, 3.6, colliders)) { H.x = q.x; H.z = q.z; const vn = H.vx * hn.x + H.vz * hn.z; if (vn < 0) { H.vx -= 1.4 * vn * hn.x; H.vz -= 1.4 * vn * hn.z; if (vn < -8) { sfx.crash(); shake = Math.min(1, -vn / 25); } } }
   H.x = clamp(H.x, -330, 330); H.z = clamp(H.z, -330, 540);
+  if (!S.heli2) {   // border: zonder helikopter level 2 kom je het Vulkaaneiland niet in
+    const bx = H.x - VIS.x, bz = H.z - VIS.z, bd = Math.hypot(bx, bz);
+    if (bd < VB) { const ux = bd > 0.01 ? bx / bd : 1, uz = bd > 0.01 ? bz / bd : 0; H.x = VIS.x + ux * VB; H.z = VIS.z + uz * VB; const vn = H.vx * ux + H.vz * uz; if (vn < 0) { H.vx -= vn * ux; H.vz -= vn * uz; } borderWarn(); }
+  }
   const fl2 = heliFloor(H.x, H.z); if (H.y < fl2) { H.y = fl2; if (H.vy < 0) H.vy = 0; }
   H.y = Math.min(H.y, 170); H.alt = H.y - fl2;
-  H.tilt += (clamp(vf / 62, -0.3, 1) * 0.22 - H.tilt) * Math.min(1, dt * 3); H.roll += (-i.x * 0.22 * clamp(Math.abs(vf) / 20, 0.3, 1) - H.roll) * Math.min(1, dt * 3);
+  H.tilt += (clamp(vf / HT, -0.3, 1) * 0.22 - H.tilt) * Math.min(1, dt * 3); H.roll += (-i.x * 0.22 * clamp(Math.abs(vf) / 20, 0.3, 1) - H.roll) * Math.min(1, dt * 3);
   if (H.alt < 0.2 && !i.hand && padOf(H) && vf < 1) { H.vx *= 0.9; H.vz *= 0.9; }
 }
+let borderT = 0;
+function borderWarn() { const n = performance.now(); if (n - borderT < 6000) return; borderT = n; shake = Math.max(shake, 0.3); sfx.bad(); toast('🚫 <b>Border!</b> Hier mag je niet in. Je hebt <b>helikopter level 2</b> nodig (€1.000.000 bij de helikopter-dealer).', 'bad'); }
 let plantT = 0;
 function heliFrame(dt) {
   const H = HC, m = H.mesh; if (!m) return;
   m.visible = !!S.heli;
-  if (H.call > 0) { H.call -= dt; if (!onIsland(P.x, P.z, 2) || P.heli) H.call = 0; else if (H.call <= 0) { H.call = 0; placeHeli('isl'); toast('🚁 Je helikopter staat op het platform van het eiland', 'good'); sfx.good(); } }
+  if (H.call > 0) { H.call -= dt; if (!onIsland(P.x, P.z, 2) || P.heli) H.call = 0; else if (H.call <= 0) { H.call = 0; placeHeli(islPad()); toast('🚁 Je helikopter staat op het platform van het eiland', 'good'); sfx.good(); } }
   H.rot += ((P.heli ? 40 : 0) - H.rot) * Math.min(1, dt * (P.heli ? 1.2 : 0.6));
   m.userData.rotor.rotation.y += H.rot * dt; m.userData.tr.rotation.x += H.rot * 1.4 * dt;
   if (S.heli && !P.heli) {   // niemand erin: op een platform blijft hij staan, ergens anders verdwijnt hij na 5 seconden
@@ -2244,8 +2264,8 @@ function heliFrame(dt) {
   }
   m.position.set(H.x, H.y, H.z); m.rotation.set(H.tilt, H.hd, H.roll);
   if (showHeli) showHeli.rotation.y += dt * 0.5;
-  bloemFrame(dt); gardenerFrame(dt);
-  if ((plantT -= dt) <= 0) { plantT = 1; for (let k = 0; k < plants.length; k++) plants[k].bloom.visible = plantReady(k); }
+  bloemFrame(dt); gardenerFrame(dt); volFrame(dt);
+  if ((plantT -= dt) <= 0) { plantT = 1; for (let k = 0; k < plants.length; k++) plants[k].bloom.visible = plantReady(k); for (let k = 0; k < vplants.length; k++) vplants[k].bloom.visible = vReady(k); }
 }
 // ---- het dakplatform met trap ----
 function makePad(p, col) {
@@ -2332,6 +2352,78 @@ const plants = [], FLD = { x: ISL.x + 8, z: ISL.z + 4 }, RESET_AT = 15 * 60;   /
   neonSign('DAUWEILAND', '#7dffd2', PADS.isl.x, 6, PADS.isl.z + 9, 0, 10, 2.5);
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.4, 260, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0x7dffd2, transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false })); beam.position.set(PADS.isl.x, 130, PADS.isl.z); scene.add(beam);
 })();
+// ---- het Vulkaaneiland: alleen te bereiken met helikopter level 2, anders staat er een border ----
+const vplants = [], VF = { x: VIS.x - 28, z: VIS.z + 22 };
+const VX = { border: null, lavaMat: null, light: null, smoke: [], emit: 0 };
+(function buildVolcano() {
+  const rr = mulberry(77);
+  const sand = new THREE.Mesh(new THREE.CylinderGeometry(VIS.r, VIS.r + 6, 1.4, 64), plain(0x4a4440, 1)); sand.position.set(VIS.x, -0.64, VIS.z); scene.add(sand);
+  const grass = new THREE.Mesh(new THREE.CircleGeometry(VIS.r - 10, 56), plain(0x1d5a30, 1)); grass.rotation.x = -Math.PI / 2; grass.position.set(VIS.x, 0.07, VIS.z); scene.add(grass);
+  // de vulkaan: een kegel met krater, precies zoals volH() hem beschrijft
+  const prof = []; for (let d = VOL.R; d >= 0; d -= 0.5) prof.push(new THREE.Vector2(d, volH(VOL.x + d, VOL.z) + 0.04));
+  const cone = new THREE.Mesh(new THREE.LatheGeometry(prof, 64), new THREE.MeshStandardMaterial({ color: 0x4a3028, roughness: 1, flatShading: true, side: THREE.DoubleSide }));
+  cone.position.set(VOL.x, 0, VOL.z); scene.add(cone);
+  VX.lavaMat = new THREE.MeshBasicMaterial({ color: 0xff6a20, toneMapped: false });
+  const lava = new THREE.Mesh(new THREE.CircleGeometry(VOL.rim - 3 + 0.25, 40), VX.lavaMat); lava.rotation.x = -Math.PI / 2; lava.position.set(VOL.x, VOL.lava + 0.08, VOL.z); scene.add(lava);
+  VX.light = new THREE.PointLight(0xff5a1f, 2.4, 80, 1.5); VX.light.position.set(VOL.x, VOL.lava + 5, VOL.z); scene.add(VX.light);
+  const lm = emis(0xff6a20, 1.3);   // lavastromen langs de helling
+  for (let k = 0; k < 4; k++) {
+    const a = 0.6 + k * 1.7 + rr() * 0.4, slope = VOL.top / (VOL.R - VOL.rim);
+    for (let d = VOL.rim + 1; d < VOL.R - 3; d += 3.2) {
+      const x = VOL.x + Math.cos(a) * d, z = VOL.z + Math.sin(a) * d, b = box(1.1, 0.12, 3.5, lm, x, volH(x, z) + 0.12, z);
+      b.rotation.order = 'YXZ'; b.rotation.y = Math.PI / 2 - a; b.rotation.x = Math.atan(slope);
+    }
+  }
+  const sg = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color: 0xff7a30, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); sg.scale.set(22, 22, 1); sg.position.set(VOL.x, VOL.lava + 2, VOL.z); scene.add(sg);
+  for (let k = 0; k < 8; k++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color: 0x5a5560, transparent: true, opacity: 0.5, depthWrite: false })); scene.add(sp); VX.smoke.push(sp); }
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 3.2, 320, 14, 1, true), new THREE.MeshBasicMaterial({ color: 0xff5a1f, transparent: true, opacity: 0.16, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false })); beam.position.set(VOL.x, VOL.top + 150, VOL.z); scene.add(beam);
+  // pluk-veld met Vuurbloemen
+  box(22, 0.05, 18, plain(0x1c1411, 1), VF.x, 0.1, VF.z);
+  const stem = new THREE.CylinderGeometry(0.03, 0.05, 0.6, 5), bl = new THREE.IcosahedronGeometry(0.28, 1), sm = plain(0x6a2a18, 0.8), bm = new THREE.MeshStandardMaterial({ color: 0xffd8b0, emissive: 0xff5a1f, emissiveIntensity: 1.6 });
+  for (let r = 0; r < 5; r++) for (let c = 0; c < 6; c++) {
+    const x = VF.x + (c - 2.5) * 3.2, z = VF.z + (r - 2) * 3.2, g = new THREE.Group(); g.position.set(x, 0.12, z);
+    const s = new THREE.Mesh(stem, sm); s.position.y = 0.3; g.add(s); box(0.5, 0.04, 0.16, sm, 0.18, 0.28, 0, g).rotation.z = 0.5; box(0.5, 0.04, 0.16, sm, -0.18, 0.2, 0, g).rotation.z = -0.5;
+    const b = new THREE.Mesh(bl, bm); b.position.y = 0.72; g.add(b); scene.add(g); vplants.push({ x, z, bloom: b, g });
+  }
+  // jungle en rotsen
+  const pn = 70, trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.2, 0.32, 5.2, 6), plain(0x5a3c22), pn), crown = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(2.4, 1), plain(0x1b6e34), pn), mt = new THREE.Matrix4();
+  let n = 0, tries = 0;
+  while (n < pn && tries++ < 2000) {
+    const a = rr() * TAU, rad = 10 + rr() * (VIS.r - 22), x = VIS.x + Math.cos(a) * rad, z = VIS.z + Math.sin(a) * rad;
+    if (Math.hypot(x - VOL.x, z - VOL.z) < VOL.R + 4) continue; if (Math.abs(x - VF.x) < 14 && Math.abs(z - VF.z) < 12) continue; if (Math.hypot(x - PADS.vol.x, z - PADS.vol.z) < 10) continue;
+    mt.makeTranslation(x, 2.7, z); trunk.setMatrixAt(n, mt); mt.makeScale(1, 0.8, 1).setPosition(x, 5.6, z); crown.setMatrixAt(n, mt); n++;
+  }
+  trunk.count = crown.count = n; scene.add(trunk, crown);
+  for (let k = 0; k < 16; k++) {
+    const a = rr() * TAU, rad = 10 + rr() * (VIS.r - 16), x = VIS.x + Math.cos(a) * rad, z = VIS.z + Math.sin(a) * rad; if (Math.hypot(x - VOL.x, z - VOL.z) < VOL.R + 2) continue;
+    const rk = new THREE.Mesh(new THREE.DodecahedronGeometry(0.8 + rr() * 1.2, 0), plain(0x33343c, 0.9)); rk.position.set(x, 0.3, z); rk.rotation.set(rr() * 3, rr() * 3, 0); scene.add(rk);
+  }
+  makePad(PADS.vol, 0xff5a1f);
+  neonSign('VULKAANEILAND', '#ff5a1f', PADS.vol.x, 6, PADS.vol.z + 9, 0, 12, 2.6);
+  const pb = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.4, 260, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xff5a1f, transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false })); pb.position.set(PADS.vol.x, 130, PADS.vol.z); scene.add(pb);
+  // de border: een rood hek in de lucht, weg zodra je helikopter level 2 hebt
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 128; const cx = cv.getContext('2d');
+  cx.fillStyle = 'rgba(255,30,30,0.55)'; cx.fillRect(0, 0, 512, 128); cx.fillStyle = '#fff'; cx.font = '900 54px system-ui'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText('⛔ GRENS · HELI LVL 2', 256, 66);
+  const tx = new THREE.CanvasTexture(cv); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(4, 3);
+  VX.border = new THREE.Mesh(new THREE.CylinderGeometry(VB, VB, 120, 96, 1, true), new THREE.MeshBasicMaterial({ map: tx, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false, fog: false, toneMapped: false }));
+  VX.border.position.set(VIS.x, 60, VIS.z); scene.add(VX.border);
+})();
+function volFrame(dt) {
+  const t = performance.now() / 1000;
+  if (VX.border) VX.border.visible = !S.heli2;
+  const pp = P.heli ? HC : P, near = Math.hypot(pp.x - VOL.x, pp.z - VOL.z) < 260;
+  if (VX.lavaMat) VX.lavaMat.color.setRGB(1, 0.36 + 0.14 * Math.sin(t * 2.3) + 0.06 * Math.sin(t * 7.1), 0.1);
+  if (VX.light) VX.light.intensity = 2.2 + 0.5 * Math.sin(t * 3.1) + 0.3 * Math.sin(t * 9.7);
+  for (let i = 0; i < VX.smoke.length; i++) {
+    const sp = VX.smoke[i], f = (t * 0.07 + i / VX.smoke.length) % 1;
+    sp.position.set(VOL.x + Math.sin(i * 2.1) * 3 + f * 14, VOL.top + 2 + f * 60, VOL.z + Math.cos(i * 1.7) * 3 + f * 6);
+    sp.scale.setScalar(10 + f * 34); sp.material.opacity = 0.55 * (1 - f) * Math.min(1, f * 8);
+  }
+  if (near && (VX.emit -= dt) <= 0) {   // vonken en lavabommetjes uit de krater
+    VX.emit = 0.12; for (let k = 0; k < 3; k++) emit(VOL.x + rnd(-2.5, 2.5), VOL.lava + 0.5, VOL.z + rnd(-2.5, 2.5), rnd(-2.5, 2.5), rnd(9, 17), rnd(-2.5, 2.5), 1.8, k ? 0xff7a30 : 0xffd23c, 9);
+  }
+  if (!busting && !P.heli && !P.inside && !P.inCar && P.y < VOL.lava + 1.2 && Math.hypot(P.x - VOL.x, P.z - VOL.z) < VOL.rim - 3 + 0.3) dieWater(true);
+}
 // ---- de tuinman: te vinden op het eiland, pluk je planten leeg en legt de bloemen in je kast ----
 const HOUSE = { roof: null, zz: null, W: [{ x: 29, z: 444 }, { x: 24.5, z: 444 }, { x: 21.7, z: 445.8 }] };
 const CRATE = { x: FLD.x - 13, z: FLD.z + 4.5 }, GARDENERPRICE = 500000, GD = { x: FLD.x - 13, z: FLD.z, hd: Math.PI / 2, home: { x: FLD.x - 13, z: FLD.z }, st: 'idle', tgt: -1, t: 0, carried: 0, mesh: null };
@@ -2396,7 +2488,7 @@ const absMin = () => (S.day - 1) * 1440 + S.tm;
 const lastReset = () => Math.floor((absMin() - RESET_AT) / 1440) * 1440 + RESET_AT;   // het laatste 15:00-moment
 const plantReady = (i) => S.fld[i] == null || S.fld[i] < lastReset();
 const nextResetTxt = () => { const m = Math.round((RESET_AT - S.tm + 1440) % 1440) || 1440; return `${Math.floor(m / 60)} uur en ${m % 60} min`; };
-function plantsReset() { if (!S.heli && !S.gardener) return; toast('🌸 Het is 15:00: alle planten op het <b>Dauw-eiland</b> zijn gereset en staan weer vol!', 'good'); sfx.good(); }
+function plantsReset() { if (!S.heli && !S.gardener) return; toast('🌸 Het is 15:00: alle planten op het <b>Dauw-eiland</b> zijn gereset en staan weer vol!' + (S.heli2 ? ' Ook op het <b>Vulkaaneiland</b> groeien de Vuurbloemen terug.' : ''), 'good'); sfx.good(); }
 // ---- plukken: elke plant 1 voor 1, met een animatie van 2 seconden ----
 let PICK = null;
 const pickEl = document.createElement('div');
@@ -2404,21 +2496,23 @@ pickEl.style.cssText = 'position:fixed;left:50%;bottom:30%;transform:translateX(
 pickEl.innerHTML = '🌸 Plukken…<div style="height:8px;background:#222836;border-radius:4px;margin-top:6px;overflow:hidden"><i id="pickBar" style="display:block;height:100%;width:0;background:linear-gradient(90deg,#27e8ff,#7dffd2)"></i></div>';
 document.body.appendChild(pickEl);
 const pickDip = () => (PICK ? 0.8 * Math.sin(Math.PI * Math.min(1, PICK.t / 2)) : 0);
-function startBloem(k) { if (PICK || !plantReady(k)) return; PICK = { k, t: 0, fx: false }; sfx.click(); }
+const fld2 = () => (S.fld2 || (S.fld2 = {}));
+const vReady = (i) => fld2()[i] == null || fld2()[i] < lastReset();
+function startBloem(k, v) { if (PICK || !(v ? vReady : plantReady)(k)) return; PICK = { k, t: 0, fx: false, v: !!v }; sfx.click(); }
 function bloemFrame(dt) {
   if (!PICK) { pickEl.style.display = 'none'; return; }
-  const pl = plants[PICK.k];
-  if (!plantReady(PICK.k) || P.inside || P.inCar || P.heli || panelName || phoneOpen || Math.hypot(P.x - pl.x, P.z - pl.z) > 3.2) { pl.g.rotation.z = 0; PICK = null; pickEl.style.display = 'none'; return; }
+  const V = PICK.v, pl = (V ? vplants : plants)[PICK.k];
+  if (!(V ? vReady : plantReady)(PICK.k) || P.inside || P.inCar || P.heli || panelName || phoneOpen || Math.hypot(P.x - pl.x, P.z - pl.z) > 3.2) { pl.g.rotation.z = 0; PICK = null; pickEl.style.display = 'none'; return; }
   PICK.t += dt; const f = Math.min(1, PICK.t / 2);
   pl.g.rotation.z = Math.sin(PICK.t * 28) * 0.12 * f; pl.bloom.scale.setScalar(1 + 0.25 * f);
   pickEl.style.display = 'block'; const bar = $('pickBar'); if (bar) bar.style.width = f * 100 + '%';
   if (!PICK.fx && PICK.t > 1) { PICK.fx = true; sfx.step(); for (let j = 0; j < 4; j++) emit(pl.x, 0.6, pl.z, rnd(-1, 1), rnd(0.5, 2), rnd(-1, 1), 0.6, 0x7dffd2, 3); }
   if (PICK.t >= 2) {
     const k = PICK.k; pl.g.rotation.z = 0; pl.bloom.scale.setScalar(1); PICK = null; pickEl.style.display = 'none';
-    S.fld[k] = absMin(); pl.bloom.visible = false; addInv(S.bag, 'ing:bloem', 2); syncSlots(S.bag, S.bs, bagSlotsN()); sfx.good();
+    (V ? fld2() : S.fld)[k] = absMin(); pl.bloom.visible = false; addInv(S.bag, V ? 'ing:vloem' : 'ing:bloem', 2); syncSlots(S.bag, S.bs, bagSlotsN()); sfx.good();
     for (let j = 0; j < 8; j++) emit(pl.x, 0.8, pl.z, rnd(-1.5, 1.5), rnd(1, 3), rnd(-1.5, 1.5), 0.8, 0x7dffd2, 4);
-    const left = plants.filter((q, i) => plantReady(i)).length;
-    toast(left ? `🌸 +2 Dauwbloemen <span class="mini">(${S.bag['ing:bloem']} bij je · nog ${left} planten)</span>` : `🌸 +2 Dauwbloemen. <b>Het veld is leeg!</b> Om 15:00 groeit alles terug.`, 'good'); saveState();
+    const left = (V ? vplants : plants).filter((q, i) => (V ? vReady : plantReady)(i)).length, nm = V ? 'Vuurbloemen' : 'Dauwbloemen', ik = V ? 'ing:vloem' : 'ing:bloem', em = V ? '🌺' : '🌸';
+    toast(left ? `${em} +2 ${nm} <span class="mini">(${S.bag[ik]} bij je · nog ${left} planten)</span>` : `${em} +2 ${nm}. <b>Het veld is leeg!</b> Om 15:00 groeit alles terug.`, 'good'); saveState();
   }
 }
 function P_tuin() {
@@ -2444,32 +2538,42 @@ function heliInteract(out) {
     if (!PICK) for (let k = 0; k < plants.length; k++) if (plantReady(k)) { ready++; const d = Math.hypot(P.x - plants[k].x, P.z - plants[k].z); if (d < bd) { bd = d; best = k; } }
     if (best >= 0) out.push({ d: bd - 0.5, t: `🌸 Dauwbloemen plukken (${ready} planten klaar)`, run: () => startBloem(best) });
   }
+  if (islAt(P.x, P.z) === VIS && !P.inside) {
+    let best = -1, bd = 2.6, ready = 0;
+    if (!PICK) for (let k = 0; k < vplants.length; k++) if (vReady(k)) { ready++; const d = Math.hypot(P.x - vplants[k].x, P.z - vplants[k].z); if (d < bd) { bd = d; best = k; } }
+    if (best >= 0) out.push({ d: bd - 0.5, t: lvl() >= 9 ? `🌺 Vuurbloemen plukken (${ready} planten klaar)` : '🔒 Vuurbloemen plukken: je moet level 9 zijn', run: () => (lvl() >= 9 ? startBloem(best, true) : toast('🔒 Je moet level 9 zijn om de Vuurbloemen te plukken', 'bad')) });
+  }
 }
 function P_heli() {
   const L = lvl(), lock = L < HELILVL;
   let h = `<h2>🚁 Helikopter-dealer <button class="x" data-a="close">✕</button></h2><div class="sub">"Een echte helikopter, baas. Hij staat op het dak van je <b>Loods</b> (trap aan de zijkant) en je kunt hem landen op de platforms: je dak en het <b>Dauw-eiland</b>."</div>
     <div class="row" style="gap:6px;align-items:center;margin-bottom:10px"><span class="mini">Betalen met:</span><button class="btn ${payMode === 'pin' ? '' : 'alt'}" style="padding:5px 10px;font-size:12px" data-a="payMode" data-m="pin">💳 Pin ${eur(S.bank)}</button><button class="btn ${payMode === 'cash' ? '' : 'alt'}" style="padding:5px 10px;font-size:12px" data-a="payMode" data-m="cash">💵 Cash ${eur(S.cash)}</button></div>`;
   if (!S.heli) h += `<div class="card"><h3>🚁 Helikopter</h3><p>Vlieg over de hele stad en naar het eiland waar de <b>Diamanten Dauw</b>-bloemen groeien. De politie kan je in de lucht niets maken.</p><button class="btn big" data-a="heliBuy" ${lock || payAvail() < HELIPRICE ? 'disabled' : ''}>${lock ? '🔒 Level ' + HELILVL : 'Koop · ' + eur(HELIPRICE)}</button></div>`;
-  else h += `<div class="card"><h3>🚁 Jouw helikopter <span class="chip sel">van jou</span></h3><p>Hij staat nu op ${HC.pad === 'isl' ? PADS.isl.n : PADS.roof.n}.</p>${HC.pad === 'roof' ? '' : '<button class="btn" data-a="heliBack">Laat hem terugbrengen naar je dak (gratis)</button>'}</div>
+  else h += `<div class="card"><h3>🚁 Jouw helikopter <span class="chip sel">van jou</span></h3><p>Hij staat nu op ${(PADS[HC.pad] || PADS.roof).n}.</p>${HC.pad === 'roof' ? '' : '<button class="btn" data-a="heliBack">Laat hem terugbrengen naar je dak (gratis)</button>'}</div>
     <div class="card"><h3>Hoe werkt het?</h3><p>Op je dak: stap in met <b>E</b>, vlieg met <b>W/A/S/D</b>, <b>Spatie</b> omhoog en <b>Shift</b> omlaag. Landen kan alleen op een platform. Staat hij langer dan <b>5 seconden</b> leeg ergens anders, dan verdwijnt hij en staat hij weer op je dak.</p></div>`;
+  if (S.heli) h += S.heli2 ? `<div class="card"><h3>🚁 Level 2 <span class="chip sel">geüpgraded</span></h3><p>Sneller, klimt sneller en mag het luchtruim van het <b>Vulkaaneiland</b> 🌋 in. Daar groeien de <b>Vuurbloemen</b> voor <b>Vuurbloem</b> (kook je zelf vanaf level 9). Landen kan op het platform van het eiland.</p></div>`
+    : `<div class="card"><h3>🚁 Upgrade naar level 2</h3><p>Sneller vliegen en sneller klimmen. Alleen met level 2 mag je naar het <b>Vulkaaneiland</b> 🌋. Zonder deze upgrade staat er een <b>border</b> omheen en kom je er niet in.</p><button class="btn big" data-a="heliUp" ${payAvail() < HELI2PRICE ? 'disabled' : ''}>Upgrade · ${eur(HELI2PRICE)}</button></div>`;
   $('panel').innerHTML = h;
 }
 // ---- helikopter bellen: sta je op het eiland zonder heli, dan komt hij naar het eilandplatform ----
-const heliCanCall = () => S.heli && !P.heli && !P.inside && onIsland(P.x, P.z, 2) && HC.pad !== 'isl';
+const heliCanCall = () => S.heli && !P.heli && !P.inside && onIsland(P.x, P.z, 2) && HC.pad !== islPad();
 function heliCallHTML() {
   if (!S.heli || P.inside || !onIsland(P.x, P.z, 2)) return '';
   if (HC.call > 0) return `<div class="card"><h3>🚁 Helikopter onderweg</h3><p>Hij is over ongeveer ${Math.ceil(HC.call)} seconden op het platform van het eiland.</p></div>`;
-  if (HC.pad === 'isl') return '';
+  if (HC.pad === islPad()) return '';
   return `<div class="card"><h3>🚁 Helikopter bellen</h3><p>Sta je op het eiland zonder helikopter? Bel hem: hij komt na 10 seconden naar het landingsplatform.</p><button class="btn" data-a="heliCall">📞 Bel mijn helikopter</button></div>`;
 }
 function heliMiniWorld(ctx) {
   ctx.fillStyle = 'rgba(217,196,138,0.5)'; ctx.beginPath(); ctx.arc(ISL.x, ISL.z, ISL.r, 0, TAU); ctx.fill();
+  if (S.heli2) { ctx.fillStyle = 'rgba(80,66,60,0.6)'; ctx.beginPath(); ctx.arc(VIS.x, VIS.z, VIS.r, 0, TAU); ctx.fill(); ctx.fillStyle = '#ff5a1f'; ctx.beginPath(); ctx.arc(VOL.x, VOL.z, 8, 0, TAU); ctx.fill(); }
+  else { ctx.strokeStyle = 'rgba(255,60,60,0.8)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(VIS.x, VIS.z, VB, 0, TAU); ctx.stroke(); }
   ctx.fillStyle = '#4a1d6a'; ctx.fillRect(HELI.cx - 9, HELI.cz - 7, 18, 14);
 }
 function heliPins(pin) {
   pin(HELI.cx, HELI.cz + 6, '#ff2bd6', 6, true);
-  if (S.heli) { pin(PADS.roof.x, PADS.roof.z, '#ff2bd6', 4.5, false); if (!P.heli && HC.pad === 'isl') pin(HC.x, HC.z, '#fff', 5, true); }
+  if (S.heli) { pin(PADS.roof.x, PADS.roof.z, '#ff2bd6', 4.5, false); if (!P.heli && HC.pad !== 'roof') pin(HC.x, HC.z, '#fff', 5, true); }
   pin(PADS.isl.x, PADS.isl.z, '#7dffd2', 7, true);
+  if (S.heli2) pin(PADS.vol.x, PADS.vol.z, '#ff5a1f', 7, true);
 }
 // ---- pinautomaat naast de supermarkt: cash storten (witwassen) en opnemen ----
 const ATM = { x: MARKET.cx + 14.5, z: MARKET.cz + 9.8 };
@@ -2534,10 +2638,38 @@ function initMarket() {
 initMarket();
 let php = 100, hurtT = 0, armedChase = false, fireCd = 0, mouseDown = false, recoil = 0, noHit = 0;
 const tracers = [];
+// ---- wapen-upgrades (bij de wapenshop) ----
+const WUPG = {
+  sil: { n: 'Demper', e: '🔇', max: 1, f: [0.6], d: 'Veel minder lawaai: agenten merken je schoten alleen als ze vlakbij zijn.' },
+  dmg: { n: 'Meer schade', e: '💥', max: 3, f: [0.5, 1, 2], d: '+25% schade per niveau.' },
+  rate: { n: 'Sneller schieten', e: '⚡', max: 3, f: [0.4, 0.8, 1.5], d: '12% minder wachttijd tussen schoten per niveau.' },
+  aim: { n: 'Richtkijker', e: '🎯', max: 2, f: [0.3, 0.7], d: 'Preciezer: 30% minder spreiding en 15% meer bereik per niveau.' },
+  mag: { n: 'Groot magazijn', e: '📦', max: 2, f: [0.4, 0.9], d: 'Je kogels gaan langer mee: 20% / 35% kans dat een schot geen kogel kost.' },
+};
+const wLvl = (id, k) => ((S.wup || {})[id] || {})[k] || 0;
+const wCost = (id, k) => Math.max(250, Math.round(WEAPONS[id].price * WUPG[k].f[wLvl(id, k)] / 50) * 50);
+function gunUpHTML() {
+  const owned = Object.keys(WEAPONS).filter((id) => S.weapons[id]);
+  if (!owned.length) return '<div class="card" style="margin-top:10px"><h3>🔧 Wapen-upgrades</h3><p class="mini">Koop eerst een wapen, dan kun je hem hier upgraden.</p></div>';
+  return `<div class="card" style="margin-top:10px"><h3>🔧 Wapen-upgrades</h3><div class="mini" style="margin-bottom:8px">Je betaalt met ${payMode === 'pin' ? 'pin (bank)' : 'cash'} (kies bovenin). Upgrades blijven bij je wapen, ook als je hem kwijtraakt en opnieuw koopt.</div>` + owned.map((id) => {
+    const W = WEAPONS[id];
+    return `<div style="margin-bottom:12px"><b>${W.e} ${W.n}</b>` + Object.keys(WUPG).map((k) => {
+      const Q = WUPG[k], l = wLvl(id, k), maxed = l >= Q.max, c = maxed ? 0 : wCost(id, k);
+      return `<div class="sgrow"><span>${Q.e} ${Q.n} <span class="mini">${'●'.repeat(l)}${'○'.repeat(Q.max - l)}</span><br><span class="mini">${Q.d}</span></span>${maxed ? '<b class="good">Max ✓</b>' : `<button class="btn" style="padding:5px 10px;font-size:12px" data-a="wUp" data-w="${id}" data-k="${k}" ${payAvail() < c ? 'disabled' : ''}>${eur(c)}</button>`}</div>`;
+    }).join('') + '</div>';
+  }).join('') + '</div>';
+}
+actions.wUp = (d) => {
+  const id = d.w, k = d.k; if (!WEAPONS[id] || !WUPG[k] || !S.weapons[id]) return;
+  const l = wLvl(id, k); if (l >= WUPG[k].max) return;
+  if (!payNow(wCost(id, k))) return;
+  S.wup = S.wup || {}; S.wup[id] = S.wup[id] || {}; S.wup[id][k] = l + 1;
+  sfx.cash(); toast(`🔧 ${WUPG[k].e} ${WUPG[k].n} (niveau ${l + 1}) voor je ${WEAPONS[id].n}`, 'good'); saveState(); rerender();
+};
 const weaponOwned = () => Object.keys(WEAPONS).filter((k) => S.weapons[k]);
 const curWeapon = () => { const k = S.bs[hotSel]; return isGun(k) && S.bag[k] ? k.slice(4) : null; };
 function cycleWeapon() { /* wapens kies je nu via je hotbar (1-5) */ }
-function P_guns() { shopCtx = gunCtx; P_store('🔫 Wapenshop', '"Geen vragen, wel cash." <b>Sleep</b> een wapen of kogels van <b>rechts naar links</b> naar je tas om te kopen (of Shift+klik). Kogels koop je los, kies het aantal in het midden. Zet je wapen daarna in je <b>hotbar</b> (eerste 5 vakjes) en kies het met 1-5. Schiet je op de politie, dan krijg je meteen 5 sterren!', false); }
+function P_guns() { shopCtx = gunCtx; P_store('🔫 Wapenshop', '"Geen vragen, wel cash." <b>Sleep</b> een wapen of kogels van <b>rechts naar links</b> naar je tas om te kopen (of Shift+klik). Kogels koop je los, kies het aantal in het midden. Zet je wapen daarna in je <b>hotbar</b> (eerste 5 vakjes) en kies het met 1-5. Schiet je op de politie, dan krijg je meteen 5 sterren!', false); $('panel').insertAdjacentHTML('beforeend', gunUpHTML()); }
 
 // ---- schieten ----
 function gunViewmodel() {
@@ -2587,26 +2719,28 @@ function tryShoot() {
   const id = curWeapon(); if (!id || fireCd > 0 || !playing) return; const W = WEAPONS[id];
   if (P.inside || P.inCar || P.heli || panelName || phoneOpen || pauseOv || busting) return;
   if (!(ammoOf(id) > 0)) { toast('Geen kogels meer! Koop er bij de wapenshop.', 'bad'); fireCd = 0.6; sfx.click(); return; }
-  addInv(S.bag, 'amo:' + id, -1); fireCd = W.rate; recoil = 1; sfx.shot(id); shake = Math.max(shake, id === 'shotgun' ? 0.35 : 0.14);
+  const sil = wLvl(id, 'sil') > 0, aim = wLvl(id, 'aim'), dm = W.dmg * (1 + 0.25 * wLvl(id, 'dmg')), rng = W.range * (1 + 0.15 * aim), spr = W.spread * (1 - 0.3 * aim);
+  if (Math.random() >= [0, 0.2, 0.35][wLvl(id, 'mag')]) addInv(S.bag, 'amo:' + id, -1);
+  fireCd = W.rate * (1 - 0.12 * wLvl(id, 'rate')); recoil = 1; if (sil) tone(260, 0.07, 'square', 0.025, -90); else sfx.shot(id); shake = Math.max(shake, (id === 'shotgun' ? 0.35 : 0.14) * (sil ? 0.6 : 1));
   const ox = P.x, oy = 1.68 + P.y, oz = P.z, rx = Math.cos(P.yaw), rz = -Math.sin(P.yaw);
   let hitCop = false, hitOther = false, kills = [];
   for (let k = 0; k < W.pellets; k++) {
-    const yaw = P.yaw + (Math.random() - 0.5) * W.spread * 2, pit = P.pitch + (Math.random() - 0.5) * W.spread * 2;
+    const yaw = P.yaw + (Math.random() - 0.5) * spr * 2, pit = P.pitch + (Math.random() - 0.5) * spr * 2;
     const dx = -Math.sin(yaw) * Math.cos(pit), dy = Math.sin(pit), dz = -Math.cos(yaw) * Math.cos(pit);
-    const r = rayTargets(ox, oy, oz, dx, dy, dz, W.range); let s = r ? r.wall : W.range;
+    const r = rayTargets(ox, oy, oz, dx, dy, dz, rng); let s = r ? r.wall : rng;
     if (r && r.best) {
-      s = r.best.s; const w = r.best.w; w.hp = (w.hp == null ? (w.kind === 'cop' ? 5 : w.kind === 'ped' ? 1 : 2) : w.hp) - W.dmg; if (w.kind === 'cop' || w.kind === 'fcop') hitCop = true; else hitOther = true;
+      s = r.best.s; const w = r.best.w; w.hp = (w.hp == null ? (w.kind === 'cop' ? 5 : w.kind === 'ped' ? 1 : 2) : w.hp) - dm; if (w.kind === 'cop' || w.kind === 'fcop') hitCop = true; else hitOther = true;
       if (w.hp <= 0 && !kills.includes(w)) kills.push(w);
     }
     if (k < 3) {
-      const a = new THREE.Vector3(ox + dx * 0.8 + rx * 0.2, oy - 0.15, oz + dz * 0.8 + rz * 0.2), b = new THREE.Vector3(ox + dx * Math.min(s, W.range), oy + dy * Math.min(s, W.range), oz + dz * Math.min(s, W.range));
+      const a = new THREE.Vector3(ox + dx * 0.8 + rx * 0.2, oy - 0.15, oz + dz * 0.8 + rz * 0.2), b = new THREE.Vector3(ox + dx * Math.min(s, rng), oy + dy * Math.min(s, rng), oz + dz * Math.min(s, rng));
       const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([a, b]), new THREE.LineBasicMaterial({ color: 0xffe9a0, transparent: true, opacity: 0.9, fog: false }));
       scene.add(ln); tracers.push({ ln, life: 0.07 });
     }
   }
   if (hitCop) { sfx.hit(); heat = 100; armedChase = true; }
   else if (hitOther) sfx.hit();
-  else { let near = false; for (const c of cops.concat(footCops)) if (Math.hypot(c.x - P.x, c.z - P.z) < 80) near = true; if (near) { heat = Math.max(heat, 100); armedChase = true; } else heat = Math.min(100, Math.max(heat, 0) + 10); }
+  else { let near = false; for (const c of cops.concat(footCops)) if (Math.hypot(c.x - P.x, c.z - P.z) < (sil ? 22 : 80)) near = true; if (near) { heat = Math.max(heat, 100); armedChase = true; } else heat = Math.min(100, Math.max(heat, 0) + (sil ? 3 : 10)); }
   for (const w of kills) { if (w.kind === 'ped') killPed(w); else killCop(w); }
   if (!(ammoOf(id) > 0)) toast('🔫 Je laatste kogel is op!', 'bad');
 }
@@ -2732,6 +2866,7 @@ const DRUGS = {
   pulse: { dur: 45, add: 0.30, decay: 0.009, e: '💊', eff: 'Veerkracht: je springt veel hoger en ziet beter in het donker', jump: 1.5, night: true, death: 'Je lichaam raakte oververhit en gaf het op.' },
   sneeuw: { dur: 40, add: 0.40, decay: 0.007, e: '❄️', eff: 'Focus: je rent 15% sneller en zakkenrollen wordt makkelijker (groter groen stukje)', foot: 1.15, pocket: 1.5, death: 'Je neus bloedde, je hart sloeg over en alles werd wit.' },
   dauw: { dur: 45, add: 0.5, decay: 0.005, e: '💠', eff: 'Kristalhelder: je rent 20% sneller, springt hoger en klanten betalen 40% meer', foot: 1.2, jump: 1.3, price: 1.4, death: 'Alles werd glashelder, toen donker. Dit is het sterkste spul van de stad.' },
+  vuur: { dur: 45, add: 0.55, decay: 0.005, e: '🌋', eff: 'Vuurgeest: je rent 25% sneller, rijdt 10% sneller en klanten betalen 60% meer', foot: 1.25, car: 1.1, price: 1.6, death: 'Je bloed leek te koken. Dit is het heetste spul dat er bestaat.' },
   nevel: { dur: 40, add: 0.45, decay: 0.006, e: '✨', eff: 'Gouden touch: klanten betalen 25% meer', price: 1.25, death: 'Je viel plots neer. Dit spul is veel te sterk.' },
 };
 const drug = { act: null, t: 0, dur: 0, dose: {} };
@@ -2864,6 +2999,7 @@ function moveFoot(dt) {
     if (groundY(P.x, oz, P.y) - P.y <= 0.55) { P.z = oz; P.vz = 0; } else if (groundY(ox, P.z, P.y) - P.y <= 0.55) { P.x = ox; P.vx = 0; } else { P.x = ox; P.z = oz; P.vx = P.vz = 0; }
   }
   const gy = P.inside ? 0 : groundY(P.x, P.z, P.y);
+  if (!P.inside && P.vy <= 0 && P.y > gy && P.y - gy < 0.6 && volH(P.x, P.z) > 0.01) { P.y = gy; P.vy = 0; }   // de helling van de vulkaan af lopen zonder te 'vallen'
   if (i.hand && P.y <= gy + 0.001) { P.vy = 6.2 * dfx('jump'); sfx.step(); }
   P.vy -= 20 * dt; P.y += P.vy * dt;
   if (!P.inside) { if (P.y > gy + 0.02) P.pk = Math.max(P.pk || 0, P.y); else P.pk = P.y; }
@@ -2874,7 +3010,7 @@ function moveFoot(dt) {
     P.x = cor ? clamp(P.x, IX - 1.15, IX + 1.15) : clamp(P.x, IX - LABGEO.W + 0.5, IX + LABGEO.W - 0.5);
     P.z = clamp(P.z, -LABGEO.D + 0.5, cor ? LABGEO.D + 1.6 : LABGEO.D - 0.5);
   }
-  else if (onIsland(P.x, P.z, 3)) { const dx = P.x - ISL.x, dz = P.z - ISL.z, d = Math.hypot(dx, dz); if (d > ISL.r - 1) { P.x = ISL.x + dx / d * (ISL.r - 1); P.z = ISL.z + dz / d * (ISL.r - 1); } }
+  else if (islAt(P.x, P.z, 3)) { const I = islAt(P.x, P.z, 3), dx = P.x - I.x, dz = P.z - I.z, d = Math.hypot(dx, dz); if (d > I.r - 1) { P.x = I.x + dx / d * (I.r - 1); P.z = I.z + dz / d * (I.r - 1); } }
   else { pushOut(P, 0.45, colliders); P.x = clamp(P.x, -EDGE, EDGE); P.z = clamp(P.z, -EDGE, EDGE); }
   const spd = Math.hypot(P.vx, P.vz);
   P.bob += spd * dt * 1.9; P.stepT -= dt * spd;
@@ -3028,11 +3164,11 @@ function potsFrame(dt) {
   for (let i = 0; i < Math.min(U('cook'), potCount()); i++) if (!S.pots[i] && S.recipe && !S.cookRest && S.lab.has.pot) autoStart(i);
 }
 const wildNeed = (prod) => (INGS[BASE[prod]] && INGS[BASE[prod]].wild ? batchUnits() : 0);   // Diamanten Dauw heeft eilandbloemen nodig
-const wildHave = () => (S.bag['ing:bloem'] || 0) + (S.stash['ing:bloem'] || 0);
-function wildTake(n) { const b = Math.min(n, S.bag['ing:bloem'] || 0); addInv(S.bag, 'ing:bloem', -b); if (n - b > 0) addInv(S.stash, 'ing:bloem', -(n - b)); syncAll(); }
+const wildHave = (prod) => { const k = 'ing:' + BASE[prod]; return (S.bag[k] || 0) + (S.stash[k] || 0); };
+function wildTake(prod, n) { const k = 'ing:' + BASE[prod], b = Math.min(n, S.bag[k] || 0); addInv(S.bag, k, -b); if (n - b > 0) addInv(S.stash, k, -(n - b)); syncAll(); }
 function canCook(prod, adds) {
   if (S.cash < recipeCost(prod, adds)) return false;
-  return wildNeed(prod) <= wildHave();
+  return wildNeed(prod) <= wildHave(prod);
 }
 function recipeCost(prod, adds) { return batchUnits() * (PRODUCTS[prod].cost + adds.reduce((a, k) => a + ADDS[k].cost, 0)); }
 function startPot(i, prod, adds, q) {
@@ -3085,6 +3221,10 @@ actions.heliCall = () => {
 actions.heliBuy = () => {
   if (S.heli || lvl() < HELILVL || !payNow(HELIPRICE)) return;
   S.heli = true; placeHeli('roof'); HC.mesh.visible = true; sfx.buy(); toast('🚁 Helikopter gekocht! Hij staat op het dak van je Loods (trap aan de zijkant).', 'good'); saveState(); rerender();
+};
+actions.heliUp = () => {
+  if (!S.heli || S.heli2 || !payNow(HELI2PRICE)) return;
+  S.heli2 = true; sfx.buy(); toast('🚁 Helikopter level 2! Sneller, en het <b>Vulkaaneiland</b> 🌋 is nu open voor je.', 'good'); saveState(); rerender();
 };
 actions.heliBack = () => { if (!S.heli || P.heli) return; placeHeli('roof'); sfx.buy(); toast('🚁 Je helikopter staat weer op je dak', 'good'); saveState(); rerender(); };
 
@@ -3208,7 +3348,7 @@ actions.cAdd = (d) => { const i = cookUI.adds.indexOf(d.k); if (i >= 0) cookUI.a
 actions.cStart = () => startMG();
 actions.cCollect = (d) => { collectPot(+d.i); rerender(); };
 function startMG() {
-  if (!canCook(cookUI.prod, cookUI.adds)) { toast(wildNeed(cookUI.prod) > wildHave() ? `🌸 Je hebt ${wildNeed(cookUI.prod)} Dauwbloemen nodig (van het eiland)` : 'Niet genoeg geld', 'bad'); return; }
+  if (!canCook(cookUI.prod, cookUI.adds)) { toast(wildNeed(cookUI.prod) > wildHave(cookUI.prod) ? `${INGS[BASE[cookUI.prod]].e} Je hebt ${wildNeed(cookUI.prod)} ${INGS[BASE[cookUI.prod]].n} nodig (van het eiland)` : 'Niet genoeg geld', 'bad'); return; }
   mg = { round: 0, pos: 0, dir: 1, hits: 0, res: [], zone: 0.5, w: 0.26, wait: 0, done: false };
   mgNewRound(); cookUI.mode = 'game'; rerender();
 }
@@ -3234,7 +3374,7 @@ actions.mgStop = () => {
 function mgFinish() {
   mg.done = true;
   const q = clamp(Math.round(1 + mg.hits + U('quality') * 0.34 + 0.5 * labTier()), 1, 5), cost = recipeCost(cookUI.prod, cookUI.adds);
-  S.cash -= cost; if (wildNeed(cookUI.prod)) wildTake(wildNeed(cookUI.prod)); startPot(cookUI.pot, cookUI.prod, cookUI.adds, q); saveState();
+  S.cash -= cost; if (wildNeed(cookUI.prod)) wildTake(cookUI.prod, wildNeed(cookUI.prod)); startPot(cookUI.pot, cookUI.prod, cookUI.adds, q); saveState();
   $('panel').innerHTML = `<h2>✅ Batch gestart</h2><div class="card"><div style="font-size:42px;text-align:center" class="stars">${'★'.repeat(q)}<span style="opacity:0.25">${'★'.repeat(5 - q)}</span></div><div style="text-align:center;font-weight:900;font-size:18px">${QNAME[q]} kwaliteit</div><div class="mini" style="text-align:center;margin-top:6px">${batchUnits()}× ${PRODUCTS[cookUI.prod].n} kookt nu (${fmtT(cookTime())})</div></div><button class="btn big" data-a="cBack">Verder</button>`;
   mg = null; cookUI.mode = 'list';
 }
@@ -3443,7 +3583,7 @@ function tunnelFrame(dt) {
   if (!now && tunWas) toast('🛣️ Je komt uit de tunnel.', 'msg');
   tunWas = now; tunLight.position.set(h.x, pY() + 4, h.z); tunLight.intensity += ((pY() < -0.4 && !P.inside && !P.heli ? 2.2 : 0) - tunLight.intensity) * Math.min(1, dt * 6);
 }
-function dieWater() {
+function dieWater(lava) {
   if (busting) return; busting = true; sfx.bad(); shake = 1;
   let lost = 0; const cash = Math.round(S.cash * 0.2);
   for (const k of Object.keys(S.bag)) {
@@ -3461,7 +3601,7 @@ function dieWater() {
     S.tm += 240; for (const o of orders.slice()) if (o.state === 'active') dropOrder(o);
     saveState(); busting = false; $('fade').style.opacity = 0;
     openPanel('busted', () => {
-      $('panel').innerHTML = `<h2>🌊 Verdronken</h2><div class="sub">Je reed of liep het water in. Je wordt wakker in je eigen huis.</div>
+      $('panel').innerHTML = `<h2>${lava ? '🔥 Verbrand' : '🌊 Verdronken'}</h2><div class="sub">${lava ? 'Je liep de lava van de vulkaan in.' : 'Je reed of liep het water in.'} Je wordt wakker in je eigen huis.</div>
         <div class="card"><div class="sgrow"><span>💵 Cash kwijt (20%)</span><b class="bad">-${eur(cash)}</b></div><div class="sgrow"><span>Spullen uit je tas kwijt (20%)</span><b class="bad">${lost} stuks</b></div>
         <div class="sgrow"><span>Wapens</span><b class="good">Behouden ✓</b></div><div class="sgrow"><span>Voorraad in je kast</span><b class="good">Veilig ✓</b></div></div>
         <button class="btn big" data-a="close">Verder</button>`;
@@ -4368,6 +4508,6 @@ buildCar(); setLabTier(0); hudFrame();
 if (location.hash === '#debug') window.__s2 = { startHigh, makeHuman, HIGHS, camLook, P_bed, P_atm, bust, portalRT, renderer, lp: () => labPortal && { vis: labPortal.visible, y: labPortal.position.toArray(), p: labPortal.parent && labPortal.parent.type, rtw: portalRT.width }, setHeat: (v) => { heat = v; }, doors, colliders, labHouses, enterLab, kokMissingNow: () => (S.recipe ? kokMissing(S.recipe) : []), payReceive, bagCapNow: () => bagCap(), rob, phpNow: () => php, tryShoot, heatNow: () => heat, interactables, labBoxes, dealerNPCs, peds, drug, useDrug, cookNPCs, labItems, IXv: () => IX, get S() { return S; }, P, C, orders, cops, footCops, traffic, actions, keys, openPanel, openDeal, newOrder, acceptOrder, start, bust, THREE, scene, camera, renderer, get heat() { return heat; }, set heat(v) { heat = v; }, get chase() { return chase; }, setRain(v) { rain = rainTarget = v; rainT = 999; }, buildCar, parkCar, labItemsRefresh, setLabTier, enterLab, leaveLab, enterCar, exitCar, P_cook, cookUI, gain, addXP, saveState, orderList: () => orders, interactables };
 requestAnimationFrame(frame);
   </script>
-  <script type="module" src="../auth.js?v=70122170f7"></script>
+  <script type="module" src="../auth.js?v=d6a1a6236b"></script>
 </body>
 </html>
