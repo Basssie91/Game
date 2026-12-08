@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="nl">
 <head>
-<meta name="site-build" content="343eb78438">
+<meta name="site-build" content="bb87cf61c2">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>Schedule 2 · Game Arcade</title>
@@ -2032,17 +2032,51 @@ function heliFloor(x, z) {
   for (const b of colliders) if (x > b.x0 - 1 && x < b.x1 + 1 && z > b.z0 - 1 && z < b.z1 + 1) { const h = b.h !== undefined ? b.h : NOH; if (h > f) f = h; }
   return f;
 }
-function makeHeli() {
-  const g = new THREE.Group(), body = new THREE.MeshStandardMaterial({ color: 0x1d2030, roughness: 0.35, metalness: 0.7 }), acc = emis(0xff2bd6, 1.3), dk = plain(0x0c0d12, 0.5, 0.6);
-  const fus = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 12), body); fus.scale.set(1.25, 1.15, 2.5); fus.position.y = 1.7; g.add(fus);
-  const can = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), glassMat); can.scale.set(1.0, 0.85, 1.45); can.position.set(0, 1.95, 1.4); g.add(can);
-  box(0.46, 0.46, 4.6, body, 0, 2.0, -4.0, g); box(0.12, 1.3, 0.9, body, 0, 2.7, -6.1, g);
-  for (const sx of [-1, 1]) box(0.06, 0.16, 5.4, acc, sx * 1.42, 1.55, -0.2, g);
+function makeHeli() {   // gevechtshelikopter-look, maar zonder wapens
+  const g = new THREE.Group(), body = new THREE.MeshStandardMaterial({ color: 0x2b313d, roughness: 0.4, metalness: 0.55 }), body2 = new THREE.MeshStandardMaterial({ color: 0x171a23, roughness: 0.5, metalness: 0.6 });
+  const acc = emis(0xff2bd6, 1.3), dk = plain(0x0c0d12, 0.5, 0.6), glow = emis(0xff8a2b, 2.2);
+  const frus = (len, rBack, rFront, sx, sy, mat, x, y, z) => {   // vierkante, taps toelopende vorm langs de z-as (neus = +z)
+    const geo = new THREE.CylinderGeometry(rFront, rBack, len, 4, 1); geo.rotateY(Math.PI / 4); geo.rotateX(Math.PI / 2);
+    const m = new THREE.Mesh(geo, mat); m.scale.set(sx, sy, 1); m.position.set(x, y, z); g.add(m); return m;
+  };
+  const cyl = (r0, r1, len, mat, x, y, z, axis = 'z', seg = 12) => {
+    const geo = new THREE.CylinderGeometry(r1, r0, len, seg); if (axis === 'z') geo.rotateX(Math.PI / 2); else if (axis === 'x') geo.rotateZ(Math.PI / 2);
+    const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m;
+  };
+  const ball = (r, sx, sy, sz, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), mat); m.scale.set(sx, sy, sz); m.position.set(x, y, z); g.add(m); return m; };
+  // romp, neus en staartboom
+  const s = 0.7071;
+  frus(3.2, s, s, 1.3, 1.35, body, 0, 1.75, 0.0);
+  frus(1.9, s, 0.32, 1.3, 1.05, body, 0, 1.58, 2.55);
+  frus(2.2, 0.5, s, 1.0, 1.15, body, 0, 1.85, -2.65);
+  frus(3.6, 0.2, 0.46, 0.95, 0.9, body, 0, 2.05, -5.55);
+  box(1.0, 0.45, 2.2, body2, 0, 2.5, -1.0, g);                                   // rugbult
+  // dubbele cockpit (schutter voor, piloot achter)
+  ball(1, 0.52, 0.42, 0.95, glassMat, 0, 2.0, 2.05); ball(1, 0.56, 0.5, 1.0, glassMat, 0, 2.5, 0.65);
+  box(0.06, 0.06, 1.6, dk, 0, 2.28, 1.75, g); box(1.0, 0.05, 0.05, dk, 0, 2.42, 1.2, g);
+  // sensorbol onder de neus (alleen een camera, geen wapen)
+  ball(0.3, 1, 1, 1, dk, 0, 1.18, 3.15); box(0.14, 0.14, 0.05, emis(0xff2bd6, 2), 0, 1.18, 3.44, g);
+  // korte vleugels, zonder wapens
+  box(4.4, 0.1, 1.0, body2, 0, 1.6, 0.25, g);
+  for (const sx of [-1, 1]) { box(0.1, 0.22, 1.0, body, sx * 2.2, 1.7, 0.25, g); box(0.12, 0.12, 0.2, sx < 0 ? emis(0xff2020, 2) : emis(0x39ff88, 2), sx * 2.24, 1.7, 0.9, g); box(0.05, 0.05, 0.9, acc, sx * 1.2, 1.66, 0.25, g); }
+  // twee motoren met uitlaat
+  for (const sx of [-1, 1]) {
+    cyl(0.42, 0.42, 2.4, body2, sx * 0.78, 2.55, -0.6); cyl(0.0, 0.34, 0.3, dk, sx * 0.78, 2.55, 0.65);
+    cyl(0.3, 0.2, 0.5, dk, sx * 0.78, 2.55, -1.95); const gl = new THREE.Mesh(new THREE.CircleGeometry(0.16, 10), glow); gl.rotation.y = Math.PI; gl.position.set(sx * 0.78, 2.55, -2.22); g.add(gl);
+    box(0.04, 0.12, 2.6, acc, sx * 0.67, 1.75, 0.0, g);                          // lichtstreep langs de romp
+  }
+  // rotor
+  cyl(0.2, 0.2, 0.7, dk, 0, 3.15, -0.6, 'y', 10);
+  const rotor = new THREE.Group(); rotor.position.set(0, 3.55, -0.6);
+  rotor.add(new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.14, 12), dk));
+  box(10.6, 0.05, 0.42, dk, 0, 0.02, 0, rotor); box(0.42, 0.05, 10.6, dk, 0, 0.02, 0, rotor); for (const sx of [-1, 1]) { box(0.7, 0.06, 0.43, acc, sx * 5.0, 0.03, 0, rotor); box(0.43, 0.06, 0.7, acc, 0, 0.03, sx * 5.0, rotor); }
+  g.add(rotor);
+  // staart: vin, stabilisator, staartrotor
+  box(0.1, 1.5, 1.2, body, 0, 2.85, -6.95, g); box(0.1, 0.25, 0.5, body, 0, 3.7, -7.15, g); box(2.4, 0.08, 0.75, body2, 0, 2.2, -6.6, g);
+  const tr = new THREE.Group(); tr.position.set(0.2, 2.95, -7.2); box(0.05, 1.7, 0.16, dk, 0, 0, 0, tr); box(0.05, 0.16, 1.7, dk, 0, 0, 0, tr); g.add(tr);
+  box(0.16, 0.16, 0.16, emis(0xff2020, 2), 0, 3.85, -7.2, g); box(0.2, 0.1, 0.2, emis(0xffffff, 2), 0, 1.0, -0.3, g);
+  // landingsgestel (ski's)
   for (const sx of [-1, 1]) { box(0.12, 0.12, 5.4, dk, sx * 1.15, 0.06, 0.2, g); box(0.1, 1.0, 0.1, dk, sx * 1.05, 0.62, 1.3, g); box(0.1, 1.0, 0.1, dk, sx * 1.05, 0.62, -0.9, g); }
-  box(0.28, 0.6, 0.28, dk, 0, 3.15, 0, g);
-  const rotor = new THREE.Group(); rotor.position.set(0, 3.5, 0); box(9.8, 0.06, 0.4, dk, 0, 0, 0, rotor); box(0.4, 0.06, 9.8, dk, 0, 0, 0, rotor); g.add(rotor);
-  const tr = new THREE.Group(); tr.position.set(0.3, 2.7, -6.2); box(0.05, 1.7, 0.16, dk, 0, 0, 0, tr); box(0.05, 0.16, 1.7, dk, 0, 0, 0, tr); g.add(tr);
-  box(0.2, 0.2, 0.2, emis(0xff2020, 2), 0, 3.4, -6.3, g); box(0.2, 0.2, 0.2, emis(0x39ff88, 2), 1.3, 1.6, 0.4, g);
   g.userData.rotor = rotor; g.userData.tr = tr; g.rotation.order = 'YXZ'; return g;
 }
 const HC = { x: PADS.roof.x, y: PADS.roof.y, z: PADS.roof.z, hd: Math.PI, vx: 0, vz: 0, vy: 0, alt: 0, empty: 0, rot: 0, pad: 'roof', mesh: null, tilt: 0, roll: 0, call: 0 };
@@ -4223,6 +4257,6 @@ buildCar(); setLabTier(0); hudFrame();
 if (location.hash === '#debug') window.__s2 = { startHigh, makeHuman, HIGHS, camLook, P_bed, P_atm, bust, portalRT, renderer, lp: () => labPortal && { vis: labPortal.visible, y: labPortal.position.toArray(), p: labPortal.parent && labPortal.parent.type, rtw: portalRT.width }, setHeat: (v) => { heat = v; }, doors, colliders, labHouses, enterLab, kokMissingNow: () => (S.recipe ? kokMissing(S.recipe) : []), payReceive, bagCapNow: () => bagCap(), rob, phpNow: () => php, tryShoot, heatNow: () => heat, interactables, labBoxes, dealerNPCs, peds, drug, useDrug, cookNPCs, labItems, IXv: () => IX, get S() { return S; }, P, C, orders, cops, footCops, traffic, actions, keys, openPanel, openDeal, newOrder, acceptOrder, start, bust, THREE, scene, camera, renderer, get heat() { return heat; }, set heat(v) { heat = v; }, get chase() { return chase; }, setRain(v) { rain = rainTarget = v; rainT = 999; }, buildCar, parkCar, labItemsRefresh, setLabTier, enterLab, leaveLab, enterCar, exitCar, P_cook, cookUI, gain, addXP, saveState, orderList: () => orders, interactables };
 requestAnimationFrame(frame);
   </script>
-  <script type="module" src="../auth.js?v=343eb78438"></script>
+  <script type="module" src="../auth.js?v=bb87cf61c2"></script>
 </body>
 </html>

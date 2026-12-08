@@ -1,10 +1,14 @@
 {
- "build": "343eb78438",
- "note": "Verversen binnen 1 minuut",
+ "build": "bb87cf61c2",
+ "note": "Schedule 2: nieuwe helikopter",
  "log": [
   {
    "d": "2026-12-04",
    "items": [
+    {
+     "t": "🚁 Schedule 2: de helikopter is veel mooier! Een stoere gevechtshelikopter met dubbele cockpit, korte vleugels, twee motoren, vin met staartrotor en een grote rotor, maar zonder wapens",
+     "g": "schedule2"
+    },
     {
      "t": "🔄 Na een update heb je nog maar 1 minuut (in plaats van 5) om te verversen. Daarna ververst de site vanzelf"
     },
