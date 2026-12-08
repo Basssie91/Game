@@ -1182,7 +1182,7 @@ const RN = (() => {
     if (changed && IS_HUB && window.renderRecords) window.renderRecords();
   }
   setTimeout(check, 2500);
-  setInterval(check, 15000);
+  setInterval(check, 60000);
   addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
   // losse melding (bijv. 'kies een nieuwe naam')
   function notice(title, text, href, label) {
