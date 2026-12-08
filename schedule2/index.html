@@ -1428,9 +1428,12 @@ function placeOnEdge(w, ia, ja, ib, jb) {
   w.x = nodeC(ia) - dz * w.lane + dx * d; w.z = nodeC(ja) + dx * w.lane + dz * d;
   w.hd = Math.atan2(dx, dz); w.tgt = laneTarget(ia, ja, ib, jb, w.lane);
 }
-function randomEdge(w) { const i = rint(0, 6), j = rint(0, 6), n = pick(nbrs(i, j)); placeOnEdge(w, i, j, n[0], n[1]); }
+function randomEdge(w) { const i = rint(0, 6), j = rint(0, 6); let nb = nbrs(i, j); if (isCopW(w)) { const nr = nb.filter((n) => !isRingEdge([i, j], n)); if (nr.length) nb = nr; } const n = pick(nb); placeOnEdge(w, i, j, n[0], n[1]); }
+const isRingEdge = (a, b) => (a[0] === b[0] && (a[0] === 0 || a[0] === 6)) || (a[1] === b[1] && (a[1] === 0 || a[1] === 6));   // de ringweg met de tunnels
+const isCopW = (w) => w.kind === 'cop' || w.kind === 'fcop';
 function nextEdge(w) {
-  const [bi, bj] = w.b, [ai, aj] = w.a, all = nbrs(bi, bj);
+  const [bi, bj] = w.b, [ai, aj] = w.a; let all = nbrs(bi, bj);
+  if (isCopW(w) && w.mode !== 'chase') { const nr = all.filter((n) => !isRingEdge([bi, bj], n)); if (nr.length) all = nr; }   // agenten patrouilleren niet door de tunnels
   const opts = all.filter((n) => !(n[0] === ai && n[1] === aj)), dx = bi - ai, dz = bj - aj;
   let nx;
   const straight = opts.find((n) => n[0] - bi === dx && n[1] - bj === dz);
@@ -1870,12 +1873,12 @@ function renderPhoneDot() { const n = orders.filter((o) => o.state === 'offer').
 
 // ================= Politie en opvallen =================
 function setPatrol(c) {
-  if (c.kind === 'cop' || c.kind === 'fcop') { const [i, j] = nearestNode(c.x, c.z), n = pick(nbrs(i, j)); c.a = [i, j]; c.b = n; c.tgt = laneTarget(i, j, n[0], n[1], c.lane); }
+  if (c.kind === 'cop' || c.kind === 'fcop') { const [i, j] = nearestNode(c.x, c.z), nb0 = nbrs(i, j), nb1 = nb0.filter((q) => !isRingEdge([i, j], q)), n = pick(nb1.length ? nb1 : nb0); c.a = [i, j]; c.b = n; c.tgt = laneTarget(i, j, n[0], n[1], c.lane); }
   c.mode = 'patrol'; c.rev = 0;
 }
 function policeLogic(dt) {
   const pp = here();
-  if (P.inside || (P.heli && HC.alt > 6) || inTunnel()) {
+  if (P.inside || (P.heli && HC.alt > 6)) {
     heat = Math.max(0, heat - 16 * dt * dfx('cool')); susp = 0; caughtT = 0;
     for (const c of cops.concat(footCops)) if (c.mode === 'chase') setPatrol(c);
     chase = false; return;
@@ -2633,7 +2636,7 @@ function entitiesFrame(dt, tNow) {
     w.mesh.visible = dist2(w.x, w.z, pp.x, pp.z) < 260 * 260;
   }
   for (const w of cops) {
-    if (w.mode === 'chase') chaseCar(w, dt, pp); else { stepRoadCar(w, dt, pcar ? cars.concat([pcar]) : cars); w.spd = Math.max(w.spd, 0); }
+    if (w.mode === 'chase') chaseCar(w, dt, tunTarget(w, pp)); else { stepRoadCar(w, dt, pcar ? cars.concat([pcar]) : cars); w.spd = Math.max(w.spd, 0); }
     wrapPos(w); w.mesh.visible = dist2(w.x, w.z, pp.x, pp.z) < 260 * 260;
     const lit = w.mode === 'chase' || fl; const u = w.mesh.userData;
     u.sR.material.opacity = lit && fl ? 1 : 0.15; u.sB.material.opacity = lit && !fl ? 1 : 0.15;
@@ -2642,7 +2645,7 @@ function entitiesFrame(dt, tNow) {
   for (const w of peds) { if (!w.frozen) stepWalker(w, dt); wrapPos(w); animHuman(w.mesh, tNow, w.frozen ? 0 : w.spd); w.mesh.visible = dist2(w.x, w.z, pp.x, pp.z) < 170 * 170; }
   for (const w of footCops) {
     if (w.mode === 'chase') {
-      const dx = pp.x - w.x, dz = pp.z - w.z, d = Math.hypot(dx, dz) || 1, sp = 6.4;
+      const tp = tunTarget(w, pp), dx = tp.x - w.x, dz = tp.z - w.z, d = Math.hypot(dx, dz) || 1, sp = 6.4;
       w.hd = Math.atan2(dx, dz); w.x += dx / d * sp * dt; w.z += dz / d * sp * dt; pushOut(w, 0.5, colliders); w.spd = sp;
     } else if (w.pause > 0) { w.pause -= dt; w.spd = 0; if (w.pause <= 0) { w.spd = 1.6; w.next = rnd(5, 12); } }
     else { w.next -= dt; stepWalker(w, dt); if (w.next <= 0) w.pause = rnd(2, 6); }
@@ -3224,7 +3227,7 @@ function gangFrame(dt, tNow) {
   for (const w of gang.slice()) {
     if (w.dead) { w.dt -= dt; if (w.dt <= 0) { scene.remove(w.mesh); gang.splice(gang.indexOf(w), 1); } continue; }
     const dx = pp.x - w.x, dz = pp.z - w.z, d = Math.hypot(dx, dz) || 1; w.life -= dt;
-    if (P.inside || P.heli || inTunnel() || w.life <= 0 || d > 170) { scene.remove(w.mesh); gang.splice(gang.indexOf(w), 1); if (!gang.length && !P.inside) toast('🏴 De bende is je kwijt.', 'good'); continue; }
+    if (P.inside || P.heli || w.life <= 0 || d > 170) { scene.remove(w.mesh); gang.splice(gang.indexOf(w), 1); if (!gang.length && !P.inside) toast('🏴 De bende is je kwijt.', 'good'); continue; }
     w.hd = Math.atan2(dx, dz);
     if (d > 12) { const sp = 5.2; w.x += dx / d * sp * dt; w.z += dz / d * sp * dt; pushOut(w, 0.5, colliders); w.spd = sp; } else w.spd = 0;
     w.fireT -= dt;
@@ -3301,9 +3304,21 @@ function inTunnel() {
   for (const T of TUNNELS) { const u = T.ax === 'z' ? h.z : h.x, v = (T.ax === 'z' ? h.x : h.z) - T.c; if (Math.abs(u) < TUN_U && Math.abs(v) < 6.2) return true; }
   return false;
 }
+function inTunBox(T, x, z) { const u = T.ax === 'z' ? z : x, v = (T.ax === 'z' ? x : z) - T.c; return Math.abs(u) < TUN_U && Math.abs(v) < 6.2; }
+function tunTarget(c, pp) {   // zit de speler in een tunnel, dan rijden/rennen de agenten eerst naar de dichtstbijzijnde ingang of opening en volgen je dan naar binnen
+  if (P.inside || P.heli) return pp;
+  for (const T of TUNNELS) {
+    if (!inTunBox(T, pp.x, pp.z) || inTunBox(T, c.x, c.z)) continue;
+    const pts = []; for (const u of [-TUN_U + 4, TUN_U - 4]) pts.push([u, 0]); for (const gc of [-96, -48, 0, 48, 96]) pts.push([gc, T.inn * 3]);
+    let best = null, bd = 1e9;
+    for (const [u, v] of pts) { const x = T.ax === 'z' ? T.c + v : u, z = T.ax === 'z' ? u : T.c + v, d = Math.hypot(x - c.x, z - c.z); if (d < bd) { bd = d; best = { x, z }; } }
+    return best;
+  }
+  return pp;
+}
 function tunnelFrame(dt) {
   const now = inTunnel(), h = here();
-  if (now && !tunWas) { toast(chase ? '🛣️ Je bent in de tunnel: rij door, de politie raakt je kwijt!' : '🛣️ Je rijdt de tunnel in. Hier kan de politie je niet zien.', 'good'); sfx.door(); }
+  if (now && !tunWas) { toast(chase ? '🛣️ Je rijdt de tunnel in, maar de politie rijdt je achterna!' : '🛣️ Je rijdt de tunnel in.', chase ? 'bad' : 'msg'); sfx.door(); }
   if (!now && tunWas) toast('🛣️ Je komt uit de tunnel.', 'msg');
   tunWas = now; tunLight.position.set(h.x, 4.6, h.z); tunLight.intensity += ((now ? 2.2 : 0) - tunLight.intensity) * Math.min(1, dt * 6);
 }
