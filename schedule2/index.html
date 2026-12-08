@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="nl">
 <head>
-<meta name="site-build" content="32e2fd6420">
+<meta name="site-build" content="b1fe056bf9">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>Schedule 2 · Game Arcade</title>
@@ -2016,8 +2016,11 @@ const GZ = [];   // vloeren waar je op kunt staan: dak en trap
 const STAIR = { x0: LOODS.bx + 11, x1: LOODS.bx + 13.6, z0: LOODS.bz + 17.5, run: 0.43, rise: 0.4, n: 38 };
 GZ.push({ x0: LOODS.bx - 11, x1: LOODS.bx + 11, z0: LOODS.bz, z1: LOODS.bz + 15, h: LROOF });
 for (let k = 0; k < STAIR.n; k++) GZ.push({ x0: STAIR.x0, x1: STAIR.x1, z0: STAIR.z0 - (k + 1) * STAIR.run, z1: STAIR.z0 - k * STAIR.run, h: STAIR.rise * (k + 1) });
+const ZT = STAIR.z0 - STAIR.n * STAIR.run, ZN = ZT - 3.0;   // bovenaan de trap: een plateau van 2,6 x 3 m, dat via een stuk vloer naar het dak loopt
+const PLAT = { x0: STAIR.x0, x1: STAIR.x1, z0: ZN, z1: ZT, h: LROOF }, PLAT2 = { x0: LOODS.bx + 8, x1: STAIR.x0, z0: ZN, z1: LOODS.bz, h: LROOF };
+GZ.push(PLAT, PLAT2);
 function groundY(x, z, y) {
-  if (x < LOODS.bx - 11.5 || x > STAIR.x1 + 0.5 || z < LOODS.bz - 0.5 || z > STAIR.z0 + 0.5) return 0;
+  if (x < LOODS.bx - 11.5 || x > STAIR.x1 + 0.5 || z < LOODS.bz - 2.6 || z > STAIR.z0 + 0.5) return 0;
   let g = 0;
   for (const q of GZ) if (x >= q.x0 && x <= q.x1 && z >= q.z0 && z <= q.z1 && q.h <= y + 0.55 && q.h > g) g = q.h;
   return g;
@@ -2117,17 +2120,22 @@ function makePad(p, col) {
   const rx = STAIR.x1 + 0.1, zA = STAIR.z0, zB = STAIR.z0 - STAIR.n * STAIR.run, top = STAIR.rise * STAIR.n, th = Math.atan2(top, zA - zB), len = Math.hypot(top, zA - zB);
   const rail = box(0.08, 0.08, len, emis(0xff2bd6, 1.2), rx, top / 2 + 1.0, (zA + zB) / 2); rail.rotation.x = th;
   for (let k = 0; k <= STAIR.n; k += 4) { const z = zA - k * STAIR.run, h = STAIR.rise * k; box(0.07, 1.0, 0.07, plain(0x20232d, 0.5, 0.6), rx, h + 0.52, z); }
-  // hekken: aan allebei de kanten van de trap en aan het uiteinde, ze houden je echt tegen
-  const fm = emis(0xff2bd6, 1.2), fp = plain(0x20232d, 0.5, 0.6), zT = STAIR.z0 - STAIR.n * STAIR.run, wx = STAIR.x0 - 0.1;
+  // plateau bovenaan + hekken: aan allebei de kanten van de trap, rond het plateau en langs de rand van de vloer naar het dak
+  const fm = emis(0xff2bd6, 1.2), fp = plain(0x20232d, 0.5, 0.6), wx = STAIR.x0 - 0.1, FH = 99, steel2 = plain(0x4a4f5c, 0.6, 0.5);
+  for (const q of [PLAT, PLAT2]) { box(q.x1 - q.x0, q.h, q.z1 - q.z0, steel2, (q.x0 + q.x1) / 2, q.h / 2 + 0.01, (q.z0 + q.z1) / 2); box(q.x1 - q.x0 - 0.2, 0.03, q.z1 - q.z0 - 0.2, emis(0xffd23c, 0.4), (q.x0 + q.x1) / 2, q.h + 0.03, (q.z0 + q.z1) / 2); colliders.push({ x0: q.x0, x1: q.x1, z0: q.z0, z1: q.z1, h: q.h }); }
   const rail2 = box(0.08, 0.08, len, fm, rx, top / 2 + 0.5, (zA + zB) / 2); rail2.rotation.x = th;
   const railW = box(0.08, 0.08, len, fm, wx, top / 2 + 1.0, (zA + zB) / 2); railW.rotation.x = th; const railW2 = box(0.08, 0.08, len, fm, wx, top / 2 + 0.5, (zA + zB) / 2); railW2.rotation.x = th;
   for (let k = 0; k <= STAIR.n; k += 4) { const z = zA - k * STAIR.run, h = STAIR.rise * k; box(0.07, 1.0, 0.07, fp, wx, h + 0.52, z); }
-  box(STAIR.x1 - STAIR.x0 + 0.3, 0.08, 0.08, fm, (STAIR.x0 + STAIR.x1) / 2, top + 1.0, zT + 0.05); box(STAIR.x1 - STAIR.x0 + 0.3, 0.08, 0.08, fm, (STAIR.x0 + STAIR.x1) / 2, top + 0.5, zT + 0.05);   // hek aan het uiteinde
-  box(0.07, 1.0, 0.07, fp, STAIR.x1 + 0.1, top + 0.52, zT + 0.05); box(0.07, 1.0, 0.07, fp, wx, top + 0.52, zT + 0.05);
-  const FH = 99;   // hoog genoeg: hij houdt je op elke hoogte tegen
-  colliders.push({ x0: STAIR.x1 + 0.05, x1: STAIR.x1 + 0.25, z0: zT - 0.15, z1: zA, h: FH });          // oostkant van de trap
-  colliders.push({ x0: STAIR.x0 - 0.25, x1: STAIR.x0 - 0.02, z0: zT + 1.0, z1: zA, h: FH });           // westkant (vanaf onder het dakopening, daarboven is de ingang naar het dak)
-  colliders.push({ x0: STAIR.x0, x1: STAIR.x1 + 0.25, z0: zT - 0.25, z1: zT - 0.02, h: FH });         // uiteinde van de trap
+  const H = LROOF + 0.02, ex = STAIR.x1 + 0.1, nx = PLAT2.x0 - 0.1;
+  const hr = (w, d, x, z) => { for (const y of [1.0, 0.5]) box(w, 0.08, d, fm, x, H + y, z); };
+  hr(0.08, STAIR.z0 - ZN, ex, (STAIR.z0 + ZN) / 2);                                  // oostkant: trap + plateau (plateau-stuk)
+  hr(ex - nx, 0.08, (ex + nx) / 2, ZN - 0.05);                                       // noordkant (heel plateau + vloer)
+  hr(0.08, PLAT2.z1 - ZN, nx, (PLAT2.z1 + ZN) / 2);                                  // westkant van het vloerstuk
+  for (const [x, z] of [[ex, ZN], [nx, ZN], [ex, ZT], [nx, LOODS.bz], [(ex + nx) / 2, ZN]]) box(0.07, 1.0, 0.07, fp, x, H + 0.52, z);
+  colliders.push({ x0: STAIR.x1 + 0.05, x1: STAIR.x1 + 0.25, z0: ZN - 0.25, z1: zA, h: FH });                 // oostkant van trap en plateau
+  colliders.push({ x0: STAIR.x0 - 0.25, x1: STAIR.x0 - 0.02, z0: ZT + 1.0, z1: zA, h: FH });                  // westkant van de trap (boven blijft het open naar het dak)
+  colliders.push({ x0: nx - 0.15, x1: STAIR.x1 + 0.25, z0: ZN - 0.25, z1: ZN - 0.02, h: FH });               // noordkant
+  colliders.push({ x0: nx - 0.15, x1: nx + 0.02, z0: ZN, z1: LOODS.bz, h: FH });                              // westkant van het vloerstuk
   neonSign('HELIPAD', '#ff2bd6', STAIR.x0 + 0.1, 3.4, LOODS.bz + 13.6, Math.PI / 2, 5, 1.3);
 })();
 // ---- de helikopter-dealer ----
@@ -2715,7 +2723,7 @@ function moveFoot(dt) {
   if (i.hand && P.y <= gy + 0.001) { P.vy = 6.2 * dfx('jump'); sfx.step(); }
   P.vy -= 20 * dt; P.y += P.vy * dt;
   if (!P.inside) { if (P.y > gy + 0.02) P.pk = Math.max(P.pk || 0, P.y); else P.pk = P.y; }
-  if (P.y < gy) { P.y = gy; P.vy = 0; if (!P.inside && !busting && (P.pk || 0) - gy > 6.5) dieFall(); P.pk = P.y; }   // van een gebouw springen: dood
+  if (P.y < gy) { const vi = P.vy; P.y = gy; P.vy = 0; if (!P.inside && !busting && ((P.pk || 0) - gy > 6.5 || vi < -15)) dieFall(); P.pk = P.y; }   // van een gebouw springen: dood
   if (P.inside) {
     pushOut(P, 0.45, labBoxes);
     const dd = (labHouses[S.lab.tier] || {}).door, opn = dd && dd.open > 0.5, cor = opn && Math.abs(P.x - IX) < 1.9 && P.z > LABGEO.D - 1.2;   // in de open deuropening mag je door
@@ -4215,6 +4223,6 @@ buildCar(); setLabTier(0); hudFrame();
 if (location.hash === '#debug') window.__s2 = { startHigh, makeHuman, HIGHS, camLook, P_bed, P_atm, bust, portalRT, renderer, lp: () => labPortal && { vis: labPortal.visible, y: labPortal.position.toArray(), p: labPortal.parent && labPortal.parent.type, rtw: portalRT.width }, setHeat: (v) => { heat = v; }, doors, colliders, labHouses, enterLab, kokMissingNow: () => (S.recipe ? kokMissing(S.recipe) : []), payReceive, bagCapNow: () => bagCap(), rob, phpNow: () => php, tryShoot, heatNow: () => heat, interactables, labBoxes, dealerNPCs, peds, drug, useDrug, cookNPCs, labItems, IXv: () => IX, get S() { return S; }, P, C, orders, cops, footCops, traffic, actions, keys, openPanel, openDeal, newOrder, acceptOrder, start, bust, THREE, scene, camera, renderer, get heat() { return heat; }, set heat(v) { heat = v; }, get chase() { return chase; }, setRain(v) { rain = rainTarget = v; rainT = 999; }, buildCar, parkCar, labItemsRefresh, setLabTier, enterLab, leaveLab, enterCar, exitCar, P_cook, cookUI, gain, addXP, saveState, orderList: () => orders, interactables };
 requestAnimationFrame(frame);
   </script>
-  <script type="module" src="../auth.js?v=32e2fd6420"></script>
+  <script type="module" src="../auth.js?v=b1fe056bf9"></script>
 </body>
 </html>
