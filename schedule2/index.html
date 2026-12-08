@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="nl">
 <head>
-<meta name="site-build" content="e9f5334eb4">
+<meta name="site-build" content="0ef8fe47a7">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>Schedule 2 · Game Arcade</title>
@@ -1038,7 +1038,11 @@ function neonSign(text, color, x, y, z, ry, w = 8, h = 2) {
 }
 
 // ---------- Stad bouwen ----------
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600), plain(0x0d0f16, 1));
+const groundShape = new THREE.Shape(); groundShape.moveTo(-800, -800); groundShape.lineTo(800, -800); groundShape.lineTo(800, 800); groundShape.lineTo(-800, 800); groundShape.closePath();
+for (const [x0, x1, z0, z1] of [[-790, 790, RIVER_Z - RIVER_HW, RIVER_Z + RIVER_HW]].concat(TUNS2.map((T) => [T.x0 - 0.3, T.x1 + 0.3, T.c - 6.3, T.c + 6.3]))) {   // gaten in de grond voor de rivier en de tunnels
+  const h = new THREE.Path(); h.moveTo(x0, -z0); h.lineTo(x0, -z1); h.lineTo(x1, -z1); h.lineTo(x1, -z0); h.closePath(); groundShape.holes.push(h);
+}
+const ground = new THREE.Mesh(new THREE.ShapeGeometry(groundShape), plain(0x0d0f16, 1));
 ground.rotation.x = -Math.PI / 2; ground.position.y = -0.06; scene.add(ground);
 const roadMats = [];
 (function roads() {
@@ -1118,7 +1122,7 @@ const roadMats = [];
   for (const T of TUNS2) {
     const c = T.c, hf = (x) => tunDepth(T, x) + 0.04;
     const glass = new THREE.MeshStandardMaterial({ color: 0x8fc4ff, transparent: true, opacity: 0.16, roughness: 0.1, depthWrite: false });
-    const wallL = emis(0x8892a6, 0.6), asphL = new THREE.MeshStandardMaterial({ color: 0x3a3e4c, roughness: 0.6, metalness: 0.1, emissive: 0x1c1f2a, emissiveIntensity: 1 });   // zelflichtend, zodat de ingang niet zwart is
+    const wallL = emis(0x8892a6, 0.6), asphL = new THREE.MeshStandardMaterial({ color: 0x5a6072, roughness: 0.7, metalness: 0, emissive: 0x3a3f4e, emissiveIntensity: 1 });   // zelflichtend, zodat de ingang niet zwart is
     slab('x', c, T.x0, T.x1, hf, 0.5, 6.0, null, [wallL, asphL]); dashes('x', c, T.x0, T.x1, hf);
     for (const s of [-1, 1]) {
       for (const [u0, u1, top, ug] of [[T.x0, T.a, 0.15, false], [T.a, T.b, -0.3, true], [T.b, T.x1, 0.15, false]]) {
@@ -4365,6 +4369,6 @@ buildCar(); setLabTier(0); hudFrame();
 if (location.hash === '#debug') window.__s2 = { startHigh, makeHuman, HIGHS, camLook, P_bed, P_atm, bust, portalRT, renderer, lp: () => labPortal && { vis: labPortal.visible, y: labPortal.position.toArray(), p: labPortal.parent && labPortal.parent.type, rtw: portalRT.width }, setHeat: (v) => { heat = v; }, doors, colliders, labHouses, enterLab, kokMissingNow: () => (S.recipe ? kokMissing(S.recipe) : []), payReceive, bagCapNow: () => bagCap(), rob, phpNow: () => php, tryShoot, heatNow: () => heat, interactables, labBoxes, dealerNPCs, peds, drug, useDrug, cookNPCs, labItems, IXv: () => IX, get S() { return S; }, P, C, orders, cops, footCops, traffic, actions, keys, openPanel, openDeal, newOrder, acceptOrder, start, bust, THREE, scene, camera, renderer, get heat() { return heat; }, set heat(v) { heat = v; }, get chase() { return chase; }, setRain(v) { rain = rainTarget = v; rainT = 999; }, buildCar, parkCar, labItemsRefresh, setLabTier, enterLab, leaveLab, enterCar, exitCar, P_cook, cookUI, gain, addXP, saveState, orderList: () => orders, interactables };
 requestAnimationFrame(frame);
   </script>
-  <script type="module" src="../auth.js?v=e9f5334eb4"></script>
+  <script type="module" src="../auth.js?v=0ef8fe47a7"></script>
 </body>
 </html>
