@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="nl">
 <head>
-<meta name="site-build" content="d6a1a6236b">
+<meta name="site-build" content="d604c026b3">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>Schedule 2 · Game Arcade</title>
@@ -2659,6 +2659,7 @@ function gunUpHTML() {
     }).join('') + '</div>';
   }).join('') + '</div>';
 }
+function regGunUpActions() {
 actions.wUp = (d) => {
   const id = d.w, k = d.k; if (!WEAPONS[id] || !WUPG[k] || !S.weapons[id]) return;
   const l = wLvl(id, k); if (l >= WUPG[k].max) return;
@@ -2666,6 +2667,7 @@ actions.wUp = (d) => {
   S.wup = S.wup || {}; S.wup[id] = S.wup[id] || {}; S.wup[id][k] = l + 1;
   sfx.cash(); toast(`🔧 ${WUPG[k].e} ${WUPG[k].n} (niveau ${l + 1}) voor je ${WEAPONS[id].n}`, 'good'); saveState(); rerender();
 };
+}
 const weaponOwned = () => Object.keys(WEAPONS).filter((k) => S.weapons[k]);
 const curWeapon = () => { const k = S.bs[hotSel]; return isGun(k) && S.bag[k] ? k.slice(4) : null; };
 function cycleWeapon() { /* wapens kies je nu via je hotbar (1-5) */ }
@@ -3228,7 +3230,7 @@ actions.heliUp = () => {
 };
 actions.heliBack = () => { if (!S.heli || P.heli) return; placeHeli('roof'); sfx.buy(); toast('🚁 Je helikopter staat weer op je dak', 'good'); saveState(); rerender(); };
 
-regStealActions(); regCashActions();
+regStealActions(); regCashActions(); regGunUpActions();
 let panelFn = null;
 function openPanel(name, fn) {
   if (phoneOpen) closePhone(true);
@@ -4508,6 +4510,6 @@ buildCar(); setLabTier(0); hudFrame();
 if (location.hash === '#debug') window.__s2 = { startHigh, makeHuman, HIGHS, camLook, P_bed, P_atm, bust, portalRT, renderer, lp: () => labPortal && { vis: labPortal.visible, y: labPortal.position.toArray(), p: labPortal.parent && labPortal.parent.type, rtw: portalRT.width }, setHeat: (v) => { heat = v; }, doors, colliders, labHouses, enterLab, kokMissingNow: () => (S.recipe ? kokMissing(S.recipe) : []), payReceive, bagCapNow: () => bagCap(), rob, phpNow: () => php, tryShoot, heatNow: () => heat, interactables, labBoxes, dealerNPCs, peds, drug, useDrug, cookNPCs, labItems, IXv: () => IX, get S() { return S; }, P, C, orders, cops, footCops, traffic, actions, keys, openPanel, openDeal, newOrder, acceptOrder, start, bust, THREE, scene, camera, renderer, get heat() { return heat; }, set heat(v) { heat = v; }, get chase() { return chase; }, setRain(v) { rain = rainTarget = v; rainT = 999; }, buildCar, parkCar, labItemsRefresh, setLabTier, enterLab, leaveLab, enterCar, exitCar, P_cook, cookUI, gain, addXP, saveState, orderList: () => orders, interactables };
 requestAnimationFrame(frame);
   </script>
-  <script type="module" src="../auth.js?v=d6a1a6236b"></script>
+  <script type="module" src="../auth.js?v=d604c026b3"></script>
 </body>
 </html>

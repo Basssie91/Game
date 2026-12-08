@@ -1,7 +1,16 @@
 {
-  "build": "d6a1a6236b",
+  "build": "d604c026b3",
   "note": "Schedule 2: Vulkaaneiland, Vuurbloem, wapen-upgrades en helikopter level 2",
   "log": [
+    {
+      "d": "2026-12-08",
+      "items": [
+        {
+          "t": "🛠️ Schedule 2: fout hersteld waardoor je niet meer op Doorgaan kon drukken",
+          "g": "schedule2"
+        }
+      ]
+    },
     {
       "d": "2026-12-08",
       "items": [
