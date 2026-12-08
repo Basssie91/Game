@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="nl">
 <head>
-<meta name="site-build" content="f20a4e6d53">
+<meta name="site-build" content="a365f56887">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>Schedule 2 · Game Arcade</title>
@@ -942,6 +942,24 @@ function glowPoints(pts, color, size, opacity = 1) {
 const BLK = 48, RW = 12, NODES = 7, EDGE = 150;
 const nodeC = (i) => (i - 3) * BLK;
 const colliders = [];      // gebouwen in de stad
+// ---------- Terrein: rivier, bruggen, heuvels en tunnels onder de grond ----------
+const RIVER_J = 3, RIVER_Z = nodeC(RIVER_J), RIVER_HW = 6, BR_RAMP = 30, BR_H = 3.2, BR_HW = 8.6, TUN_D = 4.5;
+const sm01 = (s) => { s = Math.max(0, Math.min(1, s)); return s * s * (3 - 2 * s); };
+const HILLS = [[1, -138, -102], [5, 102, 138], [2, -90, -54], [4, 54, 90]].map(([i, u0, u1]) => ({ i, c: nodeC(i), u0, u1, hmax: 2.4 }));
+const TUNS2 = [1, 5].map((j) => ({ j, c: nodeC(j), x0: -132, x1: -12, a: -102, b: -42, cross: [nodeC(1), nodeC(2)] }));   // 2 tunnels langs de wegen z=-96 en z=96
+const bankBoxes = [-1, 1].map((s) => ({ x0: -400, x1: 400, z0: RIVER_Z + s * RIVER_HW - 0.35, z1: RIVER_Z + s * RIVER_HW + 0.35, h: 0.9 }));   // oevers: houden agenten uit het water
+function tunDepth(T, x) { if (x <= T.x0 || x >= T.x1) return 0; if (x < T.a) return -TUN_D * sm01((x - T.x0) / 30); if (x > T.b) return -TUN_D * sm01((T.x1 - x) / 30); return -TUN_D; }
+function hCands(x, z) {   // mogelijke hoogtes van de weg op deze plek (een tunnel onder een kruispunt heeft er twee: onder en boven)
+  const r = [], az = Math.abs(z - RIVER_Z);
+  if (az < RIVER_HW + BR_RAMP) { for (let i = 0; i < NODES; i++) if (Math.abs(x - nodeC(i)) < BR_HW) { r.push(az <= RIVER_HW ? BR_H : BR_H * sm01((RIVER_HW + BR_RAMP - az) / BR_RAMP)); break; } }
+  for (const H of HILLS) if (Math.abs(x - H.c) < 6.4 && z > H.u0 && z < H.u1) r.push(H.hmax * Math.pow(Math.sin(Math.PI * (z - H.u0) / (H.u1 - H.u0)), 2));
+  for (const T of TUNS2) if (Math.abs(z - T.c) < 6.2 && x > T.x0 && x < T.x1) { r.push(tunDepth(T, x)); for (const cx of T.cross) if (Math.abs(x - cx) < 6) r.push(0); }
+  return r;
+}
+function pickH(x, z, guide) { const c = hCands(x, z); if (!c.length) return 0; let b = c[0]; for (const h of c) if (Math.abs(h - guide) < Math.abs(b - guide)) b = h; return b; }
+const inMod = (x, z, m) => { if (Math.abs(z - RIVER_Z) < RIVER_HW + m) return true; return hCands(x, z).length > 0 || hCands(x + m, z).length > 0 || hCands(x - m, z).length > 0 || hCands(x, z + m).length > 0 || hCands(x, z - m).length > 0; };
+const isTunEdge = (a, b) => a[1] === b[1] && TUNS2.some((T) => T.j === a[1]) && Math.min(a[0], b[0]) <= 2;   // wegstukken waar een tunnel doorheen loopt
+const isTunNode = (n) => TUNS2.some((T) => T.j === n[1]) && (n[0] === 1 || n[0] === 2);
 const labBoxes = [];       // meubels in het lab
 const winMats = [];        // materialen met lichtgevende ramen
 const rng = mulberry(20262);
@@ -1032,9 +1050,14 @@ const roadMats = [];
   const mh = new THREE.MeshStandardMaterial({ map: t, roughness: 0.55, metalness: 0.15 }), mv = new THREE.MeshStandardMaterial({ map: t2, roughness: 0.55, metalness: 0.15 });
   roadMats.push(mh, mv);
   const L = BLK * 6 + 2 * RW;
+  const pieces = (cuts) => { const out = []; let p = -L / 2; for (const [c0, c1] of cuts.slice().sort((q, w) => q[0] - w[0])) { if (c0 > p) out.push([p, c0]); p = Math.max(p, c1); } if (p < L / 2) out.push([p, L / 2]); return out; };
   for (let i = 0; i < NODES; i++) {
-    const a = new THREE.Mesh(new THREE.PlaneGeometry(L, RW), mh); a.rotation.x = -Math.PI / 2; a.position.set(0, 0.03, nodeC(i)); scene.add(a);
-    const b = new THREE.Mesh(new THREE.PlaneGeometry(RW, L), mv); b.rotation.x = -Math.PI / 2; b.position.set(nodeC(i), 0.05, 0); scene.add(b);
+    if (i !== RIVER_J) {   // waar de rivier ligt, is geen weg
+      const cutsH = []; for (const T of TUNS2) if (T.j === i) cutsH.push([T.x0, T.a], [T.b, T.x1]);
+      for (const [p0, p1] of pieces(cutsH)) { const g = new THREE.PlaneGeometry(p1 - p0, RW), uv = g.attributes.uv, ua = (p0 + L / 2) / L, ub = (p1 + L / 2) / L; for (let k = 0; k < uv.count; k++) uv.setX(k, ua + (ub - ua) * uv.getX(k)); const a = new THREE.Mesh(g, mh); a.rotation.x = -Math.PI / 2; a.position.set((p0 + p1) / 2, 0.03, nodeC(i)); scene.add(a); }
+    }
+    const cutsV = [[RIVER_Z - RIVER_HW - BR_RAMP, RIVER_Z + RIVER_HW + BR_RAMP]]; for (const H of HILLS) if (H.i === i) cutsV.push([H.u0, H.u1]);
+    for (const [p0, p1] of pieces(cutsV)) { const g = new THREE.PlaneGeometry(RW, p1 - p0), uv = g.attributes.uv, vt = (L / 2 - p0) / L, vb = (L / 2 - p1) / L; for (let k = 0; k < uv.count; k++) uv.setY(k, vb + (vt - vb) * uv.getY(k)); const b = new THREE.Mesh(g, mv); b.rotation.x = -Math.PI / 2; b.position.set(nodeC(i), 0.05, (p0 + p1) / 2); scene.add(b); }
   }
   // strepen en zebrapaden
   const dm = new THREE.MeshBasicMaterial({ color: 0xcfd3dd }), dg = new THREE.BoxGeometry(2.4, 0.02, 0.22), dg2 = new THREE.BoxGeometry(0.22, 0.02, 2.4);
@@ -1042,7 +1065,7 @@ const roadMats = [];
   for (let i = 0; i < NODES; i++) for (let p = -144; p <= 144; p += 6) {
     const off = ((p + 144) % BLK + BLK) % BLK;
     if (off < 9 || off > BLK - 9) continue;
-    dashes.push([p, nodeC(i), 0]); dashes.push([nodeC(i), p, 1]);
+    if (!inMod(p, nodeC(i), 2)) dashes.push([p, nodeC(i), 0]); if (!inMod(nodeC(i), p, 2)) dashes.push([nodeC(i), p, 1]);
   }
   const ih = new THREE.InstancedMesh(dg, dm, dashes.length), iv = new THREE.InstancedMesh(dg2, dm, dashes.length);
   const mt = new THREE.Matrix4(); let nh = 0, nv = 0;
@@ -1051,12 +1074,72 @@ const roadMats = [];
   const zs = [];
   for (let i = 0; i < NODES; i++) for (let j = 0; j < NODES; j++) {
     const cx = nodeC(i), cz = nodeC(j);
-    for (let k = -3; k <= 3; k++) { zs.push([cx + 8.2, cz + k * 1.6, 0]); zs.push([cx - 8.2, cz + k * 1.6, 0]); zs.push([cx + k * 1.6, cz + 8.2, 1]); zs.push([cx + k * 1.6, cz - 8.2, 1]); }
+    const addZ = (x, z, t) => { if (!inMod(x, z, 2.5)) zs.push([x, z, t]); };
+    for (let k = -3; k <= 3; k++) { addZ(cx + 8.2, cz + k * 1.6, 0); addZ(cx - 8.2, cz + k * 1.6, 0); addZ(cx + k * 1.6, cz + 8.2, 1); addZ(cx + k * 1.6, cz - 8.2, 1); }
   }
   const zg = new THREE.BoxGeometry(2.6, 0.02, 0.7), zg2 = new THREE.BoxGeometry(0.7, 0.02, 2.6);
   const z1 = new THREE.InstancedMesh(zg, dm, zs.length), z2 = new THREE.InstancedMesh(zg2, dm, zs.length); let a1 = 0, a2 = 0;
   for (const d of zs) { if (d[2] === 0) { mt.makeTranslation(d[0], 0.09, d[1]); z1.setMatrixAt(a1++, mt); } else { mt.makeTranslation(d[0], 0.09, d[1]); z2.setMatrixAt(a2++, mt); } }
   z1.count = a1; z2.count = a2; scene.add(z1, z2);
+})();
+// ---- terrein bouwen: rivier, bruggen, heuvels en tunnels ----
+(function terrain() {
+  const asph = new THREE.MeshStandardMaterial({ color: 0x2a2d38, roughness: 0.6, metalness: 0.15 }), conc = plain(0x8a8f99, 0.85, 0.1), dconc = plain(0x4a4e57, 0.9), hedge = plain(0x1f5a35, 0.95), rail = emis(0xffd23c, 0.9), post = plain(0x20232d, 0.5, 0.6), led = emis(0xfff2d8, 1.6), exitM = emis(0x39ff88, 1.6);
+  const dashZ = [], dashX = [];
+  const slab = (ax, c, u0, u1, topf, thick, hw, base, mats) => {   // wegdeel met hoogteprofiel: massief (base = onderkant) of een plaat (base = null)
+    const n = Math.max(2, Math.ceil((u1 - u0) / 1.5)), sh = new THREE.Shape(); sh.moveTo(u0, topf(u0));
+    for (let k = 1; k <= n; k++) { const u = u0 + (u1 - u0) * k / n; sh.lineTo(u, topf(u)); }
+    if (base === null) { for (let k = n; k >= 0; k--) { const u = u0 + (u1 - u0) * k / n; sh.lineTo(u, topf(u) - thick); } } else { sh.lineTo(u1, base); sh.lineTo(u0, base); }
+    const geo = new THREE.ExtrudeGeometry(sh, { depth: 2 * hw, bevelEnabled: false, steps: 1 });
+    let m; if (ax === 'z') { geo.rotateY(-Math.PI / 2); m = new THREE.Mesh(geo, mats); m.position.set(c + hw, 0, 0); } else { m = new THREE.Mesh(geo, mats); m.position.set(0, 0, c - hw); }
+    scene.add(m); return m;
+  };
+  const dashes = (ax, c, u0, u1, topf) => { for (let u = u0 + 3; u < u1 - 1; u += 6) (ax === 'z' ? dashZ : dashX).push(ax === 'z' ? [c, topf(u) + 0.075, u] : [u, topf(u) + 0.075, c]); };
+  // rivier met kades
+  const wm = new THREE.Mesh(new THREE.PlaneGeometry(900, RIVER_HW * 2), new THREE.MeshStandardMaterial({ color: 0x0b2f58, roughness: 0.1, metalness: 0.7, emissive: 0x05203f, emissiveIntensity: 1 })); wm.rotation.x = -Math.PI / 2; wm.position.set(0, -0.3, RIVER_Z); scene.add(wm);
+  for (const s of [-1, 1]) box(900, 0.6, 0.5, dconc, 0, -0.2, RIVER_Z + s * (RIVER_HW + 0.25));
+  // bruggen over de rivier, op alle 7 de wegen
+  for (let i = 0; i < NODES; i++) {
+    const c = nodeC(i), ZA = RIVER_Z - RIVER_HW - BR_RAMP, ZB = RIVER_Z + RIVER_HW + BR_RAMP, hf = (u) => { const az = Math.abs(u - RIVER_Z); return az <= RIVER_HW ? BR_H : BR_H * sm01((RIVER_HW + BR_RAMP - az) / BR_RAMP); };
+    slab('z', c, ZA, RIVER_Z - RIVER_HW, hf, 0, BR_HW, -0.1, [conc, asph]); slab('z', c, RIVER_Z + RIVER_HW, ZB, hf, 0, BR_HW, -0.1, [conc, asph]);
+    slab('z', c, RIVER_Z - RIVER_HW, RIVER_Z + RIVER_HW, hf, 0.7, BR_HW, null, [conc, asph]);
+    dashes('z', c, ZA, ZB, hf);
+    for (const s of [-1, 1]) {   // hekken langs de brug (houden je ook echt tegen)
+      for (let u = ZA; u < ZB - 0.1; u += 3) { const h0 = hf(u), h1 = hf(u + 3), r = box(0.1, 0.1, 3.05, rail, c + s * 8.5, (h0 + h1) / 2 + 1.0, u + 1.5); r.rotation.x = -Math.atan2(h1 - h0, 3); box(0.1, 1.0, 0.1, post, c + s * 8.5, h0 + 0.55, u); }
+      colliders.push({ x0: c + s * 8.5 - 0.15, x1: c + s * 8.5 + 0.15, z0: ZA, z1: ZB, h: 99 });
+    }
+  }
+  // heuvels
+  for (const H of HILLS) {
+    const hf = (u) => H.hmax * Math.pow(Math.sin(Math.PI * (u - H.u0) / (H.u1 - H.u0)), 2) + 0.04;
+    slab('z', H.c, H.u0, H.u1, hf, 0, 6.2, -0.1, [conc, asph]); dashes('z', H.c, H.u0, H.u1, hf);
+  }
+  // tunnels onder de grond
+  for (const T of TUNS2) {
+    const c = T.c, hf = (x) => tunDepth(T, x) + 0.04;
+    slab('x', c, T.x0, T.x1, hf, 0.5, 6.0, null, [conc, asph]); dashes('x', c, T.x0, T.x1, hf);
+    for (const s of [-1, 1]) {
+      for (const [u0, u1, top, ug] of [[T.x0, T.a, 0.15, false], [T.a, T.b, -0.3, true], [T.b, T.x1, 0.15, false]]) {
+        const hh = top + TUN_D + 0.3; box(u1 - u0, hh, 0.4, conc, (u0 + u1) / 2, top - hh / 2, c + s * 6.4);
+        colliders.push(Object.assign({ x0: u0, x1: u1, z0: c + s * 6.4 - 0.2, z1: c + s * 6.4 + 0.2 }, ug ? { ymax: -0.8 } : {}));   // onder de grond alleen voor wie onder de grond rijdt
+      }
+      for (let x = T.a + 12; x < T.b; x += 24) box(0.05, 0.35, 0.9, exitM, x, -1.6, c + s * 6.15);
+      for (let x = T.a + 4; x < T.b; x += 8) box(1.8, 0.06, 0.3, led, x, -0.5, c + s * 3.2);
+    }
+    box(T.b - T.a, 0.4, 12.4, dconc, (T.a + T.b) / 2, -0.2, c);   // plafond (boven je hoofd ligt de stad)
+    const hx0 = T.cross[0] + 6, hx1 = T.cross[1] - 6; box(hx1 - hx0, 0.55, 12.4, hedge, (hx0 + hx1) / 2, 0.28, c);   // het stuk tussen de kruispunten is een groenstrook: erop rijden kan niet
+    colliders.push({ x0: hx0, x1: hx1, z0: c - 6.2, z1: c + 6.2, h: 99, ymin: -1 });
+    for (const xe of [T.x0, T.x1]) {   // poort met TUNNEL-bord bij beide ingangen
+      for (const s of [-1, 1]) box(0.5, 4.8, 0.5, conc, xe, 2.4, c + s * 6.9);
+      box(0.5, 0.6, 14.3, conc, xe, 4.9, c);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: neonTex('TUNNEL', '#ffa23c', 384, 112), transparent: true, depthWrite: false, fog: false })); sp.scale.set(5, 1.45, 1); sp.position.set(xe, 6.3, c); scene.add(sp);
+    }
+  }
+  // witte middenstrepen op de nieuwe wegdelen
+  const dm = new THREE.MeshBasicMaterial({ color: 0xcfd3dd }), mt = new THREE.Matrix4();
+  const iz = new THREE.InstancedMesh(new THREE.BoxGeometry(0.22, 0.02, 2.4), dm, Math.max(1, dashZ.length)), ix = new THREE.InstancedMesh(new THREE.BoxGeometry(2.4, 0.02, 0.22), dm, Math.max(1, dashX.length));
+  dashZ.forEach((d, k) => { mt.makeTranslation(d[0], d[1], d[2]); iz.setMatrixAt(k, mt); }); dashX.forEach((d, k) => { mt.makeTranslation(d[0], d[1], d[2]); ix.setMatrixAt(k, mt); });
+  iz.count = dashZ.length; ix.count = dashX.length; scene.add(iz, ix);
 })();
 
 // blokken: stoep + gebouwen per wijk
@@ -1302,6 +1385,7 @@ function pushOut(o, r, boxes) {
   for (let i = 0; i < boxes.length; i++) {
     const b = boxes[i];
     if (o.y !== undefined && o.y > (b.h !== undefined ? b.h : 4.6) - 0.6) continue;   // je zit boven dit gebouw (dak of helikopter)
+    if (o.y !== undefined && ((b.ymax !== undefined && o.y > b.ymax) || (b.ymin !== undefined && o.y < b.ymin))) continue;   // alleen voor boven- of ondergronds
     if (o.x < b.x0 - r || o.x > b.x1 + r || o.z < b.z0 - r || o.z > b.z1 + r) continue;
     const cx = clamp(o.x, b.x0, b.x1), cz = clamp(o.z, b.z0, b.z1);
     const dx = o.x - cx, dz = o.z - cz, d2 = dx * dx + dz * dz;
@@ -1416,7 +1500,7 @@ function animHuman(g, t, speed) {
 }
 
 // ---------- Wegennet: alle voertuigen en voetgangers volgen dit ----------
-const nbrs = (i, j) => { const r = []; if (i > 0) r.push([i - 1, j]); if (i < 6) r.push([i + 1, j]); if (j > 0) r.push([i, j - 1]); if (j < 6) r.push([i, j + 1]); return r; };
+const nbrs = (i, j) => { const r = []; if (i > 0 && j !== RIVER_J) r.push([i - 1, j]); if (i < 6 && j !== RIVER_J) r.push([i + 1, j]); if (j > 0) r.push([i, j - 1]); if (j < 6) r.push([i, j + 1]); return r; };
 function laneTarget(ia, ja, ib, jb, lane) {
   const dx = Math.sign(ib - ia), dz = Math.sign(jb - ja);
   return { x: nodeC(ib) - dz * lane, z: nodeC(jb) + dx * lane };
@@ -1428,16 +1512,15 @@ function placeOnEdge(w, ia, ja, ib, jb) {
   w.x = nodeC(ia) - dz * w.lane + dx * d; w.z = nodeC(ja) + dx * w.lane + dz * d;
   w.hd = Math.atan2(dx, dz); w.tgt = laneTarget(ia, ja, ib, jb, w.lane);
 }
-function randomEdge(w) { const i = rint(0, 6), j = rint(0, 6); let nb = nbrs(i, j); if (isCopW(w)) { const nr = nb.filter((n) => !isRingEdge([i, j], n)); if (nr.length) nb = nr; } const n = pick(nb); placeOnEdge(w, i, j, n[0], n[1]); }
-const isRingEdge = (a, b) => (a[0] === b[0] && (a[0] === 0 || a[0] === 6)) || (a[1] === b[1] && (a[1] === 0 || a[1] === 6));   // de ringweg met de tunnels
+function randomEdge(w) { const i = rint(0, 6), j = rint(0, 6); let nb = nbrs(i, j); if (isCopW(w)) { const nr = nb.filter((n) => !isTunEdge([i, j], n)); if (nr.length) nb = nr; } const n = pick(nb); placeOnEdge(w, i, j, n[0], n[1]); }
 const isCopW = (w) => w.kind === 'cop' || w.kind === 'fcop';
 function nextEdge(w) {
   const [bi, bj] = w.b, [ai, aj] = w.a; let all = nbrs(bi, bj);
-  if (isCopW(w) && w.mode !== 'chase') { const nr = all.filter((n) => !isRingEdge([bi, bj], n)); if (nr.length) all = nr; }   // agenten patrouilleren niet door de tunnels
+  if (isCopW(w) && w.mode !== 'chase') { const nr = all.filter((n) => !isTunEdge([bi, bj], n)); if (nr.length) all = nr; }   // agenten patrouilleren niet door de tunnels
   const opts = all.filter((n) => !(n[0] === ai && n[1] === aj)), dx = bi - ai, dz = bj - aj;
   let nx;
   const straight = opts.find((n) => n[0] - bi === dx && n[1] - bj === dz);
-  if (straight && Math.random() < 0.55) nx = straight; else nx = pick(opts.length ? opts : all);
+  if (straight && (isTunNode([bi, bj]) || Math.random() < 0.55)) nx = straight; else nx = pick(opts.length ? opts : all);
   w.a = [bi, bj]; w.b = nx; w.tgt = laneTarget(bi, bj, nx[0], nx[1], w.lane);
 }
 
@@ -1466,7 +1549,12 @@ function spawnCops(nCar, nFoot) {
     randomEdge(w); footCops.push(w);
   }
 }
-function wrapPos(w) { w.mesh.position.set(w.x, 0.0, w.z); w.mesh.rotation.y = w.hd; }
+function entY(w) {   // hoogte van een voertuig of persoon: brug, heuvel of tunnel. Bij twee mogelijkheden kiest hij de dichtstbijzijnde
+  const c = hCands(w.x, w.z); let y = 0;
+  if (c.length) { const g = w.y !== undefined ? w.y : (w.a && w.b && isTunEdge(w.a, w.b) ? -TUN_D : 0); y = c[0]; for (const h of c) if (Math.abs(h - g) < Math.abs(y - g)) y = h; }
+  w.y = y; return y;
+}
+function wrapPos(w) { w.mesh.position.set(w.x, entY(w), w.z); w.mesh.rotation.y = w.hd; }
 function stepRoadCar(w, dt, others) {
   const t = w.tgt, dx = t.x - w.x, dz = t.z - w.z, want = Math.atan2(dx, dz), da = angDiff(w.hd, want);
   w.hd += clamp(da, -2.4 * dt, 2.4 * dt);
@@ -1475,7 +1563,7 @@ function stepRoadCar(w, dt, others) {
   if (!w.ghost) {
     const fx = Math.sin(w.hd), fz = Math.cos(w.hd);
     for (const o of others) {
-      if (o === w) continue;
+      if (o === w || Math.abs((o.y || 0) - (w.y || 0)) > 2) continue;
       const ox = o.x - w.x, oz = o.z - w.z, d = Math.hypot(ox, oz);
       if (d < 11 && d > 0.01 && (ox * fx + oz * fz) / d > 0.82) { tv = Math.min(tv, Math.max(0, (d - 4.5) * 1.2)); }
     }
@@ -1602,7 +1690,7 @@ function buyItem(k) {
 
 // ================= Spelstatus =================
 const P = { y: 0, vy: 0, x: HOME_DOOR.x, z: -52.5, yaw: Math.PI, pitch: 0, vx: 0, vz: 0, inCar: false, heli: false, inside: false, bob: 0, stepT: 0 };
-const C = { x: -33, z: -50.6, hd: Math.PI / 2, vx: 0, vz: 0, mesh: null, steer: 0 };
+const C = { x: -33, z: -50.6, y: 0, pitch: 0, hd: Math.PI / 2, vx: 0, vz: 0, mesh: null, steer: 0 };
 let playing = false, panelName = null, phoneOpen = false, phoneTab = 'msg', pauseOv = false, shake = 0;
 let rain = 0, rainTarget = 0, rainT = 70;
 let EV = null, evT = 150;
@@ -1644,9 +1732,9 @@ function addXP(n) {
 let carMesh = null;
 function buildCar() {
   if (carMesh) scene.remove(carMesh);
-  carMesh = makeCar(carCol(), U('veh'));
+  carMesh = makeCar(carCol(), U('veh')); carMesh.rotation.order = 'YXZ';
 }
-function parkCar() { C.x = HOME_DOOR.x - 9; C.z = HOME_DOOR.z + 4.6; C.hd = Math.PI / 2; C.vx = C.vz = 0; }
+function parkCar() { C.x = HOME_DOOR.x - 9; C.z = HOME_DOOR.z + 4.6; C.hd = Math.PI / 2; C.vx = C.vz = 0; C.y = 0; C.pitch = 0; }
 
 // ================= Licht en tijd =================
 const SKY = { night: new THREE.Color(0x070918), day: new THREE.Color(0x86bdf0), dusk: new THREE.Color(0xff8a5c), tmp: new THREE.Color(), lab: new THREE.Color(0x07070c) };
@@ -1701,7 +1789,7 @@ function randomSpot(dk) {
     const r = rint(0, 6), along = rnd(-135, 135), off = (Math.random() < 0.5 ? -1 : 1) * 7.6, v = Math.random() < 0.5;
     const x = v ? nodeC(r) + off : along, z = v ? along : nodeC(r) + off;
     if (districtAt(x, z) !== dk) continue;
-    if (Math.abs(x) > 128 || Math.abs(z) > 128) continue;   // niet bij de tunnels (daar zie je klanten niet)
+    if (Math.abs(x) > 128 || Math.abs(z) > 128 || inMod(x, z, 4)) continue;   // niet bij de rand, bruggen, rivier, heuvels of tunnels
     const ox = ((x + 144) % BLK + BLK) % BLK, oz = ((z + 144) % BLK + BLK) % BLK;
     if ((ox < 12 || ox > BLK - 12) && (oz < 12 || oz > BLK - 12)) continue;
     if (LABS.some((l) => Math.hypot(x - l.bx, z - (l.bz + 16.8)) < 14)) continue;
@@ -1874,7 +1962,7 @@ function renderPhoneDot() { const n = orders.filter((o) => o.state === 'offer').
 
 // ================= Politie en opvallen =================
 function setPatrol(c) {
-  if (c.kind === 'cop' || c.kind === 'fcop') { const [i, j] = nearestNode(c.x, c.z), nb0 = nbrs(i, j), nb1 = nb0.filter((q) => !isRingEdge([i, j], q)), n = pick(nb1.length ? nb1 : nb0); c.a = [i, j]; c.b = n; c.tgt = laneTarget(i, j, n[0], n[1], c.lane); }
+  if (c.kind === 'cop' || c.kind === 'fcop') { const [i, j] = nearestNode(c.x, c.z), nb0 = nbrs(i, j), nb1 = nb0.filter((q) => !isTunEdge([i, j], q)), n = pick(nb1.length ? nb1 : nb0); c.a = [i, j]; c.b = n; c.tgt = laneTarget(i, j, n[0], n[1], c.lane); }
   c.mode = 'patrol'; c.rev = 0;
 }
 function policeLogic(dt) {
@@ -1907,7 +1995,8 @@ function policeLogic(dt) {
   }
   // gepakt?
   let near = false;
-  for (const c of all) if (c.mode === 'chase' && Math.hypot(c.x - pp.x, c.z - pp.z) < (c.kind === 'cop' ? 3.5 : 2.0)) near = true;
+  const py0 = P.heli ? 0 : (pp.y || 0);
+  for (const c of all) if (c.mode === 'chase' && Math.hypot(c.x - pp.x, c.z - pp.z) < (c.kind === 'cop' ? 3.5 : 2.0) && Math.abs((c.y || 0) - py0) < 3) near = true;
   const slow = P.inCar ? Math.abs(carSpeed()) < 8 : true;
   if (chase && near && slow) caughtT += dt; else caughtT = Math.max(0, caughtT - dt);
   if (caughtT > (P.inCar ? 1.5 : 0.9)) bust();
@@ -2021,9 +2110,12 @@ const ZT = STAIR.z0 - STAIR.n * STAIR.run, ZN = ZT - 3.0;   // bovenaan de trap:
 const PLAT = { x0: STAIR.x0, x1: STAIR.x1, z0: ZN, z1: ZT, h: LROOF }, PLAT2 = { x0: LOODS.bx + 8, x1: STAIR.x0, z0: ZN, z1: LOODS.bz, h: LROOF };
 GZ.push(PLAT, PLAT2);
 function groundY(x, z, y) {
-  if (x < LOODS.bx - 11.5 || x > STAIR.x1 + 0.5 || z < LOODS.bz - 2.6 || z > STAIR.z0 + 0.5) return 0;
-  let g = 0;
-  for (const q of GZ) if (x >= q.x0 && x <= q.x1 && z >= q.z0 && z <= q.z1 && q.h <= y + 0.55 && q.h > g) g = q.h;
+  let g = 0, hit = false;
+  if (!(x < LOODS.bx - 11.5 || x > STAIR.x1 + 0.5 || z < LOODS.bz - 2.6 || z > STAIR.z0 + 0.5)) {
+    for (const q of GZ) if (x >= q.x0 && x <= q.x1 && z >= q.z0 && z <= q.z1 && q.h <= y + 0.55 && q.h > g) { g = q.h; hit = true; }
+  }
+  const c = hCands(x, z);   // brug, heuvel of tunnel
+  if (c.length) { let b = null; for (const h of c) if (h <= y + 0.55 && (b === null || h > b)) b = h; if (b === null) b = Math.min(...c); if (!hit || b > g) g = b; }
   return g;
 }
 function padOf(o) { for (const k in PADS) { const p = PADS[k]; if (Math.hypot(o.x - p.x, o.z - p.z) < p.r) return p; } return null; }
@@ -2716,7 +2808,7 @@ function entitiesFrame(dt, tNow) {
   for (const w of footCops) {
     if (w.mode === 'chase') {
       const tp = tunTarget(w, pp), dx = tp.x - w.x, dz = tp.z - w.z, d = Math.hypot(dx, dz) || 1, sp = 6.4;
-      w.hd = Math.atan2(dx, dz); w.x += dx / d * sp * dt; w.z += dz / d * sp * dt; pushOut(w, 0.5, colliders); w.spd = sp;
+      w.hd = Math.atan2(dx, dz); w.x += dx / d * sp * dt; w.z += dz / d * sp * dt; pushOut(w, 0.5, colliders); pushOut(w, 0.5, bankBoxes); w.spd = sp;
     } else if (w.pause > 0) { w.pause -= dt; w.spd = 0; if (w.pause <= 0) { w.spd = 1.6; w.next = rnd(5, 12); } }
     else { w.next -= dt; stepWalker(w, dt); if (w.next <= 0) w.pause = rnd(2, 6); }
     wrapPos(w); animHuman(w.mesh, tNow, w.spd * 1.5);
@@ -2732,7 +2824,7 @@ function chaseCar(c, dt, pp) {
     c.spd += clamp(want - c.spd, -16 * dt, 11 * dt);
   }
   c.x += Math.sin(c.hd) * c.spd * dt; c.z += Math.cos(c.hd) * c.spd * dt;
-  if (pushOut(c, 1.7, colliders)) c.spd *= 0.55;
+  const hb1 = pushOut(c, 1.7, colliders), hb2 = pushOut(c, 1.7, bankBoxes); if (hb1 || hb2) c.spd *= 0.55;
   c.x = clamp(c.x, -EDGE, EDGE); c.z = clamp(c.z, -EDGE, EDGE);
   c.chk += dt;
   if (c.chk > 0.8) { if (Math.hypot(c.x - c.lastX, c.z - c.lastZ) < 1.2 && d > 7) { c.rev = 1.0; c.revDir = Math.random() < 0.5 ? 1 : -1; } c.lastX = c.x; c.lastZ = c.z; c.chk = 0; }
@@ -2791,7 +2883,7 @@ function driveCar(dt, free) {   // free = niemand zit erin: de auto rolt uit
   C.x += C.vx * dt; C.z += C.vz * dt;
   // botsen met gebouwen: twee cirkels
   for (const off of [1.35, -1.35]) {
-    const q = { x: C.x + nfx * off, z: C.z + nfz * off };
+    const q = { x: C.x + nfx * off, z: C.z + nfz * off, y: C.y };
     if (pushOut(q, 1.1, colliders)) {
       C.x = q.x - nfx * off; C.z = q.z - nfz * off;
       const vn = C.vx * hn.x + C.vz * hn.z;
@@ -2802,6 +2894,7 @@ function driveCar(dt, free) {   // free = niemand zit erin: de auto rolt uit
   // botsen met ander verkeer
   const spd = Math.hypot(C.vx, C.vz);
   for (const w of traffic.concat(cops)) {
+    if (Math.abs((w.y || 0) - C.y) > 2) continue;
     const dx = w.x - C.x, dz = w.z - C.z, d = Math.hypot(dx, dz);
     if (d < 3.3 && d > 0.01) {
       const nx = dx / d, nz = dz / d, push = 3.3 - d;
@@ -2813,6 +2906,8 @@ function driveCar(dt, free) {   // free = niemand zit erin: de auto rolt uit
       }
     }
   }
+  { const g0 = pickH(C.x, C.z, C.y), ah = pickH(C.x + nfx * 2.2, C.z + nfz * 2.2, g0), bh = pickH(C.x - nfx * 2.2, C.z - nfz * 2.2, g0);   // brug, heuvel of tunnel: de auto volgt de weg omhoog en omlaag
+    C.y += (g0 - C.y) * Math.min(1, dt * 14); if (Math.abs(g0 - C.y) < 0.01) C.y = g0; C.pitch += (Math.atan2(ah - bh, 4.4) - C.pitch) * Math.min(1, dt * 10); }
   C.speedNow = spd;
 }
 
@@ -2895,7 +2990,7 @@ function leaveLab() {
 function enterCar() { camLook.yaw = 0; camLook.pitch = 0; camLook.t = 0; P.inCar = true; sfx.door(); closeTip(); }
 function exitCar() {
   const hd = C.hd, lx = Math.cos(hd), lz = -Math.sin(hd);
-  P.x = C.x + lx * 2.5; P.z = C.z + lz * 2.5; pushOut(P, 0.5, colliders); P.yaw = hd + Math.PI; P.pitch = 0; P.vx = C.vx * 0.5; P.vz = C.vz * 0.5; P.inCar = false; sfx.door();   // je springt eruit, de auto rolt zelf uit
+  P.x = C.x + lx * 2.5; P.z = C.z + lz * 2.5; P.y = C.y; pushOut(P, 0.5, colliders); P.yaw = hd + Math.PI; P.pitch = 0; P.vx = C.vx * 0.5; P.vz = C.vz * 0.5; P.inCar = false; sfx.door();   // je springt eruit, de auto rolt zelf uit
 }
 let tipShown = false; function closeTip() { if (!tipShown) { tipShown = true; toast('🚗 W/S = gas en rem, A/D = sturen, Spatie = handrem', 'msg'); } }
 function labAct(k) {
@@ -3312,73 +3407,54 @@ function eventFrame(dt) {
     if (EV && playing) { evBadge.style.display = 'block'; evBadge.textContent = `${EVENTS[EV.id].n} · ${Math.ceil(EV.t)}s`; } else evBadge.style.display = 'none';
   }
 }
-function extrasFrame(dt, tNow) { tunnelFrame(dt); eventFrame(dt); }
+function extrasFrame(dt, tNow) { tunnelFrame(dt); waterFrame(); eventFrame(dt); }
 
-// ================= Autotunnels: rij erdoorheen, de politie raakt je daar kwijt =================
-const TUNNELS = [{ ax: 'z', c: -144, inn: 1, n: 'West' }, { ax: 'z', c: 144, inn: -1, n: 'Oost' }, { ax: 'x', c: -144, inn: 1, n: 'Noord' }, { ax: 'x', c: 144, inn: -1, n: 'Zuid' }];
-const TUN_U = 138;   // de tunnels lopen langs de buitenste ringweg, van -138 tot 138
-{
-  const g = new THREE.Group(), wallM = plain(0x7d828c, 0.85, 0.1), bandM = plain(0x23262d, 0.9), archM = new THREE.MeshStandardMaterial({ color: 0x5e636e, roughness: 0.9, side: THREE.DoubleSide }), colM = plain(0xa5a9b2, 0.8);
-  const lampM = emis(0xffa23c, 1.2), ledM = emis(0xfff2d8, 1.6), lineM = new THREE.MeshBasicMaterial({ color: 0xe8ecf4 }), exitM = emis(0x39ff88, 1.6), dk = plain(0x15171d, 0.6, 0.5);
-  const WH = 4.2, RISE = 2.8;   // muurhoogte en hoogte van de gewelfde boog erboven
-  for (const T of TUNNELS) {
-    const tb = (u0, u1, v0, v1, y0, y1, mat, col) => {
-      const uc = (u0 + u1) / 2, vc = (v0 + v1) / 2, L = u1 - u0, Th = v1 - v0, x = T.ax === 'z' ? T.c + vc : uc, z = T.ax === 'z' ? uc : T.c + vc, w = T.ax === 'z' ? Th : L, d = T.ax === 'z' ? L : Th;
-      box(w, y1 - y0, d, mat, x, (y0 + y1) / 2, z, g); if (col) colliders.push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 });
-    };
-    const o = -T.inn, I = T.inn, rng = (a, b) => [Math.min(a, b), Math.max(a, b)];
-    let [a, b] = rng(o * 6.3, o * 6.9); tb(-TUN_U, TUN_U, a, b, 0, WH, wallM, true);          // buitenmuur (heel)
-    [a, b] = rng(I * 6.3, I * 6.9);                                                              // binnenmuur met openingen bij elk kruispunt
-    const e = [-TUN_U]; for (const gc of [-96, -48, 0, 48, 96]) e.push(gc - 6.6, gc + 6.6); e.push(TUN_U);
-    for (let k = 0; k < e.length; k += 2) tb(e[k], e[k + 1], a, b, 0, WH, wallM, true);
-    for (const s of [-1, 1]) { [a, b] = rng(s * 6.25, s * 6.3); for (let k = 0; k < e.length; k += 2) tb(e[k], e[k + 1], a, b, 0, 1.1, bandM, false); }   // donkere plint langs de binnenkant
-    // gewelfd dak (halve ellips) in plaats van een plat dak
-    const geo = new THREE.CylinderGeometry(6.9, 6.9, TUN_U * 2, 28, 1, true, Math.PI / 2, Math.PI); geo.rotateX(Math.PI / 2);
-    const arch = new THREE.Mesh(geo, archM); arch.scale.set(1, RISE / 6.9, 1); arch.position.y = WH; if (T.ax === 'x') { arch.rotation.y = Math.PI / 2; arch.position.set(0, WH, T.c); } else arch.position.set(T.c, WH, 0); g.add(arch);
-    // witte kantlijnen
-    for (const s of [-1, 1]) { [a, b] = rng(s * 5.3, s * 5.5); tb(-TUN_U, TUN_U, a, b, 0.07, 0.09, lineM, false); }
-    // lampen: LED-balken onder het gewelf, oranje lichtlijn langs de muren, nooduitgang-bordjes, ventilatoren
-    for (let u = -TUN_U + 6; u < TUN_U; u += 8) for (const s of [-1, 1]) tb(u - 0.9, u + 0.9, s * 3.2 - 0.18, s * 3.2 + 0.18, 6.1, 6.2, ledM, false);
-    for (const s of [-1, 1]) { [a, b] = rng(s * 6.0, s * 6.25); tb(-TUN_U, TUN_U, a, b, 3.5, 3.65, lampM, false); }
-    for (let u = -TUN_U + 12; u < TUN_U; u += 24) for (const s of [-1, 1]) { [a, b] = rng(s * 6.15, s * 6.25); tb(u - 0.45, u + 0.45, a, b, 2.2, 2.6, exitM, false); }
-    for (let u = -TUN_U + 18; u < TUN_U; u += 36) { tb(u - 0.9, u + 0.9, -0.5, 0.5, 6.35, 6.85, dk, false); tb(u - 0.9, u + 0.9, -0.05, 0.05, 6.1, 6.35, dk, false); }
-    // betonnen kolommen naast elke opening in de muur
-    for (const gc of [-96, -48, 0, 48, 96]) for (const d2 of [-1, 1]) { [a, b] = rng(I * 6.2, I * 7.0); tb(gc + d2 * 6.6 - 0.4, gc + d2 * 6.6 + 0.4, a, b, 0, WH + 0.8, colM, false); }
-    // portalen met betonnen kader en groot bord bij beide ingangen
-    for (const u of [-TUN_U, TUN_U]) {
-      const u0 = Math.min(u, u - Math.sign(u) * 1.6), u1 = Math.max(u, u - Math.sign(u) * 1.6);
-      for (const s of [-1, 1]) tb(u0, u1, s > 0 ? 6.3 : -7.5, s > 0 ? 7.5 : -6.3, 0, WH + RISE + 0.6, colM, false);
-      tb(u0, u1, -7.5, 7.5, WH + RISE - 0.1, WH + RISE + 1.1, colM, false);
-      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: neonTex('TUNNEL', '#ffa23c', 384, 112), transparent: true, depthWrite: false, fog: false })); sp.scale.set(5, 1.45, 1);
-      sp.position.set(T.ax === 'z' ? T.c : u, WH + RISE + 2.2, T.ax === 'z' ? u : T.c); g.add(sp);
-    }
-  }
-  scene.add(g);
-}
+// ================= Tunnels onder de grond en water =================
 const tunLight = new THREE.PointLight(0xffa860, 0, 30, 1.6); scene.add(tunLight);
+const portals = []; for (const T of TUNS2) portals.push({ x: T.x0 + 14, z: T.c }, { x: T.x1 - 14, z: T.c });
+const pY = () => (P.inCar ? C.y : P.y || 0);
 let tunWas = false;
-function inTunnel() {
-  if (P.inside || P.heli) return false; const h = here();
-  for (const T of TUNNELS) { const u = T.ax === 'z' ? h.z : h.x, v = (T.ax === 'z' ? h.x : h.z) - T.c; if (Math.abs(u) < TUN_U && Math.abs(v) < 6.2) return true; }
-  return false;
-}
-function inTunBox(T, x, z) { const u = T.ax === 'z' ? z : x, v = (T.ax === 'z' ? x : z) - T.c; return Math.abs(u) < TUN_U && Math.abs(v) < 6.2; }
-function tunTarget(c, pp) {   // zit de speler in een tunnel, dan rijden/rennen de agenten eerst naar de dichtstbijzijnde ingang of opening en volgen je dan naar binnen
-  if (P.inside || P.heli) return pp;
-  for (const T of TUNNELS) {
-    if (!inTunBox(T, pp.x, pp.z) || inTunBox(T, c.x, c.z)) continue;
-    const pts = []; for (const u of [-TUN_U + 4, TUN_U - 4]) pts.push([u, 0]); for (const gc of [-96, -48, 0, 48, 96]) pts.push([gc, T.inn * 3]);
-    let best = null, bd = 1e9;
-    for (const [u, v] of pts) { const x = T.ax === 'z' ? T.c + v : u, z = T.ax === 'z' ? u : T.c + v, d = Math.hypot(x - c.x, z - c.z); if (d < bd) { bd = d; best = { x, z }; } }
-    return best;
-  }
-  return pp;
+function undergroundNow() { return !P.inside && !P.heli && pY() < -1.5; }
+function tunTarget(c, pp) {   // zit de speler onder de grond, dan gaan agenten eerst naar de dichtstbijzijnde ingang en volgen je naar binnen
+  if (!undergroundNow() || (c.y || 0) < -1.2) return pp;
+  let best = portals[0], bd = 1e9; for (const q of portals) { const d = Math.hypot(q.x - c.x, q.z - c.z); if (d < bd) { bd = d; best = q; } }
+  return best;
 }
 function tunnelFrame(dt) {
-  const now = inTunnel(), h = here();
+  const now = undergroundNow(), h = here();
   if (now && !tunWas) { toast(chase ? '🛣️ Je rijdt de tunnel in, maar de politie rijdt je achterna!' : '🛣️ Je rijdt de tunnel in.', chase ? 'bad' : 'msg'); sfx.door(); }
   if (!now && tunWas) toast('🛣️ Je komt uit de tunnel.', 'msg');
-  tunWas = now; tunLight.position.set(h.x, 4.6, h.z); tunLight.intensity += ((now ? 2.2 : 0) - tunLight.intensity) * Math.min(1, dt * 6);
+  tunWas = now; tunLight.position.set(h.x, pY() + 4, h.z); tunLight.intensity += ((now ? 2.2 : 0) - tunLight.intensity) * Math.min(1, dt * 6);
+}
+function dieWater() {
+  if (busting) return; busting = true; sfx.bad(); shake = 1;
+  let lost = 0; const cash = Math.round(S.cash * 0.2);
+  for (const k of Object.keys(S.bag)) {
+    if (isGun(k)) continue;   // wapens hou je
+    const n = S.bag[k] || 0, x = n * 0.2, l = Math.floor(x) + (Math.random() < x - Math.floor(x) ? 1 : 0);
+    if (l > 0) { addInv(S.bag, k, -l); lost += l; }
+  }
+  S.cash -= cash; S.st.died = (S.st.died || 0) + 1;
+  $('fade').style.opacity = 1;
+  setTimeout(() => {
+    heat = 0; susp = 0; caughtT = 0; chase = false; armedChase = false; php = 100;
+    for (const c of cops.concat(footCops)) setPatrol(c);
+    P.inCar = false; P.inside = false; P.x = HOME_DOOR.x; P.z = HOME_DOOR.z + 2.7; P.yaw = Math.PI; P.pitch = 0; P.vx = P.vz = 0; P.y = 0; P.vy = 0; P.pk = 0; heliAbort(); parkCar();
+    syncSlots(S.bag, S.bs, bagSlotsN());
+    S.tm += 240; for (const o of orders.slice()) if (o.state === 'active') dropOrder(o);
+    saveState(); busting = false; $('fade').style.opacity = 0;
+    openPanel('busted', () => {
+      $('panel').innerHTML = `<h2>🌊 Verdronken</h2><div class="sub">Je reed of liep het water in. Je wordt wakker in je eigen huis.</div>
+        <div class="card"><div class="sgrow"><span>💵 Cash kwijt (20%)</span><b class="bad">-${eur(cash)}</b></div><div class="sgrow"><span>Spullen uit je tas kwijt (20%)</span><b class="bad">${lost} stuks</b></div>
+        <div class="sgrow"><span>Wapens</span><b class="good">Behouden ✓</b></div><div class="sgrow"><span>Voorraad in je kast</span><b class="good">Veilig ✓</b></div></div>
+        <button class="btn big" data-a="close">Verder</button>`;
+    });
+  }, 700);
+}
+function waterFrame() {
+  if (busting || P.heli || P.inside) return;
+  const x = P.inCar ? C.x : P.x, z = P.inCar ? C.z : P.z;
+  if (Math.abs(z - RIVER_Z) < RIVER_HW - 0.3 && pY() < 1.2) dieWater();
 }
 
 // ---------- Computer: upgrades ----------
@@ -3624,6 +3700,8 @@ function roadsPath(ctx) {
 function drawBlocks(ctx, alpha) {
   for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) { const cx = nodeC(i) + 24, cz = nodeC(j) + 24; ctx.fillStyle = DIST[districtAt(cx, cz)].col; ctx.globalAlpha = alpha; ctx.fillRect(cx - 18, cz - 18, 36, 36); }
   ctx.globalAlpha = 1;
+  ctx.fillStyle = '#1d5fa8'; ctx.fillRect(-160, RIVER_Z - RIVER_HW, 320, RIVER_HW * 2); ctx.fillStyle = '#8a8f99'; for (let i = 0; i < NODES; i++) ctx.fillRect(nodeC(i) - 5, RIVER_Z - RIVER_HW - 1, 10, RIVER_HW * 2 + 2);
+  ctx.fillStyle = '#7a5cff'; for (const T of TUNS2) ctx.fillRect(T.x0, T.c - 4, T.x1 - T.x0, 8);
 }
 // ---- Waypoints en route ----
 const WPS = [];   // eigen waypoints {x, z}
@@ -3722,7 +3800,6 @@ function drawMini() {
     pin(GUNB.cx, GUNB.cz + 6, '#ff3b4a', 6, true);
     pin(TUNE.cx, TUNE.cz + 6, '#27e8ff', 6, true);
     heliPins(pin);
-    for (const T of TUNNELS) for (const u of [-TUN_U, TUN_U]) pin(T.ax === 'z' ? T.c : u, T.ax === 'z' ? u : T.c, '#ffa23c', 4.5, false);
     pin(MARKET.cx, MARKET.cz + 8, '#39ff88', 6, true);
     pin(ATM.x, ATM.z, '#7df9ff', 4.5, false);
     if (!P.inCar) pin(C.x, C.z, '#27e8ff', 4.5, false);
@@ -3971,7 +4048,7 @@ function dealerFrame(w, dt, t) {
   if (!walking && w.ph !== 'inLab') w.spd = 0;
   const inL = w.ph === 'inLab';
   if (inL) { w.mesh.position.set(w.lx, 0, w.lz); w.mesh.rotation.y = w.lhd || 0; w.mesh.visible = P.inside; }
-  else { w.mesh.position.set(w.x, 0, w.z); w.mesh.rotation.y = w.hd; w.mesh.visible = !P.inside && dist2(w.x, w.z, here().x, here().z) < 170 * 170; }
+  else { w.mesh.position.set(w.x, entY(w), w.z); w.mesh.rotation.y = w.hd; w.mesh.visible = !P.inside && dist2(w.x, w.z, here().x, here().z) < 170 * 170; }
   animHuman(w.mesh, t, w.spd);
 }
 function staffFrame(dt, t) {
@@ -4053,9 +4130,9 @@ function cameraFrame(dt, t) {
     const hd2 = camHd + camLook.yaw, el = camLook.pitch, ch = Math.cos(el);
     const tx = C.x - Math.sin(hd2) * back * ch, tz = C.z - Math.cos(hd2) * back * ch, k = 1 - Math.exp(-dt * 9);
     camX += (tx - camX) * k; camZ += (tz - camZ) * k;
-    camera.position.set(camX, 3.1 + spd * 0.02 + Math.sin(el) * back, camZ);
+    camera.position.set(camX, 3.1 + C.y + spd * 0.02 + Math.sin(el) * back, camZ);
     const look = camLook.yaw === 0 && el === 0 ? 6 : 3;
-    camera.lookAt(C.x + Math.sin(hd2) * look, 1.3, C.z + Math.cos(hd2) * look);
+    camera.lookAt(C.x + Math.sin(hd2) * look, 1.3 + C.y, C.z + Math.cos(hd2) * look);
     fov += (66 + spd * 0.7 - fov) * Math.min(1, dt * 4);
   } else {
     const moving = Math.hypot(P.vx, P.vz);
@@ -4129,10 +4206,10 @@ function frame(now) {
     audioFrame(dt, P.heli ? 6 + Math.hypot(HC.vx, HC.vz) * 0.25 : carSpeed(), (P.inCar || P.heli) && !P.inside, window.__chaseNear || 0, rain, P.inside);
   } else if (!playing) { entitiesFrame(dt, t); }
   // zichtbare wereld
-  carMesh.position.set(C.x, 0, C.z); carMesh.rotation.y = C.hd; carMesh.rotation.z = -C.steer * Math.min(1, Math.hypot(C.vx, C.vz) / 30) * 0.04;
+  carMesh.position.set(C.x, C.y, C.z); carMesh.rotation.x = -C.pitch; carMesh.rotation.y = C.hd; carMesh.rotation.z = -C.steer * Math.min(1, Math.hypot(C.vx, C.vz) / 30) * 0.04;
   const hd = C.hd, fx = Math.sin(hd), fz = Math.cos(hd), rx = -Math.cos(hd), rz = Math.sin(hd);
-  headL.position.set(C.x + fx * 2 - rx * 0.6, 0.9, C.z + fz * 2 - rz * 0.6); headL.target.position.set(C.x + fx * 28 - rx * 2, 0, C.z + fz * 28 - rz * 2);
-  headR.position.set(C.x + fx * 2 + rx * 0.6, 0.9, C.z + fz * 2 + rz * 0.6); headR.target.position.set(C.x + fx * 28 + rx * 2, 0, C.z + fz * 28 + rz * 2);
+  headL.position.set(C.x + fx * 2 - rx * 0.6, 0.9 + C.y, C.z + fz * 2 - rz * 0.6); headL.target.position.set(C.x + fx * 28 - rx * 2, 0, C.z + fz * 28 - rz * 2);
+  headR.position.set(C.x + fx * 2 + rx * 0.6, 0.9 + C.y, C.z + fz * 2 + rz * 0.6); headR.target.position.set(C.x + fx * 28 + rx * 2, 0, C.z + fz * 28 + rz * 2);
   lighting(); labFrame(t); cameraFrame(dt, t); rainFrame(dt);
   stars.position.copy(camera.position); moon.position.copy(camera.position);
   if (playing) wpFrame();
@@ -4274,6 +4351,6 @@ buildCar(); setLabTier(0); hudFrame();
 if (location.hash === '#debug') window.__s2 = { startHigh, makeHuman, HIGHS, camLook, P_bed, P_atm, bust, portalRT, renderer, lp: () => labPortal && { vis: labPortal.visible, y: labPortal.position.toArray(), p: labPortal.parent && labPortal.parent.type, rtw: portalRT.width }, setHeat: (v) => { heat = v; }, doors, colliders, labHouses, enterLab, kokMissingNow: () => (S.recipe ? kokMissing(S.recipe) : []), payReceive, bagCapNow: () => bagCap(), rob, phpNow: () => php, tryShoot, heatNow: () => heat, interactables, labBoxes, dealerNPCs, peds, drug, useDrug, cookNPCs, labItems, IXv: () => IX, get S() { return S; }, P, C, orders, cops, footCops, traffic, actions, keys, openPanel, openDeal, newOrder, acceptOrder, start, bust, THREE, scene, camera, renderer, get heat() { return heat; }, set heat(v) { heat = v; }, get chase() { return chase; }, setRain(v) { rain = rainTarget = v; rainT = 999; }, buildCar, parkCar, labItemsRefresh, setLabTier, enterLab, leaveLab, enterCar, exitCar, P_cook, cookUI, gain, addXP, saveState, orderList: () => orders, interactables };
 requestAnimationFrame(frame);
   </script>
-  <script type="module" src="../auth.js?v=f20a4e6d53"></script>
+  <script type="module" src="../auth.js?v=a365f56887"></script>
 </body>
 </html>

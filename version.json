@@ -1,571 +1,579 @@
 {
- "build": "f20a4e6d53",
- "note": "Schedule 2: realistischere tunnels",
- "log": [
-  {
-   "d": "2026-12-04",
-   "items": [
+  "build": "a365f56887",
+  "note": "Schedule 2: realistischere tunnels",
+  "log": [
     {
-     "t": "🛣️ Schedule 2: de tunnels zien er realistischer uit: een gewelfd dak, betonnen muren met donkere plint, lange LED-lampen, ventilatoren, nooduitgang-bordjes, witte kantlijnen en betonnen portalen bij de ingangen. En klanten staan niet meer bij de tunnelmuur, dus je ziet ze altijd",
-     "g": "schedule2"
+      "d": "2026-12-08",
+      "items": [
+        {
+          "t": "🌉 Schedule 2: nieuwe wegen! Er ligt een rivier door de stad met bruggen erover, er zijn heuvels, en de tunnels gaan nu echt onder de grond. Rij je het water in, dan verdrink je: je verliest 20% van je rugzak (ook 20% van je drugs), wapens hou je."
+        }
+      ]
     },
     {
-     "t": "🚁 Schedule 2: de helikopter is veel mooier! Een stoere gevechtshelikopter met dubbele cockpit, korte vleugels, twee motoren, vin met staartrotor en een grote rotor, maar zonder wapens",
-     "g": "schedule2"
+      "d": "2026-12-04",
+      "items": [
+        {
+          "t": "🛣️ Schedule 2: de tunnels zien er realistischer uit: een gewelfd dak, betonnen muren met donkere plint, lange LED-lampen, ventilatoren, nooduitgang-bordjes, witte kantlijnen en betonnen portalen bij de ingangen. En klanten staan niet meer bij de tunnelmuur, dus je ziet ze altijd",
+          "g": "schedule2"
+        },
+        {
+          "t": "🚁 Schedule 2: de helikopter is veel mooier! Een stoere gevechtshelikopter met dubbele cockpit, korte vleugels, twee motoren, vin met staartrotor en een grote rotor, maar zonder wapens",
+          "g": "schedule2"
+        },
+        {
+          "t": "🔄 Na een update heb je nog maar 1 minuut (in plaats van 5) om te verversen. Daarna ververst de site vanzelf"
+        },
+        {
+          "t": "🪜 Schedule 2: bovenaan de trap staat nu een vierkant plateau met hekken, dat via een stuk vloer breed uitkomt op het dak. En vallen van een gebouw doodt je nu zeker (ook bij een harde landing)",
+          "g": "schedule2"
+        },
+        {
+          "t": "🪜 Schedule 2: de trap naar het dak heeft nu echte hekken aan allebei de kanten en aan het uiteinde, je kunt er niet meer af vallen. Spring je van een gebouw (bijvoorbeeld je dak), dan val je dood en verlies je alles uit je tas, ook je cash en wapens. Je kast en je bank blijven veilig",
+          "g": "schedule2"
+        },
+        {
+          "t": "🛏️ Schedule 2: de koks gaan weer liggen op het bed als ze rusten",
+          "g": "schedule2"
+        },
+        {
+          "t": "🏴 Schedule 2: de criminele bende is weggehaald",
+          "g": "schedule2"
+        },
+        {
+          "t": "🛣️ Schedule 2: autotunnels! Langs de buitenste ringweg liggen 4 lange tunnels (oranje TUNNEL-borden, ook op je minimap). Rij er zelf doorheen. Zit de politie achter je, dan rijden ze gewoon mee de tunnel in. Op de gewone patrouille rijden agenten er niet doorheen",
+          "g": "schedule2"
+        },
+        {
+          "t": "🛏️ Schedule 2: je kok ligt nu bovenop het bed te slapen, niet meer half erdoorheen",
+          "g": "schedule2"
+        },
+        {
+          "t": "🔄 De melding dat je de site moet verversen komt nu veel sneller (binnen ongeveer 15 seconden na een update)"
+        },
+        {
+          "t": "🎰 Schedule 2: het casino is weer weggehaald",
+          "g": "schedule2"
+        },
+        {
+          "t": "💾 Schedule 2: je inventory-keuzes worden onthouden: het aantal dat je verplaatst of koopt, en of je geld op 'alles' staat. Ook na verversen",
+          "g": "schedule2"
+        },
+        {
+          "t": "🛑 Schedule 2: de handrem (spatie) is weer zoals eerst voor iedereen. De Remmen-upgrade werkt alleen op de gewone rem (S)",
+          "g": "schedule2"
+        },
+        {
+          "t": "🎁 Schedule 2 (admin): het menu 'Alle items' is veel breder, met ruimere vakjes",
+          "g": "schedule2"
+        },
+        {
+          "t": "🎁 Schedule 2 (admin): het menu 'Alle items' ziet er nu uit als een winkel: links je tas, rechts alle items gratis. Sleep ze naar je tas",
+          "g": "schedule2"
+        },
+        {
+          "t": "🔫 Schedule 2: schieten werkt beter! Je kunt nu ook burgers neerschieten (dan belt iemand de politie), agenten gaan sneller neer en je raakt makkelijker dankzij richthulp op afstand",
+          "g": "schedule2"
+        },
+        {
+          "t": "⛈️ Schedule 2: events! Soms is er onweer met bliksem, een straatfeest met extra klanten of een politiecontrole met extra agenten. Je ziet bovenin hoe lang het duurt",
+          "g": "schedule2"
+        },
+        {
+          "t": "⚡ Schedule 2: de tuinman werkt veel sneller! Hij loopt ruim 3x zo hard, plukt in een fractie van de tijd en kan nu alle planten in één keer dragen",
+          "g": "schedule2"
+        },
+        {
+          "t": "🎁 Schedule 2 (admin): nieuw admin-menu 'Alle items (gratis)' met een overzicht van alle producten, ingrediënten, wapens, kogels, lab-spullen, helikopter en tuinman. Alles gratis te pakken",
+          "g": "schedule2"
+        },
+        {
+          "t": "🏡 Schedule 2: de tuinman heeft nu een eigen huisje naast het pluk-veld! Is hij klaar met plukken, dan loopt hij naar binnen en gaat op bed liggen slapen. Zijn er weer planten klaar, dan staat hij op en gaat hij aan het werk",
+          "g": "schedule2"
+        },
+        {
+          "t": "🕒 Schedule 2: elke speeldag om 15:00 worden alle planten op het Dauw-eiland gereset en staan ze weer vol. Je krijgt dan een melding, en bij de tuinman zie je hoe lang het nog duurt",
+          "g": "schedule2"
+        },
+        {
+          "t": "📍 Schedule 2: het spel onthoudt nu waar je bent! Als je de pagina ververst of afsluit sta je daarna weer op dezelfde plek: in de stad, op het eiland, in je lab, in je auto of in je helikopter (ook in de lucht). Je auto en je helikopter staan ook nog waar je ze liet",
+          "g": "schedule2"
+        },
+        {
+          "t": "📦 Schedule 2: de tuinman heeft nu een eigen voorraadkast op het eiland. Hij legt de Dauwbloemen daar in (niet meer in je lab-kast), en jij moet ze zelf komen ophalen",
+          "g": "schedule2"
+        },
+        {
+          "t": "🧑‍🌾 Schedule 2: tuinman op het Dauw-eiland! Praat met hem bij het veld en huur hem in voor €500.000 (eenmalig). Hij plukt je planten zodra ze gegroeid zijn en legt de Dauwbloemen in je kast, 2 per plant",
+          "g": "schedule2"
+        },
+        {
+          "t": "🌸 Schedule 2: de minigames bij het plukken zijn weg. Op het eiland pluk je elke plant 1 voor 1 met E, met een plukanimatie van 2 seconden (2 bloemen per plant)",
+          "g": "schedule2"
+        },
+        {
+          "t": "🗑️ Schedule 2: prullenbakje in je inventory (Tab): sleep een item erheen om het weg te gooien. En in de winkel en de inventory kun je nu zelf een aantal typen, zodat je niet steeds 25 hoeft te kiezen",
+          "g": "schedule2"
+        },
+        {
+          "t": "🚁 Schedule 2: de helikopter-dealer staat nu ook op de grote kaart (M), met uitleg bij de icoontjes",
+          "g": "schedule2"
+        },
+        {
+          "t": "🚗 Schedule 2: spring je tijdens het rijden uit je auto, dan rijdt hij gewoon door en rolt hij langzaam uit",
+          "g": "schedule2"
+        },
+        {
+          "t": "📞 Schedule 2: sta je op het Dauw-eiland zonder helikopter? Open je telefoon (tabblad Aanbod) en bel je helikopter: na 10 seconden staat hij op het landingsplatform van het eiland",
+          "g": "schedule2"
+        }
+      ]
     },
     {
-     "t": "🔄 Na een update heb je nog maar 1 minuut (in plaats van 5) om te verversen. Daarna ververst de site vanzelf"
+      "d": "2026-12-03",
+      "items": [
+        {
+          "t": "🚁 Schedule 2: helikopter en het Dauw-eiland! Koop een helikopter (€1.500.000, vanaf level 8) bij de nieuwe helikopter-dealer. Hij staat op het dak van je Loods (trap aan de zijkant) en landen kan alleen op de platforms: je dak en het eiland. Staat hij langer dan 5 seconden leeg ergens anders, dan verdwijnt hij. Op het eiland pluk je Dauwbloemen op het veld, waar je het nieuwe, betere product Diamanten Dauw (level 9) van kookt",
+          "g": "schedule2"
+        },
+        {
+          "t": "🛑 Schedule 2: nieuwe Remmen-upgrade in de tuneshop, met 5 niveaus. Op het hoogste niveau (€180.000) sta je binnen een halve seconde stil, van elke snelheid",
+          "g": "schedule2"
+        },
+        {
+          "t": "🏎️ Schedule 2: nieuwe auto, de Hypercar! De snelste auto van de stad, maar je moet er wel €1.000.000 voor over hebben (vanaf level 8, te koop in de tuneshop)",
+          "g": "schedule2"
+        },
+        {
+          "t": "🎒 Schedule 2: twee nieuwe rugzakken! 35 stuks (€200.000) en 50 stuks (€650.000), te koop bij de computer onder Zaak",
+          "g": "schedule2"
+        },
+        {
+          "t": "🧑 Schedule 2: alle mensen zien er beter uit (gezicht, haar, petten, armen, schoenen). Klanten nemen hun spullen nu voor je neus in en worden high: Lotus laat ze wiegen, Gloed laat ze trillen en springen, Pulse laat ze dansen, Nevel laat ze zweven. En bij Witte Sneeuw... ontploffen ze 💥",
+          "g": "schedule2"
+        },
+        {
+          "t": "🔧 Schedule 2: nieuwe Tuneshop! Een garage in de stad waar je met je auto naar binnen rijdt. Geef je auto een andere kleur en koop upgrades (voertuig, motor, banden, zwarte ramen). Die staan niet meer bij de computer in je lab",
+          "g": "schedule2"
+        },
+        {
+          "t": "💸 Schedule 2: geld sturen naar andere spelers kan nu alleen met geld van je bank, niet meer met cash",
+          "g": "schedule2"
+        },
+        {
+          "t": "💳 Schedule 2: in de supermarkt en wapenshop kies je nu zelf of je met pin (bank) of cash betaalt",
+          "g": "schedule2"
+        },
+        {
+          "t": "💳 Schedule 2: in de supermarkt en de wapenshop kun je nu ook betalen met je bankgeld. Je betaalt eerst met je bank, en daarna met cash",
+          "g": "schedule2"
+        },
+        {
+          "t": "🕴️ Schedule 2: het geld van je dealer komt nu veilig in je kast, niet meer in je zak. Zo kan de politie het niet afpakken",
+          "g": "schedule2"
+        },
+        {
+          "t": "🗺️ Schedule 2: druk op M voor een grote kaart. Klik erop om waypoints te zetten, dan staat de route op je minimap. Alle icoontjes staan met uitleg naast de kaart",
+          "g": "schedule2"
+        },
+        {
+          "t": "🚗 Schedule 2: in de auto kun je nu om je heen kijken met je muis. Laat je de muis 4 seconden los, dan draait de camera vanzelf weer netjes achter je auto, net als in GTA V",
+          "g": "schedule2"
+        }
+      ]
     },
     {
-     "t": "🪜 Schedule 2: bovenaan de trap staat nu een vierkant plateau met hekken, dat via een stuk vloer breed uitkomt op het dak. En vallen van een gebouw doodt je nu zeker (ook bij een harde landing)",
-     "g": "schedule2"
+      "d": "2026-12-02",
+      "items": [
+        {
+          "t": "😴 Schedule 2: je kunt nu alleen slapen tussen 20:00 en 05:00. Zo kun je de daglimiet van de pinautomaat niet meer omzeilen door steeds te gaan slapen",
+          "g": "schedule2"
+        },
+        {
+          "t": "🏧 Schedule 2: je kunt nu €2.500 per dag witwassen bij de pinautomaat (eerst €1.000). Met Witwas-bedrijven loopt dat op naar €60.000 per dag",
+          "g": "schedule2"
+        },
+        {
+          "t": "🎒 Schedule 2: spullen die je met Shift+klik naar je kast of tas verplaatst komen nu bovenaan in het eerste lege vakje, niet meer helemaal onderin",
+          "g": "schedule2"
+        },
+        {
+          "t": "💵 Schedule 2: geld witwassen! Je geld is nu cash dat als 1 vakje in je tas zit. Word je opgepakt, dan pakt de politie al je cash af. Leg het veilig in je lab-kast, of zet het op de bank bij de nieuwe pinautomaat (naast de supermarkt). Per dag mag je €2.500 storten (meer met Witwas-bedrijven): met Witwas-bedrijven (computer, tabblad Zaak) verhoog je die daglimiet. Je ziet nu cash en bank in je HUD. Al je bestaande geld is omgezet naar cash in je tas",
+          "g": "schedule2"
+        },
+        {
+          "t": "🪟 Schedule 2: de zwarte muur voor de deur van je lab is weg. Vanuit je lab zie je nu gewoon de straat door de glazen deur",
+          "g": "schedule2"
+        },
+        {
+          "t": "🚶 Schedule 2: geen teleport meer bij je lab! Je loopt gewoon door de glazen deur naar binnen en weer naar buiten, zonder zwart scherm. Je ziet de straat vanuit je lab door de deuropening en je lab van buiten. Met de politie achter je aan blijft de deur op slot",
+          "g": "schedule2"
+        },
+        {
+          "t": "🪟 Schedule 2: alle deuren zijn nu van glas (doorzichtig). Je kunt van buiten door de deur van je lab naar binnen kijken, net als bij de supermarkt en de wapenwinkel",
+          "g": "schedule2"
+        },
+        {
+          "t": "🚪 Schedule 2: je lab heeft nu een deur waar je gewoon doorheen loopt, net als de wapenwinkel en supermarkt. Je hoeft niet meer op E te drukken: de deur gaat vanzelf open en je loopt naar binnen (en weer naar buiten). Met de politie achter je aan zit hij op slot",
+          "g": "schedule2"
+        },
+        {
+          "t": "🎨 Schedule 2: nieuwe, zelfgetekende icoontjes voor het pistool, de shotgun, het machinepistool en de kogels",
+          "g": "schedule2"
+        },
+        {
+          "t": "🔫 Schedule 2: de wapenwinkel werkt nu net als de supermarkt: sleep wapens van rechts naar links om te kopen, de prijs staat erbij. Kogels koop je los in een aantal naar keuze en zitten als item in je tas",
+          "g": "schedule2"
+        },
+        {
+          "t": "🚪 Schedule 2: de wapenwinkel en de supermarkt zijn nu echte gebouwen met een deur die vanzelf open en dicht gaat, en je eigen loods/lab heeft een echte deur die opengaat als je binnengaat. Met de politie achter je aan zit de deur op slot: je kunt er niet naar binnen vluchten (de deurlamp en lab-deur worden rood)",
+          "g": "schedule2"
+        },
+        {
+          "t": "❄️ Schedule 2: nieuwe drug Witte Sneeuw (poeder, vanaf level 5)! Met F sneller rennen en makkelijker zakkenrollen",
+          "g": "schedule2"
+        },
+        {
+          "t": "🛒 Schedule 2: supermarkt! Een echt gebouw in de stad met een kassier achter de balie. Sleep producten van rechts naar links om grondstoffen en ingrediënten te kopen, de prijs staat erbij",
+          "g": "schedule2"
+        },
+        {
+          "t": "👨‍🍳 Schedule 2: je kok heeft nu voorraad nodig. Koop grondstoffen in de supermarkt en geef ze aan je kok (praten in je lab). Hij kan onbeperkt dragen, maar elke batch gebruikt wat op. In je telefoon kun je zijn voorraad bekijken",
+          "g": "schedule2"
+        },
+        {
+          "t": "👥 Schedule 2: nieuwe klanten Pim, Josh, Thijmen en Bas sturen je nu ook berichten, en ze komen vaker voorbij dan de andere klanten",
+          "g": "schedule2"
+        },
+        {
+          "t": "💸 Schedule 2: geld sturen naar andere spelers via je telefoon (tabblad Profiel). Kies een speler uit de lijst en vul een bedrag in. Alleen voor ingelogde spelers: wie niet is ingelogd kan niet sturen of ontvangen",
+          "g": "schedule2"
+        },
+        {
+          "t": "🚨 Schedule 2: soms komt er een riskante deal van 25 stuks (+35% betaald). Agenten staan dan op de plek te wachten, maar ze doen niks tot jij de deal hebt gedaan. Daarna zitten ze achter je aan, en die kun je gewoon kwijtraken",
+          "g": "schedule2"
+        },
+        {
+          "t": "🎒 Schedule 2: nieuwe Rugzak-upgrade bij de computer (tabblad Zaak): je tas groeit van 12 naar 18 en daarna 25 stuks (het maximum). De kofferbak-upgrade en de auto geven geen tas-ruimte meer, wie die al had krijgt het geld terug",
+          "g": "schedule2"
+        },
+        {
+          "t": "🔫 Schedule 2: wapens zijn nu echte items! Een gekocht wapen komt in je tas en moet in je hotbar staan (Tab). Je pakt het dan met 1-5. De Q-toets is weg",
+          "g": "schedule2"
+        },
+        {
+          "t": "🔫 Schedule 2: wapenshop op de kaart! Koop een pistool (€500), shotgun (€2.200) of machinepistool (€5.500) en kogels. Schieten met de linkermuisknop, wisselen met Q. Pas op: schiet je op de politie, dan krijg je meteen 5 sterren en schieten ze terug",
+          "g": "schedule2"
+        },
+        {
+          "t": "🤏 Schedule 2: zakkenrollen met timing! Sluip van achteren naar een voetganger toe, druk op E, kies wat je pakt (kleingeld, portemonnee, telefoon, horloge of een product) en stop de streep in het groene stukje. Hoe waardevoller, hoe kleiner het stukje. Mis je het of ziet hij je, dan belt hij de politie",
+          "g": "schedule2"
+        }
+      ]
     },
     {
-     "t": "🪜 Schedule 2: de trap naar het dak heeft nu echte hekken aan allebei de kanten en aan het uiteinde, je kunt er niet meer af vallen. Spring je van een gebouw (bijvoorbeeld je dak), dan val je dood en verlies je alles uit je tas, ook je cash en wapens. Je kast en je bank blijven veilig",
-     "g": "schedule2"
+      "d": "2026-12-01",
+      "items": [
+        {
+          "t": "🧰 Schedule 2: in je eerste, kleine lab (Kelder) zijn de hitboxes van de kooktafel, computer, kast en bed kleiner en staan de knoppen niet meer in elkaars weg, dus je kunt het kookstation weer openen",
+          "g": "schedule2"
+        },
+        {
+          "t": "💰 De beheerder kan nu geld geven aan een speler (Schedule 2 en PC Tycoon): erbij, eraf of op een vast bedrag zetten. Je krijgt het zodra je de game open hebt"
+        },
+        {
+          "t": "📱 Schedule 2: bekijk je dealer op afstand in je telefoon (tabblad Aanbod): wat hij doet, wat hij bij zich heeft en ongeveer wanneer hij terug is bij je lab",
+          "g": "schedule2"
+        },
+        {
+          "t": "🕴️ Schedule 2: je dealer is de hele dag bezig! Hij loopt je lab in, pakt echt spullen uit je kast, loopt naar klanten in de stad, verkoopt en komt terug. Je ziet hem alles doen",
+          "g": "schedule2"
+        },
+        {
+          "t": "🕴️ Schedule 2: je straatdealer staat nu als paars bolletje op je minimap en op de grote kaart, en zijn DEALER-label is groter zodat je hem op straat makkelijker ziet lopen",
+          "g": "schedule2"
+        },
+        {
+          "t": "🧪 Schedule 2: kies de ingrediënten die je kok gebruikt (honing, menthol, enz.)! Praat met je kok of gebruik je telefoon bij Aanbod. Meer ingrediënten tegelijk koop je bij de computer",
+          "g": "schedule2"
+        },
+        {
+          "t": "💊 Schedule 2: gebruik je eigen drugs met F! Lotus maakt je kalm (politie ziet je minder), Gloed laat je sneller rennen en rijden, Pulse laat je hoger springen en beter zien in het donker, Nevel laat klanten 25% meer betalen. Pas op: te veel achter elkaar en je gaat dood",
+          "g": "schedule2"
+        },
+        {
+          "t": "😴 Schedule 2: laat je kok rusten! Hij gaat op bed liggen en start geen nieuwe batches, tot je hem weer aan het werk zet (bij het praten met je kok of in je telefoon)",
+          "g": "schedule2"
+        },
+        {
+          "t": "🔥 Schedule 2: soms komt er een klant die in één keer 12 stuks wil kopen. Dat is zeldzaam!",
+          "g": "schedule2"
+        },
+        {
+          "t": "👨‍🍳 Schedule 2: praat met je kok (E bij hem, bij het kookstation of in je telefoon bij Aanbod) en kies welke drugs hij moet koken",
+          "g": "schedule2"
+        },
+        {
+          "t": "⭐ Schedule 2: klanten nemen je spullen nu altijd aan, ook met 1 of 2 sterren. Hoe minder sterren, hoe minder ze betalen",
+          "g": "schedule2"
+        },
+        {
+          "t": "🏷️ Schedule 2: nieuw tabblad Aanbod in je telefoon! Zet drugs aan of uit, zodat klanten alleen bestellen wat jij maakt",
+          "g": "schedule2"
+        },
+        {
+          "t": "⌨️ Schedule 2: je kunt de telefoon-toets nu zelf kiezen in het pauzescherm (Esc)",
+          "g": "schedule2"
+        },
+        {
+          "t": "🏍️ Nieuw spel: Motor Stunt! Rij over heuvels en schansen, doe salto's en wheelies, ontwijk vaten en pak benzine",
+          "g": "motorstunt",
+          "new": true
+        }
+      ]
     },
     {
-     "t": "🛏️ Schedule 2: de koks gaan weer liggen op het bed als ze rusten",
-     "g": "schedule2"
+      "d": "2026-11-30",
+      "items": [
+        {
+          "t": "👨‍🍳 Schedule 2: je koks en dealers zijn nu echt te zien! Koks lopen rond in je lab en je dealers wandelen door de stad, met een naamlabel erboven",
+          "g": "schedule2"
+        },
+        {
+          "t": "🏠 Schedule 2: je begint nu in een klein, leeg lab dat je zelf inricht. Koop steeds grotere labs (andere huizen in de stad) met meer potten, betere kwaliteit en hogere prijzen",
+          "g": "schedule2"
+        },
+        {
+          "t": "👥 Schedule 2: huur koks in die voor je koken, zodat je alleen op de deals kunt letten. Bij een nieuw lab vertrekt je personeel en neem je ze opnieuw aan",
+          "g": "schedule2"
+        },
+        {
+          "t": "🏠 Schedule 2: koop huizen en panden met je geld! Ze brengen elke dag huur op en met een pand in een wijk ziet de politie je minder snel",
+          "g": "schedule2"
+        },
+        {
+          "t": "🖱️ Schedule 2: snellere, directere muis, met een schuifje voor de muisgevoeligheid in het pauzescherm (Esc)",
+          "g": "schedule2"
+        },
+        {
+          "t": "🎒 Schedule 2: nieuwe inventory (Tab) in de stijl van FiveM: sleep items tussen vakjes en naar je kast. De hotbar toont alleen nog icoontjes",
+          "g": "schedule2"
+        },
+        {
+          "t": "🎒 Schedule 2: hotbar met 5 vakjes (toets 1-5) en met Tab open je je hele inventory. De telefoon zit nu op P",
+          "g": "schedule2"
+        },
+        {
+          "t": "🚓 Schedule 2: de politie komt nu alleen achter je aan na een deal. Tijdens een achtervolging kun je je lab niet in, en je kunt springen met spatie",
+          "g": "schedule2"
+        },
+        {
+          "t": "🏷️ Schedule 2: geef je zaak een eigen naam bij de computer (€100)",
+          "g": "schedule2"
+        },
+        {
+          "t": "🌃 Nieuw spel: Schedule 2! Een open 3D-stad: brouw in je geheime lab, rij door de nacht en verkoop aan je klanten",
+          "g": "schedule2"
+        },
+        {
+          "t": "🚓 Schedule 2: let op de politie! Deals vlak bij een agent, snelheidsduivels en een tas vol spullen zorgen voor een achtervolging",
+          "g": "schedule2"
+        },
+        {
+          "t": "🔧 Schedule 2: upgrade je auto, lab en zaak, huur een dealer en een kok in en ontgrendel nieuwe wijken en producten",
+          "g": "schedule2"
+        }
+      ]
     },
     {
-     "t": "🏴 Schedule 2: de criminele bende is weggehaald",
-     "g": "schedule2"
+      "d": "2026-11-27",
+      "items": [
+        {
+          "t": "🗑️ Worden alleen jouw records gewist door de beheerder? Dan krijg je daar nu ook een melding van"
+        },
+        {
+          "t": "🗑️ Je krijgt nu een melding als de records van een game voor iedereen worden gewist, ook als je op dat moment aan het spelen bent"
+        },
+        {
+          "t": "🕳️ Turbo Tijdrit: gaten in de weg! Zonder waarschuwing, dus goed opletten. Rij je erin, dan val je terug naar je checkpoint",
+          "g": "race"
+        },
+        {
+          "t": "🏁 Turbo Tijdrit: obstakels! Bandenstapels en dranghekken op de weg, soms net achter een heuveltop of bocht",
+          "g": "race"
+        }
+      ]
     },
     {
-     "t": "🛣️ Schedule 2: autotunnels! Langs de buitenste ringweg liggen 4 lange tunnels (oranje TUNNEL-borden, ook op je minimap). Rij er zelf doorheen. Zit de politie achter je, dan rijden ze gewoon mee de tunnel in. Op de gewone patrouille rijden agenten er niet doorheen",
-     "g": "schedule2"
+      "d": "2026-11-26",
+      "items": [
+        {
+          "t": "🔫 Robo Overval is van de site gehaald"
+        },
+        {
+          "t": "⏩ Robo Defense: AUTO-knop! Zet hem aan en de volgende golf start vanzelf na 3 seconden",
+          "g": "td"
+        },
+        {
+          "t": "🧗 Toren Klimmer: de lava stijgt sneller en de besturing is rustiger en preciezer",
+          "g": "klimmer"
+        },
+        {
+          "t": "📅 Toren Klimmer: dagranglijst! Elke dag begint hij leeg: wie klimt vandaag het hoogst op de dagtoren?",
+          "g": "klimmer"
+        },
+        {
+          "t": "🧗 Nieuwe game: Toren Klimmer! Klim zo hoog als je kunt terwijl de lava stijgt, met elke dag een nieuwe dagtoren",
+          "g": "klimmer",
+          "new": true
+        },
+        {
+          "t": "🌍 Recordkaart: na elk potje zie je of jij het record van iedereen hebt (bij 13 games). Basket Koning, Penalty Koning en Pool staan nu ook op de ranglijst"
+        },
+        {
+          "t": "🏍️ Moto Stunt is tijdelijk weg: we bouwen hem later opnieuw"
+        },
+        {
+          "t": "🏍️ Moto Stunt helemaal vernieuwd: 12 nieuwe levels, open kurkentrekker-loopings, een zonnige 3D-wereld en veel eerlijkere besturing"
+        },
+        {
+          "t": "🏍️ Moto Stunt: bij de finish zie je wie de snelste tijd van iedereen heeft, of dat jij het bent!"
+        },
+        {
+          "t": "🏁 Turbo Tijdrit: bij de finish zie je wie de snelste tijd van iedereen heeft, of dat jij het bent!",
+          "g": "race"
+        },
+        {
+          "t": "🤖 Robo Defense: nieuwe sterke robots vanaf kaart 4: Hersteller, Spookrobot, Storer en de Titan. Echt moeilijk, maar zonder levensverlies te halen!",
+          "g": "td"
+        },
+        {
+          "t": "🏁 Turbo Tijdrit: 8 nieuwe, moeilijkere levels met haarspeldbochten, extra smalle stukken en een megaschans. Afsnijden kan nergens meer",
+          "g": "race"
+        },
+        {
+          "t": "🔔 Meldingen: je ziet het meteen als jouw idee (of een idee waar jij op stemde) gepland staat of is toegevoegd"
+        },
+        {
+          "t": "🏁 Turbo Tijdrit: hekjes bij de loopings, overslaan kan niet meer",
+          "g": "race"
+        },
+        {
+          "t": "💾 Robo Defense slaat je potje op: stop wanneer je wilt en speel later verder, ook op een ander apparaat",
+          "g": "td"
+        },
+        {
+          "t": "👍 Stemmen op suggesties, en sorteren op Nieuwste of Populairste"
+        },
+        {
+          "t": "💡 Suggesties in een nieuw jasje: kaarten met kleur, tellers per tabblad en \"Meer laten zien\""
+        }
+      ]
     },
     {
-     "t": "🛏️ Schedule 2: je kok ligt nu bovenop het bed te slapen, niet meer half erdoorheen",
-     "g": "schedule2"
+      "d": "2026-11-25",
+      "items": [
+        {
+          "t": "🎁 Nieuw-knop: zie hier alle updates van Game Arcade"
+        },
+        {
+          "t": "★ Favorieten: zet je lievelingsgames bovenaan het startscherm"
+        },
+        {
+          "t": "Suggestiebord: lees ideeën van anderen en stuur als je bent ingelogd je eigen idee in"
+        },
+        {
+          "t": "Robo Defense: nieuwe torens Tesla, Raketten en Plasma",
+          "g": "td"
+        },
+        {
+          "t": "Opslaan: op elk apparaat krijg je nu altijd je nieuwste stand terug"
+        }
+      ]
     },
     {
-     "t": "🔄 De melding dat je de site moet verversen komt nu veel sneller (binnen ongeveer 15 seconden na een update)"
+      "d": "2026-11-24",
+      "items": [
+        {
+          "t": "Robo Defense: 6 nieuwe kaarten met sprinters, schildrobots en splitsers",
+          "g": "td"
+        },
+        {
+          "t": "Robo Defense en PC Tycoon spelen door als je even naar een ander tabblad gaat"
+        },
+        {
+          "t": "Basket Koning: tijdrace, toernooi en 1 tegen 1 met dunks, blocks en afpakken",
+          "g": "basket",
+          "new": true
+        },
+        {
+          "t": "Penalty Koning: schiet met het zigzag-mikpunt, keep zelf en win het toernooi",
+          "g": "penalty",
+          "new": true
+        },
+        {
+          "t": "Nachtdief: sluip door 12 gebouwen langs bewakers, camera's en lasers",
+          "g": "dief",
+          "new": true
+        },
+        {
+          "t": "Nieuw startscherm met menubalk, spotlight en zoeken"
+        },
+        {
+          "t": "De site werkt zichzelf bij als er een update is"
+        }
+      ]
     },
     {
-     "t": "🎰 Schedule 2: het casino is weer weggehaald",
-     "g": "schedule2"
+      "d": "2026-11-23",
+      "items": [
+        {
+          "t": "Pool: 8-ball met powerups tegen de bot of een vriend",
+          "g": "pool",
+          "new": true
+        },
+        {
+          "t": "Puck Voetbal: toernooi tegen de bot of een vriend, met powerups",
+          "g": "voetbal",
+          "new": true
+        },
+        {
+          "t": "Escape Room: 10 moeilijke 3D-kamers, je tijd komt op de ranglijst",
+          "g": "escape",
+          "new": true
+        },
+        {
+          "t": "Moto Stunt: 3D-stuntrace met loopings, salto's en sterren"
+        },
+        {
+          "t": "Admin: accounts verwijderen en herstellen"
+        }
+      ]
     },
     {
-     "t": "💾 Schedule 2: je inventory-keuzes worden onthouden: het aantal dat je verplaatst of koopt, en of je geld op 'alles' staat. Ook na verversen",
-     "g": "schedule2"
+      "d": "2026-11-22",
+      "items": [
+        {
+          "t": "Ranglijst op het startscherm, ook te zien in de Discord-bot"
+        },
+        {
+          "t": "Kies een spelersnaam en klik op een naam om iemands profiel te zien"
+        },
+        {
+          "t": "Mededelingen op het startscherm"
+        }
+      ]
     },
     {
-     "t": "🛑 Schedule 2: de handrem (spatie) is weer zoals eerst voor iedereen. De Remmen-upgrade werkt alleen op de gewone rem (S)",
-     "g": "schedule2"
-    },
-    {
-     "t": "🎁 Schedule 2 (admin): het menu 'Alle items' is veel breder, met ruimere vakjes",
-     "g": "schedule2"
-    },
-    {
-     "t": "🎁 Schedule 2 (admin): het menu 'Alle items' ziet er nu uit als een winkel: links je tas, rechts alle items gratis. Sleep ze naar je tas",
-     "g": "schedule2"
-    },
-    {
-     "t": "🔫 Schedule 2: schieten werkt beter! Je kunt nu ook burgers neerschieten (dan belt iemand de politie), agenten gaan sneller neer en je raakt makkelijker dankzij richthulp op afstand",
-     "g": "schedule2"
-    },
-    {
-     "t": "⛈️ Schedule 2: events! Soms is er onweer met bliksem, een straatfeest met extra klanten of een politiecontrole met extra agenten. Je ziet bovenin hoe lang het duurt",
-     "g": "schedule2"
-    },
-    {
-     "t": "⚡ Schedule 2: de tuinman werkt veel sneller! Hij loopt ruim 3x zo hard, plukt in een fractie van de tijd en kan nu alle planten in één keer dragen",
-     "g": "schedule2"
-    },
-    {
-     "t": "🎁 Schedule 2 (admin): nieuw admin-menu 'Alle items (gratis)' met een overzicht van alle producten, ingrediënten, wapens, kogels, lab-spullen, helikopter en tuinman. Alles gratis te pakken",
-     "g": "schedule2"
-    },
-    {
-     "t": "🏡 Schedule 2: de tuinman heeft nu een eigen huisje naast het pluk-veld! Is hij klaar met plukken, dan loopt hij naar binnen en gaat op bed liggen slapen. Zijn er weer planten klaar, dan staat hij op en gaat hij aan het werk",
-     "g": "schedule2"
-    },
-    {
-     "t": "🕒 Schedule 2: elke speeldag om 15:00 worden alle planten op het Dauw-eiland gereset en staan ze weer vol. Je krijgt dan een melding, en bij de tuinman zie je hoe lang het nog duurt",
-     "g": "schedule2"
-    },
-    {
-     "t": "📍 Schedule 2: het spel onthoudt nu waar je bent! Als je de pagina ververst of afsluit sta je daarna weer op dezelfde plek: in de stad, op het eiland, in je lab, in je auto of in je helikopter (ook in de lucht). Je auto en je helikopter staan ook nog waar je ze liet",
-     "g": "schedule2"
-    },
-    {
-     "t": "📦 Schedule 2: de tuinman heeft nu een eigen voorraadkast op het eiland. Hij legt de Dauwbloemen daar in (niet meer in je lab-kast), en jij moet ze zelf komen ophalen",
-     "g": "schedule2"
-    },
-    {
-     "t": "🧑‍🌾 Schedule 2: tuinman op het Dauw-eiland! Praat met hem bij het veld en huur hem in voor €500.000 (eenmalig). Hij plukt je planten zodra ze gegroeid zijn en legt de Dauwbloemen in je kast, 2 per plant",
-     "g": "schedule2"
-    },
-    {
-     "t": "🌸 Schedule 2: de minigames bij het plukken zijn weg. Op het eiland pluk je elke plant 1 voor 1 met E, met een plukanimatie van 2 seconden (2 bloemen per plant)",
-     "g": "schedule2"
-    },
-    {
-     "t": "🗑️ Schedule 2: prullenbakje in je inventory (Tab): sleep een item erheen om het weg te gooien. En in de winkel en de inventory kun je nu zelf een aantal typen, zodat je niet steeds 25 hoeft te kiezen",
-     "g": "schedule2"
-    },
-    {
-     "t": "🚁 Schedule 2: de helikopter-dealer staat nu ook op de grote kaart (M), met uitleg bij de icoontjes",
-     "g": "schedule2"
-    },
-    {
-     "t": "🚗 Schedule 2: spring je tijdens het rijden uit je auto, dan rijdt hij gewoon door en rolt hij langzaam uit",
-     "g": "schedule2"
-    },
-    {
-     "t": "📞 Schedule 2: sta je op het Dauw-eiland zonder helikopter? Open je telefoon (tabblad Aanbod) en bel je helikopter: na 10 seconden staat hij op het landingsplatform van het eiland",
-     "g": "schedule2"
+      "d": "2026-11-21",
+      "items": [
+        {
+          "t": "Inloggen: je records en je PC Tycoon-winkel worden in je account bewaard"
+        },
+        {
+          "t": "Verder spelen: je laatst gespeelde games staan bovenaan"
+        }
+      ]
     }
-   ]
-  },
-  {
-   "d": "2026-12-03",
-   "items": [
-    {
-     "t": "🚁 Schedule 2: helikopter en het Dauw-eiland! Koop een helikopter (€1.500.000, vanaf level 8) bij de nieuwe helikopter-dealer. Hij staat op het dak van je Loods (trap aan de zijkant) en landen kan alleen op de platforms: je dak en het eiland. Staat hij langer dan 5 seconden leeg ergens anders, dan verdwijnt hij. Op het eiland pluk je Dauwbloemen op het veld, waar je het nieuwe, betere product Diamanten Dauw (level 9) van kookt",
-     "g": "schedule2"
-    },
-    {
-     "t": "🛑 Schedule 2: nieuwe Remmen-upgrade in de tuneshop, met 5 niveaus. Op het hoogste niveau (€180.000) sta je binnen een halve seconde stil, van elke snelheid",
-     "g": "schedule2"
-    },
-    {
-     "t": "🏎️ Schedule 2: nieuwe auto, de Hypercar! De snelste auto van de stad, maar je moet er wel €1.000.000 voor over hebben (vanaf level 8, te koop in de tuneshop)",
-     "g": "schedule2"
-    },
-    {
-     "t": "🎒 Schedule 2: twee nieuwe rugzakken! 35 stuks (€200.000) en 50 stuks (€650.000), te koop bij de computer onder Zaak",
-     "g": "schedule2"
-    },
-    {
-     "t": "🧑 Schedule 2: alle mensen zien er beter uit (gezicht, haar, petten, armen, schoenen). Klanten nemen hun spullen nu voor je neus in en worden high: Lotus laat ze wiegen, Gloed laat ze trillen en springen, Pulse laat ze dansen, Nevel laat ze zweven. En bij Witte Sneeuw... ontploffen ze 💥",
-     "g": "schedule2"
-    },
-    {
-     "t": "🔧 Schedule 2: nieuwe Tuneshop! Een garage in de stad waar je met je auto naar binnen rijdt. Geef je auto een andere kleur en koop upgrades (voertuig, motor, banden, zwarte ramen). Die staan niet meer bij de computer in je lab",
-     "g": "schedule2"
-    },
-    {
-     "t": "💸 Schedule 2: geld sturen naar andere spelers kan nu alleen met geld van je bank, niet meer met cash",
-     "g": "schedule2"
-    },
-    {
-     "t": "💳 Schedule 2: in de supermarkt en wapenshop kies je nu zelf of je met pin (bank) of cash betaalt",
-     "g": "schedule2"
-    },
-    {
-     "t": "💳 Schedule 2: in de supermarkt en de wapenshop kun je nu ook betalen met je bankgeld. Je betaalt eerst met je bank, en daarna met cash",
-     "g": "schedule2"
-    },
-    {
-     "t": "🕴️ Schedule 2: het geld van je dealer komt nu veilig in je kast, niet meer in je zak. Zo kan de politie het niet afpakken",
-     "g": "schedule2"
-    },
-    {
-     "t": "🗺️ Schedule 2: druk op M voor een grote kaart. Klik erop om waypoints te zetten, dan staat de route op je minimap. Alle icoontjes staan met uitleg naast de kaart",
-     "g": "schedule2"
-    },
-    {
-     "t": "🚗 Schedule 2: in de auto kun je nu om je heen kijken met je muis. Laat je de muis 4 seconden los, dan draait de camera vanzelf weer netjes achter je auto, net als in GTA V",
-     "g": "schedule2"
-    }
-   ]
-  },
-  {
-   "d": "2026-12-02",
-   "items": [
-    {
-     "t": "😴 Schedule 2: je kunt nu alleen slapen tussen 20:00 en 05:00. Zo kun je de daglimiet van de pinautomaat niet meer omzeilen door steeds te gaan slapen",
-     "g": "schedule2"
-    },
-    {
-     "t": "🏧 Schedule 2: je kunt nu €2.500 per dag witwassen bij de pinautomaat (eerst €1.000). Met Witwas-bedrijven loopt dat op naar €60.000 per dag",
-     "g": "schedule2"
-    },
-    {
-     "t": "🎒 Schedule 2: spullen die je met Shift+klik naar je kast of tas verplaatst komen nu bovenaan in het eerste lege vakje, niet meer helemaal onderin",
-     "g": "schedule2"
-    },
-    {
-     "t": "💵 Schedule 2: geld witwassen! Je geld is nu cash dat als 1 vakje in je tas zit. Word je opgepakt, dan pakt de politie al je cash af. Leg het veilig in je lab-kast, of zet het op de bank bij de nieuwe pinautomaat (naast de supermarkt). Per dag mag je €2.500 storten (meer met Witwas-bedrijven): met Witwas-bedrijven (computer, tabblad Zaak) verhoog je die daglimiet. Je ziet nu cash en bank in je HUD. Al je bestaande geld is omgezet naar cash in je tas",
-     "g": "schedule2"
-    },
-    {
-     "t": "🪟 Schedule 2: de zwarte muur voor de deur van je lab is weg. Vanuit je lab zie je nu gewoon de straat door de glazen deur",
-     "g": "schedule2"
-    },
-    {
-     "t": "🚶 Schedule 2: geen teleport meer bij je lab! Je loopt gewoon door de glazen deur naar binnen en weer naar buiten, zonder zwart scherm. Je ziet de straat vanuit je lab door de deuropening en je lab van buiten. Met de politie achter je aan blijft de deur op slot",
-     "g": "schedule2"
-    },
-    {
-     "t": "🪟 Schedule 2: alle deuren zijn nu van glas (doorzichtig). Je kunt van buiten door de deur van je lab naar binnen kijken, net als bij de supermarkt en de wapenwinkel",
-     "g": "schedule2"
-    },
-    {
-     "t": "🚪 Schedule 2: je lab heeft nu een deur waar je gewoon doorheen loopt, net als de wapenwinkel en supermarkt. Je hoeft niet meer op E te drukken: de deur gaat vanzelf open en je loopt naar binnen (en weer naar buiten). Met de politie achter je aan zit hij op slot",
-     "g": "schedule2"
-    },
-    {
-     "t": "🎨 Schedule 2: nieuwe, zelfgetekende icoontjes voor het pistool, de shotgun, het machinepistool en de kogels",
-     "g": "schedule2"
-    },
-    {
-     "t": "🔫 Schedule 2: de wapenwinkel werkt nu net als de supermarkt: sleep wapens van rechts naar links om te kopen, de prijs staat erbij. Kogels koop je los in een aantal naar keuze en zitten als item in je tas",
-     "g": "schedule2"
-    },
-    {
-     "t": "🚪 Schedule 2: de wapenwinkel en de supermarkt zijn nu echte gebouwen met een deur die vanzelf open en dicht gaat, en je eigen loods/lab heeft een echte deur die opengaat als je binnengaat. Met de politie achter je aan zit de deur op slot: je kunt er niet naar binnen vluchten (de deurlamp en lab-deur worden rood)",
-     "g": "schedule2"
-    },
-    {
-     "t": "❄️ Schedule 2: nieuwe drug Witte Sneeuw (poeder, vanaf level 5)! Met F sneller rennen en makkelijker zakkenrollen",
-     "g": "schedule2"
-    },
-    {
-     "t": "🛒 Schedule 2: supermarkt! Een echt gebouw in de stad met een kassier achter de balie. Sleep producten van rechts naar links om grondstoffen en ingrediënten te kopen, de prijs staat erbij",
-     "g": "schedule2"
-    },
-    {
-     "t": "👨‍🍳 Schedule 2: je kok heeft nu voorraad nodig. Koop grondstoffen in de supermarkt en geef ze aan je kok (praten in je lab). Hij kan onbeperkt dragen, maar elke batch gebruikt wat op. In je telefoon kun je zijn voorraad bekijken",
-     "g": "schedule2"
-    },
-    {
-     "t": "👥 Schedule 2: nieuwe klanten Pim, Josh, Thijmen en Bas sturen je nu ook berichten, en ze komen vaker voorbij dan de andere klanten",
-     "g": "schedule2"
-    },
-    {
-     "t": "💸 Schedule 2: geld sturen naar andere spelers via je telefoon (tabblad Profiel). Kies een speler uit de lijst en vul een bedrag in. Alleen voor ingelogde spelers: wie niet is ingelogd kan niet sturen of ontvangen",
-     "g": "schedule2"
-    },
-    {
-     "t": "🚨 Schedule 2: soms komt er een riskante deal van 25 stuks (+35% betaald). Agenten staan dan op de plek te wachten, maar ze doen niks tot jij de deal hebt gedaan. Daarna zitten ze achter je aan, en die kun je gewoon kwijtraken",
-     "g": "schedule2"
-    },
-    {
-     "t": "🎒 Schedule 2: nieuwe Rugzak-upgrade bij de computer (tabblad Zaak): je tas groeit van 12 naar 18 en daarna 25 stuks (het maximum). De kofferbak-upgrade en de auto geven geen tas-ruimte meer, wie die al had krijgt het geld terug",
-     "g": "schedule2"
-    },
-    {
-     "t": "🔫 Schedule 2: wapens zijn nu echte items! Een gekocht wapen komt in je tas en moet in je hotbar staan (Tab). Je pakt het dan met 1-5. De Q-toets is weg",
-     "g": "schedule2"
-    },
-    {
-     "t": "🔫 Schedule 2: wapenshop op de kaart! Koop een pistool (€500), shotgun (€2.200) of machinepistool (€5.500) en kogels. Schieten met de linkermuisknop, wisselen met Q. Pas op: schiet je op de politie, dan krijg je meteen 5 sterren en schieten ze terug",
-     "g": "schedule2"
-    },
-    {
-     "t": "🤏 Schedule 2: zakkenrollen met timing! Sluip van achteren naar een voetganger toe, druk op E, kies wat je pakt (kleingeld, portemonnee, telefoon, horloge of een product) en stop de streep in het groene stukje. Hoe waardevoller, hoe kleiner het stukje. Mis je het of ziet hij je, dan belt hij de politie",
-     "g": "schedule2"
-    }
-   ]
-  },
-  {
-   "d": "2026-12-01",
-   "items": [
-    {
-     "t": "🧰 Schedule 2: in je eerste, kleine lab (Kelder) zijn de hitboxes van de kooktafel, computer, kast en bed kleiner en staan de knoppen niet meer in elkaars weg, dus je kunt het kookstation weer openen",
-     "g": "schedule2"
-    },
-    {
-     "t": "💰 De beheerder kan nu geld geven aan een speler (Schedule 2 en PC Tycoon): erbij, eraf of op een vast bedrag zetten. Je krijgt het zodra je de game open hebt"
-    },
-    {
-     "t": "📱 Schedule 2: bekijk je dealer op afstand in je telefoon (tabblad Aanbod): wat hij doet, wat hij bij zich heeft en ongeveer wanneer hij terug is bij je lab",
-     "g": "schedule2"
-    },
-    {
-     "t": "🕴️ Schedule 2: je dealer is de hele dag bezig! Hij loopt je lab in, pakt echt spullen uit je kast, loopt naar klanten in de stad, verkoopt en komt terug. Je ziet hem alles doen",
-     "g": "schedule2"
-    },
-    {
-     "t": "🕴️ Schedule 2: je straatdealer staat nu als paars bolletje op je minimap en op de grote kaart, en zijn DEALER-label is groter zodat je hem op straat makkelijker ziet lopen",
-     "g": "schedule2"
-    },
-    {
-     "t": "🧪 Schedule 2: kies de ingrediënten die je kok gebruikt (honing, menthol, enz.)! Praat met je kok of gebruik je telefoon bij Aanbod. Meer ingrediënten tegelijk koop je bij de computer",
-     "g": "schedule2"
-    },
-    {
-     "t": "💊 Schedule 2: gebruik je eigen drugs met F! Lotus maakt je kalm (politie ziet je minder), Gloed laat je sneller rennen en rijden, Pulse laat je hoger springen en beter zien in het donker, Nevel laat klanten 25% meer betalen. Pas op: te veel achter elkaar en je gaat dood",
-     "g": "schedule2"
-    },
-    {
-     "t": "😴 Schedule 2: laat je kok rusten! Hij gaat op bed liggen en start geen nieuwe batches, tot je hem weer aan het werk zet (bij het praten met je kok of in je telefoon)",
-     "g": "schedule2"
-    },
-    {
-     "t": "🔥 Schedule 2: soms komt er een klant die in één keer 12 stuks wil kopen. Dat is zeldzaam!",
-     "g": "schedule2"
-    },
-    {
-     "t": "👨‍🍳 Schedule 2: praat met je kok (E bij hem, bij het kookstation of in je telefoon bij Aanbod) en kies welke drugs hij moet koken",
-     "g": "schedule2"
-    },
-    {
-     "t": "⭐ Schedule 2: klanten nemen je spullen nu altijd aan, ook met 1 of 2 sterren. Hoe minder sterren, hoe minder ze betalen",
-     "g": "schedule2"
-    },
-    {
-     "t": "🏷️ Schedule 2: nieuw tabblad Aanbod in je telefoon! Zet drugs aan of uit, zodat klanten alleen bestellen wat jij maakt",
-     "g": "schedule2"
-    },
-    {
-     "t": "⌨️ Schedule 2: je kunt de telefoon-toets nu zelf kiezen in het pauzescherm (Esc)",
-     "g": "schedule2"
-    },
-    {
-     "t": "🏍️ Nieuw spel: Motor Stunt! Rij over heuvels en schansen, doe salto's en wheelies, ontwijk vaten en pak benzine",
-     "g": "motorstunt",
-     "new": true
-    }
-   ]
-  },
-  {
-   "d": "2026-11-30",
-   "items": [
-    {
-     "t": "👨‍🍳 Schedule 2: je koks en dealers zijn nu echt te zien! Koks lopen rond in je lab en je dealers wandelen door de stad, met een naamlabel erboven",
-     "g": "schedule2"
-    },
-    {
-     "t": "🏠 Schedule 2: je begint nu in een klein, leeg lab dat je zelf inricht. Koop steeds grotere labs (andere huizen in de stad) met meer potten, betere kwaliteit en hogere prijzen",
-     "g": "schedule2"
-    },
-    {
-     "t": "👥 Schedule 2: huur koks in die voor je koken, zodat je alleen op de deals kunt letten. Bij een nieuw lab vertrekt je personeel en neem je ze opnieuw aan",
-     "g": "schedule2"
-    },
-    {
-     "t": "🏠 Schedule 2: koop huizen en panden met je geld! Ze brengen elke dag huur op en met een pand in een wijk ziet de politie je minder snel",
-     "g": "schedule2"
-    },
-    {
-     "t": "🖱️ Schedule 2: snellere, directere muis, met een schuifje voor de muisgevoeligheid in het pauzescherm (Esc)",
-     "g": "schedule2"
-    },
-    {
-     "t": "🎒 Schedule 2: nieuwe inventory (Tab) in de stijl van FiveM: sleep items tussen vakjes en naar je kast. De hotbar toont alleen nog icoontjes",
-     "g": "schedule2"
-    },
-    {
-     "t": "🎒 Schedule 2: hotbar met 5 vakjes (toets 1-5) en met Tab open je je hele inventory. De telefoon zit nu op P",
-     "g": "schedule2"
-    },
-    {
-     "t": "🚓 Schedule 2: de politie komt nu alleen achter je aan na een deal. Tijdens een achtervolging kun je je lab niet in, en je kunt springen met spatie",
-     "g": "schedule2"
-    },
-    {
-     "t": "🏷️ Schedule 2: geef je zaak een eigen naam bij de computer (€100)",
-     "g": "schedule2"
-    },
-    {
-     "t": "🌃 Nieuw spel: Schedule 2! Een open 3D-stad: brouw in je geheime lab, rij door de nacht en verkoop aan je klanten",
-     "g": "schedule2"
-    },
-    {
-     "t": "🚓 Schedule 2: let op de politie! Deals vlak bij een agent, snelheidsduivels en een tas vol spullen zorgen voor een achtervolging",
-     "g": "schedule2"
-    },
-    {
-     "t": "🔧 Schedule 2: upgrade je auto, lab en zaak, huur een dealer en een kok in en ontgrendel nieuwe wijken en producten",
-     "g": "schedule2"
-    }
-   ]
-  },
-  {
-   "d": "2026-11-27",
-   "items": [
-    {
-     "t": "🗑️ Worden alleen jouw records gewist door de beheerder? Dan krijg je daar nu ook een melding van"
-    },
-    {
-     "t": "🗑️ Je krijgt nu een melding als de records van een game voor iedereen worden gewist, ook als je op dat moment aan het spelen bent"
-    },
-    {
-     "t": "🕳️ Turbo Tijdrit: gaten in de weg! Zonder waarschuwing, dus goed opletten. Rij je erin, dan val je terug naar je checkpoint",
-     "g": "race"
-    },
-    {
-     "t": "🏁 Turbo Tijdrit: obstakels! Bandenstapels en dranghekken op de weg, soms net achter een heuveltop of bocht",
-     "g": "race"
-    }
-   ]
-  },
-  {
-   "d": "2026-11-26",
-   "items": [
-    {
-     "t": "🔫 Robo Overval is van de site gehaald"
-    },
-    {
-     "t": "⏩ Robo Defense: AUTO-knop! Zet hem aan en de volgende golf start vanzelf na 3 seconden",
-     "g": "td"
-    },
-    {
-     "t": "🧗 Toren Klimmer: de lava stijgt sneller en de besturing is rustiger en preciezer",
-     "g": "klimmer"
-    },
-    {
-     "t": "📅 Toren Klimmer: dagranglijst! Elke dag begint hij leeg: wie klimt vandaag het hoogst op de dagtoren?",
-     "g": "klimmer"
-    },
-    {
-     "t": "🧗 Nieuwe game: Toren Klimmer! Klim zo hoog als je kunt terwijl de lava stijgt, met elke dag een nieuwe dagtoren",
-     "g": "klimmer",
-     "new": true
-    },
-    {
-     "t": "🌍 Recordkaart: na elk potje zie je of jij het record van iedereen hebt (bij 13 games). Basket Koning, Penalty Koning en Pool staan nu ook op de ranglijst"
-    },
-    {
-     "t": "🏍️ Moto Stunt is tijdelijk weg: we bouwen hem later opnieuw"
-    },
-    {
-     "t": "🏍️ Moto Stunt helemaal vernieuwd: 12 nieuwe levels, open kurkentrekker-loopings, een zonnige 3D-wereld en veel eerlijkere besturing"
-    },
-    {
-     "t": "🏍️ Moto Stunt: bij de finish zie je wie de snelste tijd van iedereen heeft, of dat jij het bent!"
-    },
-    {
-     "t": "🏁 Turbo Tijdrit: bij de finish zie je wie de snelste tijd van iedereen heeft, of dat jij het bent!",
-     "g": "race"
-    },
-    {
-     "t": "🤖 Robo Defense: nieuwe sterke robots vanaf kaart 4: Hersteller, Spookrobot, Storer en de Titan. Echt moeilijk, maar zonder levensverlies te halen!",
-     "g": "td"
-    },
-    {
-     "t": "🏁 Turbo Tijdrit: 8 nieuwe, moeilijkere levels met haarspeldbochten, extra smalle stukken en een megaschans. Afsnijden kan nergens meer",
-     "g": "race"
-    },
-    {
-     "t": "🔔 Meldingen: je ziet het meteen als jouw idee (of een idee waar jij op stemde) gepland staat of is toegevoegd"
-    },
-    {
-     "t": "🏁 Turbo Tijdrit: hekjes bij de loopings, overslaan kan niet meer",
-     "g": "race"
-    },
-    {
-     "t": "💾 Robo Defense slaat je potje op: stop wanneer je wilt en speel later verder, ook op een ander apparaat",
-     "g": "td"
-    },
-    {
-     "t": "👍 Stemmen op suggesties, en sorteren op Nieuwste of Populairste"
-    },
-    {
-     "t": "💡 Suggesties in een nieuw jasje: kaarten met kleur, tellers per tabblad en \"Meer laten zien\""
-    }
-   ]
-  },
-  {
-   "d": "2026-11-25",
-   "items": [
-    {
-     "t": "🎁 Nieuw-knop: zie hier alle updates van Game Arcade"
-    },
-    {
-     "t": "★ Favorieten: zet je lievelingsgames bovenaan het startscherm"
-    },
-    {
-     "t": "Suggestiebord: lees ideeën van anderen en stuur als je bent ingelogd je eigen idee in"
-    },
-    {
-     "t": "Robo Defense: nieuwe torens Tesla, Raketten en Plasma",
-     "g": "td"
-    },
-    {
-     "t": "Opslaan: op elk apparaat krijg je nu altijd je nieuwste stand terug"
-    }
-   ]
-  },
-  {
-   "d": "2026-11-24",
-   "items": [
-    {
-     "t": "Robo Defense: 6 nieuwe kaarten met sprinters, schildrobots en splitsers",
-     "g": "td"
-    },
-    {
-     "t": "Robo Defense en PC Tycoon spelen door als je even naar een ander tabblad gaat"
-    },
-    {
-     "t": "Basket Koning: tijdrace, toernooi en 1 tegen 1 met dunks, blocks en afpakken",
-     "g": "basket",
-     "new": true
-    },
-    {
-     "t": "Penalty Koning: schiet met het zigzag-mikpunt, keep zelf en win het toernooi",
-     "g": "penalty",
-     "new": true
-    },
-    {
-     "t": "Nachtdief: sluip door 12 gebouwen langs bewakers, camera's en lasers",
-     "g": "dief",
-     "new": true
-    },
-    {
-     "t": "Nieuw startscherm met menubalk, spotlight en zoeken"
-    },
-    {
-     "t": "De site werkt zichzelf bij als er een update is"
-    }
-   ]
-  },
-  {
-   "d": "2026-11-23",
-   "items": [
-    {
-     "t": "Pool: 8-ball met powerups tegen de bot of een vriend",
-     "g": "pool",
-     "new": true
-    },
-    {
-     "t": "Puck Voetbal: toernooi tegen de bot of een vriend, met powerups",
-     "g": "voetbal",
-     "new": true
-    },
-    {
-     "t": "Escape Room: 10 moeilijke 3D-kamers, je tijd komt op de ranglijst",
-     "g": "escape",
-     "new": true
-    },
-    {
-     "t": "Moto Stunt: 3D-stuntrace met loopings, salto's en sterren"
-    },
-    {
-     "t": "Admin: accounts verwijderen en herstellen"
-    }
-   ]
-  },
-  {
-   "d": "2026-11-22",
-   "items": [
-    {
-     "t": "Ranglijst op het startscherm, ook te zien in de Discord-bot"
-    },
-    {
-     "t": "Kies een spelersnaam en klik op een naam om iemands profiel te zien"
-    },
-    {
-     "t": "Mededelingen op het startscherm"
-    }
-   ]
-  },
-  {
-   "d": "2026-11-21",
-   "items": [
-    {
-     "t": "Inloggen: je records en je PC Tycoon-winkel worden in je account bewaard"
-    },
-    {
-     "t": "Verder spelen: je laatst gespeelde games staan bovenaan"
-    }
-   ]
-  }
- ]
+  ]
 }
