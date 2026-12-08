@@ -6,6 +6,10 @@
    "d": "2026-12-04",
    "items": [
     {
+     "t": "🏴 Schedule 2: de criminele bende is weggehaald",
+     "g": "schedule2"
+    },
+    {
      "t": "🛣️ Schedule 2: autotunnels! Langs de buitenste ringweg liggen 4 lange tunnels (oranje TUNNEL-borden, ook op je minimap). Rij er zelf doorheen. Zit de politie achter je, dan rijden ze gewoon mee de tunnel in. Op de gewone patrouille rijden agenten er niet doorheen",
      "g": "schedule2"
     },
@@ -38,10 +42,6 @@
     },
     {
      "t": "🔫 Schedule 2: schieten werkt beter! Je kunt nu ook burgers neerschieten (dan belt iemand de politie), agenten gaan sneller neer en je raakt makkelijker dankzij richthulp op afstand",
-     "g": "schedule2"
-    },
-    {
-     "t": "🏴 Schedule 2: rivaliserende bende! Af en toe komen een paar bendeleden op je af en schieten op je. Schiet ze neer voor cash, of ren weg",
      "g": "schedule2"
     },
     {

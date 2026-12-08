@@ -1605,7 +1605,7 @@ const P = { y: 0, vy: 0, x: HOME_DOOR.x, z: -52.5, yaw: Math.PI, pitch: 0, vx: 0
 const C = { x: -33, z: -50.6, hd: Math.PI / 2, vx: 0, vz: 0, mesh: null, steer: 0 };
 let playing = false, panelName = null, phoneOpen = false, phoneTab = 'msg', pauseOv = false, shake = 0;
 let rain = 0, rainTarget = 0, rainT = 70;
-let EV = null, evT = 150, gang = [], gangT = 150;
+let EV = null, evT = 150;
 let heat = 0, chase = false, susp = 0, caughtT = 0, busting = false, wpId = 0, copFlash = 0;
 const orders = []; let orderTimer = 5, orderSeq = 1;
 const keys = {}; const touchIn = { x: 0, z: 0, sprint: false, brake: false, e: false, fire: false };
@@ -1926,7 +1926,7 @@ function bust(reason) {
   const had = totalOf(S.bag), seized = Math.floor(S.cash);   // al je cash op zak wordt afgepakt
   $('fade').style.opacity = 1;
   setTimeout(() => {
-    S.cash = 0; S.bag = gunsOnly(S.bag); S.st.busted++; heat = 0; susp = 0; caughtT = 0; chase = false; php = 100; armedChase = false; rob.w = null; clearGang();
+    S.cash = 0; S.bag = gunsOnly(S.bag); S.st.busted++; heat = 0; susp = 0; caughtT = 0; chase = false; php = 100; armedChase = false; rob.w = null;
     for (const c of cops.concat(footCops)) setPatrol(c);
     P.inCar = false; P.inside = false; P.x = HOME_DOOR.x; P.z = HOME_DOOR.z + 2.7; P.yaw = Math.PI; P.pitch = 0; P.vx = P.vz = 0; P.y = 0; P.vy = 0; heliAbort(); parkCar();
     S.tm += 150; for (const o of orders.slice()) if (o.state === 'active') dropOrder(o);
@@ -2411,7 +2411,6 @@ function rayTargets(ox, oy, oz, dx, dy, dz, range) {
   for (const w of footCops) test(w, 0.65, 1.95);
   for (const w of cops) test(w, 1.6, 1.7);
   for (const w of peds) if (!w.dead) test(w, 0.65, 1.95);
-  for (const w of gang) if (!w.dead) test(w, 0.65, 1.95);
   return { best, wall };
 }
 function killCop(w) {
@@ -2433,7 +2432,7 @@ function tryShoot() {
     const dx = -Math.sin(yaw) * Math.cos(pit), dy = Math.sin(pit), dz = -Math.cos(yaw) * Math.cos(pit);
     const r = rayTargets(ox, oy, oz, dx, dy, dz, W.range); let s = r ? r.wall : W.range;
     if (r && r.best) {
-      s = r.best.s; const w = r.best.w; w.hp = (w.hp == null ? (w.kind === 'cop' ? 5 : w.kind === 'ped' ? 1 : w.kind === 'gang' ? 3 : 2) : w.hp) - W.dmg; if (w.kind === 'cop' || w.kind === 'fcop') hitCop = true; else hitOther = true;
+      s = r.best.s; const w = r.best.w; w.hp = (w.hp == null ? (w.kind === 'cop' ? 5 : w.kind === 'ped' ? 1 : 2) : w.hp) - W.dmg; if (w.kind === 'cop' || w.kind === 'fcop') hitCop = true; else hitOther = true;
       if (w.hp <= 0 && !kills.includes(w)) kills.push(w);
     }
     if (k < 3) {
@@ -2445,7 +2444,7 @@ function tryShoot() {
   if (hitCop) { sfx.hit(); heat = 100; armedChase = true; }
   else if (hitOther) sfx.hit();
   else { let near = false; for (const c of cops.concat(footCops)) if (Math.hypot(c.x - P.x, c.z - P.z) < 80) near = true; if (near) { heat = Math.max(heat, 100); armedChase = true; } else heat = Math.min(100, Math.max(heat, 0) + 10); }
-  for (const w of kills) { if (w.kind === 'ped') killPed(w); else if (w.kind === 'gang') killGang(w); else killCop(w); }
+  for (const w of kills) { if (w.kind === 'ped') killPed(w); else killCop(w); }
   if (!(ammoOf(id) > 0)) toast('🔫 Je laatste kogel is op!', 'bad');
 }
 function hurt(n) { php -= n; hurtT = 0.25; sfx.bad(); shake = Math.max(shake, 0.4); if (php <= 0) { php = 100; bust('shot'); } }
@@ -3193,7 +3192,7 @@ function hotbarFrame() {
   for (let i = 0; i < 5; i++) { const k = S.bs[i]; h += `<div class="hb ${k ? '' : 'empty'} ${i === hotSel ? 'sel' : ''}" ${k ? `title="${isCash(k) ? 'Cash' : isAmo(k) ? AMMO[k.slice(4)].n : isIng(k) ? INGS[k.slice(4)].n : isGun(k) ? WEAPONS[k.slice(4)].n : PRODUCTS[pk(k).p].n}"` : ''}><span class="n">${i + 1}</span>${k ? `<span class="e">${isCash(k) ? '💵' : isAmo(k) ? ammoIcon(k.slice(4), 26) : isIng(k) ? INGS[k.slice(4)].e : isGun(k) ? gunIcon(k.slice(4), 36) : PRODUCTS[pk(k).p].e}</span>` : ''}</div>`; }
   if (h !== hotbarFrame.last) { $('hotbar').innerHTML = h; hotbarFrame.last = h; }
 }
-// ================= Rivaliserende bende, events en betere schietregels =================
+// ================= Events en betere schietregels =================
 function lieDown(w) { w.dead = true; w.dt = 5; w.spd = 0; w.mesh.rotation.set(-Math.PI / 2, w.hd, 0); w.mesh.position.y = 0.3; }
 function killPed(w) {
   const i = peds.indexOf(w); if (i >= 0) peds.splice(i, 1);
@@ -3204,36 +3203,6 @@ function killPed(w) {
   heat = cop ? Math.max(heat, 70) : Math.min(100, heat + 30); if (cop) armedChase = true;
   toast('☠️ Je hebt een burger neergeschoten! ' + (cop ? 'De politie zag het!' : 'Er is gebeld naar de politie.'), 'bad'); sfx.bad();
   setTimeout(() => { if (peds.length < 24) spawnPeds(1); }, 20000);   // er komt weer een nieuwe voetganger bij
-}
-function killGang(w) {
-  lieDown(w); w.dt = 4; const pay = rint(120, 350); gain(pay); addXP(8); S.st.gangKill = (S.st.gangKill || 0) + 1;
-  toast(`🏴 Bendelid uitgeschakeld! Hij had <b>${eur(pay)}</b> bij zich.`, 'good'); sfx.cash();
-  if (!gang.some((g) => !g.dead)) setTimeout(() => toast('🏴 De hele bende is verslagen. Voorlopig ben je veilig.', 'good'), 600);
-}
-function clearGang() { for (const w of gang) scene.remove(w.mesh); gang.length = 0; }
-function spawnGang() {
-  const pp = here(), n = 2 + Math.min(3, Math.floor(lvl() / 3)), a0 = Math.random() * 6.28;
-  for (let i = 0; i < n; i++) {
-    const ang = a0 + i * 0.45, d = rnd(40, 55), x = clamp(pp.x + Math.sin(ang) * d, -EDGE, EDGE), z = clamp(pp.z + Math.cos(ang) * d, -EDGE, EDGE);
-    const m = makeHuman(0x8a1020, false, 0x111118), tg = new THREE.Sprite(new THREE.SpriteMaterial({ map: neonTex('BENDE', '#ff3050', 256, 96), transparent: true, depthWrite: false, fog: false })); tg.scale.set(1.5, 0.55, 1); tg.position.y = 2.4; m.add(tg);
-    gang.push({ kind: 'gang', x, z, hd: 0, spd: 0, hp: 3, mesh: m, fireT: rnd(1.5, 3), life: 110 });
-  }
-  toast('🏴 <b>Een rivaliserende bende</b> heeft je gezien en komt op je af! Schiet ze neer of ren weg (lab in of weg rijden).', 'bad'); sfx.bad();
-}
-function gangFrame(dt, tNow) {
-  const pp = here();
-  gangT -= dt;
-  if (gangT <= 0) { if (!P.inside && !P.heli && !busting && lvl() >= 1 && !gang.length) { spawnGang(); gangT = rnd(260, 460); } else gangT = 15; }
-  for (const w of gang.slice()) {
-    if (w.dead) { w.dt -= dt; if (w.dt <= 0) { scene.remove(w.mesh); gang.splice(gang.indexOf(w), 1); } continue; }
-    const dx = pp.x - w.x, dz = pp.z - w.z, d = Math.hypot(dx, dz) || 1; w.life -= dt;
-    if (P.inside || P.heli || w.life <= 0 || d > 170) { scene.remove(w.mesh); gang.splice(gang.indexOf(w), 1); if (!gang.length && !P.inside) toast('🏴 De bende is je kwijt.', 'good'); continue; }
-    w.hd = Math.atan2(dx, dz);
-    if (d > 12) { const sp = 5.2; w.x += dx / d * sp * dt; w.z += dz / d * sp * dt; pushOut(w, 0.5, colliders); w.spd = sp; } else w.spd = 0;
-    w.fireT -= dt;
-    if (d < 32 && w.fireT <= 0) { w.fireT = rnd(1.1, 2.3); tone(110, 0.1, 'square', 0.04, -50); if (Math.random() < (P.inCar ? 0.14 : 0.3)) hurt(6); }
-    wrapPos(w); animHuman(w.mesh, tNow, w.spd * 1.5);
-  }
 }
 const EVENTS = {
   storm: { n: '⛈️ Onweer', dur: [70, 110], msg: '⛈️ <b>Onweer!</b> Zware regen en bliksem: de politie raak je sneller kwijt, maar de wegen zijn glad.' },
@@ -3270,7 +3239,7 @@ function eventFrame(dt) {
     if (EV && playing) { evBadge.style.display = 'block'; evBadge.textContent = `${EVENTS[EV.id].n} · ${Math.ceil(EV.t)}s`; } else evBadge.style.display = 'none';
   }
 }
-function extrasFrame(dt, tNow) { tunnelFrame(dt); eventFrame(dt); gangFrame(dt, tNow); }
+function extrasFrame(dt, tNow) { tunnelFrame(dt); eventFrame(dt); }
 
 // ================= Autotunnels: rij erdoorheen, de politie raakt je daar kwijt =================
 const TUNNELS = [{ ax: 'z', c: -144, inn: 1, n: 'West' }, { ax: 'z', c: 144, inn: -1, n: 'Oost' }, { ax: 'x', c: -144, inn: 1, n: 'Noord' }, { ax: 'x', c: 144, inn: -1, n: 'Zuid' }];
@@ -4086,7 +4055,7 @@ function frame(now) {
 function applyState() {
   buildCar(); setLabTier(S.lab.tier);
   P.x = HOME_DOOR.x; P.z = HOME_DOOR.z + 2.7; P.yaw = Math.PI; P.pitch = 0; P.vx = P.vz = 0; P.inCar = false; P.heli = false; P.inside = false; P.y = 0; P.vy = 0; heliInit();
-  clearGang(); if (EV) endEvent(); drug.act = null; drug.t = 0; drug.dose = {}; for (const o of orders.slice()) dropOrder(o); heat = 0; chase = false; susp = 0; caughtT = 0; orderTimer = 5; wpId = 0; lastObj = ''; WPS.length = 0;
+  if (EV) endEvent(); drug.act = null; drug.t = 0; drug.dose = {}; for (const o of orders.slice()) dropOrder(o); heat = 0; chase = false; susp = 0; caughtT = 0; orderTimer = 5; wpId = 0; lastObj = ''; WPS.length = 0;
   for (const c of cops.concat(footCops)) setPatrol(c);
   const L = lvl(); spawnCops(Math.min(6, 2 + Math.floor(L / 2)), Math.min(6, 2 + Math.floor(L / 2)));
   restoreLoc();
