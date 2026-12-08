@@ -1611,7 +1611,7 @@ const DAYSEC = 480;   // een speeldag = 8 minuten
 const MINPS = 1440 / DAYSEC;
 const carSpeed = () => C.vx * Math.sin(C.hd) + C.vz * Math.cos(C.hd);
 const here = () => (P.inside ? { x: HOME_DOOR.x, z: HOME_DOOR.z + 3 } : P.heli ? HC : P.inCar ? C : P);
-const worldPaused = () => !playing || pauseOv || phoneOpen || panelName === 'deal' || panelName === 'busted' || panelName === 'map' || panelName === 'tune' || panelName === 'heli' || panelName === 'tuin';
+const worldPaused = () => !playing || pauseOv || phoneOpen || panelName === 'deal' || panelName === 'busted' || panelName === 'map' || panelName === 'tune' || panelName === 'heli' || panelName === 'tuin' || tunBusy;
 const nightF = () => 1 - dayF();
 function dayF() { const h = S.tm / 60; return sstep(6, 8, h) * (1 - sstep(17.5, 19.5, h)); }
 const clockTxt = () => { const m = Math.floor(S.tm) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
@@ -2786,6 +2786,7 @@ function interactables() {
   if (d < 2.7) out.push({ d, t: '🔫 Praat met de wapenhandelaar', run: () => openPanel('guns', P_guns) });
   const da = Math.hypot(P.x - ATM.x, P.z - (ATM.z + 1.3));
   if (da < 1.8) out.push({ d: da, t: '🏧 Pinautomaat', run: () => openPanel('atm', P_atm) });
+  for (const t of TUNS) { const dt3 = Math.hypot(P.x - t.x, P.z - t.z); if (dt3 < 2.4) out.push({ d: dt3, t: '🕳️ Tunnel in: vlucht onder de stad', run: () => openPanel('tunnel', P_tunnel) }); }
   const dm = Math.hypot(P.x - MKT_SPOT.x, P.z - MKT_SPOT.z);
   if (dm < 2.8) out.push({ d: dm, t: '🛒 Praat met de kassier', run: () => openPanel('market', P_market) });
   for (const w of peds) {
@@ -3267,7 +3268,41 @@ function eventFrame(dt) {
     if (EV && playing) { evBadge.style.display = 'block'; evBadge.textContent = `${EVENTS[EV.id].n} · ${Math.ceil(EV.t)}s`; } else evBadge.style.display = 'none';
   }
 }
-function extrasFrame(dt, tNow) { eventFrame(dt); gangFrame(dt, tNow); }
+function extrasFrame(dt, tNow) { if (tunCd > 0) tunCd -= dt; eventFrame(dt); gangFrame(dt, tNow); }
+
+// ================= Ondergrondse tunnels: vluchtroute onder de stad =================
+const TUNS = [
+  { n: 'Noordwest', x: -120 + 17, z: -120 }, { n: 'Noordoost', x: 120 - 17, z: -120 }, { n: 'Zuidwest', x: -120 + 17, z: 120 },
+  { n: 'Zuidoost', x: 120 - 17, z: 120 }, { n: 'Centrum-west', x: -72 + 17, z: 72 }, { n: 'Centrum-oost', x: 72 - 17, z: 72 },
+];
+{
+  const g = new THREE.Group(), rim = emis(0x9dff3c, 0.9);
+  for (const t of TUNS) {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 0.06, 20), plain(0x0b0c12, 0.6, 0.5)); m.position.set(t.x, 0.2, t.z); g.add(m);
+    const r = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.07, 6, 24), rim); r.rotation.x = Math.PI / 2; r.position.set(t.x, 0.24, t.z); g.add(r);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: neonTex('TUNNEL', '#9dff3c', 384, 112), transparent: true, depthWrite: false, fog: false })); sp.scale.set(2.6, 0.76, 1); sp.position.set(t.x, 2.6, t.z); g.add(sp);
+  }
+  scene.add(g);
+}
+let tunBusy = false, tunCd = 0, tunOv = null;
+function P_tunnel() {
+  const here0 = P.x, here1 = P.z, cd = Math.ceil(tunCd);
+  const near = TUNS.reduce((b, t) => (Math.hypot(t.x - here0, t.z - here1) < Math.hypot(b.x - here0, b.z - here1) ? t : b), TUNS[0]);
+  const rows = TUNS.filter((t) => t !== near).map((t) => `<div class="sgrow"><span>🕳️ <b>${t.n}</b> <small>(${Math.round(Math.hypot(t.x - near.x, t.z - near.z))} m)</small></span><button class="btn" data-a="tunGo" data-i="${TUNS.indexOf(t)}" ${cd > 0 ? 'disabled' : ''}>Gaan</button></div>`).join('');
+  $('panel').innerHTML = `<h2>🕳️ Tunnel <button class="x" data-a="close">✕</button></h2><div class="sub">Een geheime tunnel onder de stad. Kies een andere uitgang: de <b>politie</b> en de <b>bende</b> raken je kwijt. Je auto blijft staan waar hij staat.${cd > 0 ? ` <b class="bad">Even wachten: nog ${cd}s.</b>` : ''}</div><div class="card">${rows}</div>`;
+}
+actions.tunGo = (d) => {
+  const t = TUNS[+d.i]; if (!t || tunBusy || tunCd > 0) return; closePanel(); tunBusy = true; sfx.door();
+  if (!tunOv) { tunOv = document.createElement('div'); tunOv.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:41;transition:opacity .4s;display:flex;align-items:center;justify-content:center;color:#9dff3c;font:800 22px system-ui'; document.body.appendChild(tunOv); }
+  tunOv.textContent = '🕳️ Je loopt door de tunnel…'; tunOv.style.opacity = 1;
+  setTimeout(() => {
+    P.x = t.x + 2.2; P.z = t.z; P.y = 0; P.vx = P.vz = P.vy = 0; P.yaw = Math.PI / 2; P.pitch = 0;
+    heat = 0; susp = 0; caughtT = 0; chase = false; armedChase = false; clearGang();
+    for (const c of cops.concat(footCops)) if (c.mode === 'chase') setPatrol(c);
+    tunCd = 25; saveState();
+  }, 2400);
+  setTimeout(() => { tunOv.style.opacity = 0; tunBusy = false; toast(`🕳️ Je komt uit de tunnel bij <b>${t.n}</b>. De politie is je kwijt.`, 'good'); sfx.good(); }, 3000);
+};
 
 // ---------- Computer: upgrades ----------
 const CARCOLS = [['Zwart', 0x15161c], ['Wit', 0xf2f2f2], ['Grijs', 0x8a93a6], ['Rood', 0xe8282f], ['Oranje', 0xff8a1f], ['Geel', 0xffd23c], ['Goud', 0xd4a72c], ['Groen', 0x1fa84f], ['Cyaan', 0x27e8ff], ['Blauw', 0x2b6cff], ['Paars', 0x8a3cff], ['Roze', 0xff2bd6]];
@@ -3610,6 +3645,7 @@ function drawMini() {
     pin(GUNB.cx, GUNB.cz + 6, '#ff3b4a', 6, true);
     pin(TUNE.cx, TUNE.cz + 6, '#27e8ff', 6, true);
     heliPins(pin);
+    for (const t of TUNS) pin(t.x, t.z, '#9dff3c', 4.5, false);
     pin(MARKET.cx, MARKET.cz + 8, '#39ff88', 6, true);
     pin(ATM.x, ATM.z, '#7df9ff', 4.5, false);
     if (!P.inCar) pin(C.x, C.z, '#27e8ff', 4.5, false);
