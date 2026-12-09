@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="nl">
 <head>
-<meta name="site-build" content="d604c026b3">
+<meta name="site-build" content="e1e3bfeef7">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>Schedule 2 · Game Arcade</title>
@@ -1172,6 +1172,8 @@ const LABS = [
   { n: 'Mega-lab', price: 1500000, lvl: 8, W: 9.5, D: 7.4, pots: 4, bx: 72, bz: -24 },
 ];
 const HOME_DOOR = { x: LABS[0].bx, z: LABS[0].bz + 16.8 };
+// Staat de voordeur vlak bij de rivier (Pakhuis, Mega-lab), dan zou je 2,7 m ervoor in het water staan: zet je dan aan de droge kant
+const homeZ = (off) => { const z = HOME_DOOR.z + off; return HOME_DOOR.z < RIVER_Z && z > RIVER_Z - RIVER_HW - 1 ? RIVER_Z - RIVER_HW - 1 : z; };
 const GUNB = { cx: 24, cz: 24 };       // het blok met de wapenwinkel
 const MARKET = { cx: -24, cz: -24 };   // het blok met de supermarkt
 const HELI = { cx: -24, cz: 24 };       // het blok met de helikopter-dealer
@@ -1753,7 +1755,7 @@ function buildCar() {
   if (carMesh) scene.remove(carMesh);
   carMesh = makeCar(carCol(), U('veh')); carMesh.rotation.order = 'YXZ';
 }
-function parkCar() { C.x = HOME_DOOR.x - 9; C.z = HOME_DOOR.z + 4.6; C.hd = Math.PI / 2; C.vx = C.vz = 0; C.y = 0; C.pitch = 0; }
+function parkCar() { C.x = HOME_DOOR.x - 9; C.z = homeZ(4.6) - (HOME_DOOR.z + 4.6 > RIVER_Z - RIVER_HW - 1 && HOME_DOOR.z < RIVER_Z ? 0.6 : 0); C.hd = Math.PI / 2; C.vx = C.vz = 0; C.y = 0; C.pitch = 0; }
 
 // ================= Licht en tijd =================
 const SKY = { night: new THREE.Color(0x070918), day: new THREE.Color(0x86bdf0), dusk: new THREE.Color(0xff8a5c), tmp: new THREE.Color(), lab: new THREE.Color(0x07070c) };
@@ -2037,7 +2039,7 @@ function bust(reason) {
   setTimeout(() => {
     S.cash = 0; S.bag = gunsOnly(S.bag); S.st.busted++; heat = 0; susp = 0; caughtT = 0; chase = false; php = 100; armedChase = false; rob.w = null;
     for (const c of cops.concat(footCops)) setPatrol(c);
-    P.inCar = false; P.inside = false; P.x = HOME_DOOR.x; P.z = HOME_DOOR.z + 2.7; P.yaw = Math.PI; P.pitch = 0; P.vx = P.vz = 0; P.y = 0; P.vy = 0; heliAbort(); parkCar();
+    P.inCar = false; P.inside = false; P.x = HOME_DOOR.x; P.z = homeZ(2.7); P.yaw = Math.PI; P.pitch = 0; P.vx = P.vz = 0; P.y = 0; P.vy = 0; heliAbort(); parkCar();
     S.tm += 150; for (const o of orders.slice()) if (o.state === 'active') dropOrder(o);
     saveState(); busting = false; $('fade').style.opacity = 0;
     openPanel('busted', () => {
@@ -2909,7 +2911,7 @@ function dieFall() {
   setTimeout(() => {
     S.cash = 0; S.bag = {}; S.bs = []; S.weapons = {}; S.st.died = (S.st.died || 0) + 1; heat = 0; susp = 0; caughtT = 0; chase = false; armedChase = false; php = 100;
     for (const c of cops.concat(footCops)) setPatrol(c);
-    P.inCar = false; P.inside = false; P.x = HOME_DOOR.x; P.z = HOME_DOOR.z + 2.7; P.yaw = Math.PI; P.pitch = 0; P.vx = P.vz = 0; P.y = 0; P.vy = 0; P.pk = 0; heliAbort(); parkCar();
+    P.inCar = false; P.inside = false; P.x = HOME_DOOR.x; P.z = homeZ(2.7); P.yaw = Math.PI; P.pitch = 0; P.vx = P.vz = 0; P.y = 0; P.vy = 0; P.pk = 0; heliAbort(); parkCar();
     S.tm += 240; for (const o of orders.slice()) if (o.state === 'active') dropOrder(o);
     saveState(); busting = false; $('fade').style.opacity = 0;
     openPanel('busted', () => {
@@ -2928,7 +2930,7 @@ function dieOverdose(prod) {
     S.cash -= fine; S.bag = gunsOnly(S.bag); S.bs = []; S.st.died = (S.st.died || 0) + 1; heat = 0; susp = 0; caughtT = 0; chase = false;
     drug.act = null; drug.t = 0; drug.dose = {};
     for (const c of cops.concat(footCops)) setPatrol(c);
-    P.inCar = false; P.inside = false; P.x = HOME_DOOR.x; P.z = HOME_DOOR.z + 2.7; P.yaw = Math.PI; P.pitch = 0; P.vx = P.vz = 0; P.y = 0; P.vy = 0; heliAbort(); parkCar();
+    P.inCar = false; P.inside = false; P.x = HOME_DOOR.x; P.z = homeZ(2.7); P.yaw = Math.PI; P.pitch = 0; P.vx = P.vz = 0; P.y = 0; P.vy = 0; heliAbort(); parkCar();
     S.tm += 240; for (const o of orders.slice()) if (o.state === 'active') dropOrder(o);
     saveState(); busting = false; $('fade').style.opacity = 0;
     openPanel('busted', () => {
@@ -3140,7 +3142,7 @@ function enterLab() {
   doorPulse(labHouses[S.lab.tier].door, 1.6); sfx.door(); fadeDo(() => { P.inside = true; P.x = IX; P.z = LABGEO.D - 1.9; P.yaw = 0; P.pitch = 0; P.vx = P.vz = 0; saveState(); });
 }
 function leaveLab() {
-  fadeDo(() => { doorPulse(labHouses[S.lab.tier].door, 3); P.inside = false; P.x = HOME_DOOR.x; P.z = HOME_DOOR.z + 2.6; P.yaw = Math.PI; P.pitch = 0; P.vx = P.vz = 0; });
+  fadeDo(() => { doorPulse(labHouses[S.lab.tier].door, 3); P.inside = false; P.x = HOME_DOOR.x; P.z = homeZ(2.6); P.yaw = Math.PI; P.pitch = 0; P.vx = P.vz = 0; });
 }
 function enterCar() { camLook.yaw = 0; camLook.pitch = 0; camLook.t = 0; P.inCar = true; sfx.door(); closeTip(); }
 function exitCar() {
@@ -3598,7 +3600,7 @@ function dieWater(lava) {
   setTimeout(() => {
     heat = 0; susp = 0; caughtT = 0; chase = false; armedChase = false; php = 100;
     for (const c of cops.concat(footCops)) setPatrol(c);
-    P.inCar = false; P.inside = false; P.x = HOME_DOOR.x; P.z = HOME_DOOR.z + 2.7; P.yaw = Math.PI; P.pitch = 0; P.vx = P.vz = 0; P.y = 0; P.vy = 0; P.pk = 0; heliAbort(); parkCar();
+    P.inCar = false; P.inside = false; P.x = HOME_DOOR.x; P.z = homeZ(2.7); P.yaw = Math.PI; P.pitch = 0; P.vx = P.vz = 0; P.y = 0; P.vy = 0; P.pk = 0; heliAbort(); parkCar();
     syncSlots(S.bag, S.bs, bagSlotsN());
     S.tm += 240; for (const o of orders.slice()) if (o.state === 'active') dropOrder(o);
     saveState(); busting = false; $('fade').style.opacity = 0;
@@ -4379,7 +4381,7 @@ function frame(now) {
 // ================= Start, invoer, aanraking =================
 function applyState() {
   buildCar(); setLabTier(S.lab.tier);
-  P.x = HOME_DOOR.x; P.z = HOME_DOOR.z + 2.7; P.yaw = Math.PI; P.pitch = 0; P.vx = P.vz = 0; P.inCar = false; P.heli = false; P.inside = false; P.y = 0; P.vy = 0; heliInit();
+  P.x = HOME_DOOR.x; P.z = homeZ(2.7); P.yaw = Math.PI; P.pitch = 0; P.vx = P.vz = 0; P.inCar = false; P.heli = false; P.inside = false; P.y = 0; P.vy = 0; heliInit();
   if (EV) endEvent(); drug.act = null; drug.t = 0; drug.dose = {}; for (const o of orders.slice()) dropOrder(o); heat = 0; chase = false; susp = 0; caughtT = 0; orderTimer = 5; wpId = 0; lastObj = ''; WPS.length = 0;
   for (const c of cops.concat(footCops)) setPatrol(c);
   const L = lvl(); spawnCops(Math.min(6, 2 + Math.floor(L / 2)), Math.min(6, 2 + Math.floor(L / 2)));
@@ -4394,7 +4396,8 @@ function restoreLoc() {
   if (L.heli && S.heli) { P.heli = true; P.yaw = HC.hd; camHd = HC.hd; camX = HC.x - Math.sin(HC.hd) * 15; camZ = HC.z - Math.cos(HC.hd) * 15; }
   else if (L.car) { P.inCar = true; camHd = C.hd; camX = C.x - Math.sin(C.hd) * 7; camZ = C.z - Math.cos(C.hd) * 7; }
   else if (L.ins) { P.inside = true; P.x = L.x; P.z = L.z; P.yaw = L.yaw || 0; P.pitch = 0; }
-  else { P.x = L.x; P.z = L.z; P.y = L.y || 0; P.yaw = L.yaw || 0; P.pitch = 0; }
+  else { P.x = L.x; P.z = L.z; P.y = L.y || 0; P.yaw = L.yaw || 0; P.pitch = 0; if (Math.abs(P.z - RIVER_Z) < RIVER_HW && P.y < 1.2) { P.x = HOME_DOOR.x; P.z = homeZ(2.7); P.y = 0; } }
+  if (Math.abs(C.z - RIVER_Z) < RIVER_HW) parkCar();
 }
 function start(cont) {
   initAudio();
@@ -4510,6 +4513,6 @@ buildCar(); setLabTier(0); hudFrame();
 if (location.hash === '#debug') window.__s2 = { startHigh, makeHuman, HIGHS, camLook, P_bed, P_atm, bust, portalRT, renderer, lp: () => labPortal && { vis: labPortal.visible, y: labPortal.position.toArray(), p: labPortal.parent && labPortal.parent.type, rtw: portalRT.width }, setHeat: (v) => { heat = v; }, doors, colliders, labHouses, enterLab, kokMissingNow: () => (S.recipe ? kokMissing(S.recipe) : []), payReceive, bagCapNow: () => bagCap(), rob, phpNow: () => php, tryShoot, heatNow: () => heat, interactables, labBoxes, dealerNPCs, peds, drug, useDrug, cookNPCs, labItems, IXv: () => IX, get S() { return S; }, P, C, orders, cops, footCops, traffic, actions, keys, openPanel, openDeal, newOrder, acceptOrder, start, bust, THREE, scene, camera, renderer, get heat() { return heat; }, set heat(v) { heat = v; }, get chase() { return chase; }, setRain(v) { rain = rainTarget = v; rainT = 999; }, buildCar, parkCar, labItemsRefresh, setLabTier, enterLab, leaveLab, enterCar, exitCar, P_cook, cookUI, gain, addXP, saveState, orderList: () => orders, interactables };
 requestAnimationFrame(frame);
   </script>
-  <script type="module" src="../auth.js?v=d604c026b3"></script>
+  <script type="module" src="../auth.js?v=e1e3bfeef7"></script>
 </body>
 </html>
