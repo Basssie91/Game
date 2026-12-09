@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="nl">
 <head>
-<meta name="site-build" content="e8c0c00bc4">
+<meta name="site-build" content="fdba179c51">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>Schedule 2 · Game Arcade</title>
@@ -2420,6 +2420,7 @@ const VX = { border: null, lavaMat: null, light: null, smoke: [], emit: 0 };
 function volFrame(dt) {
   const t = performance.now() / 1000;
   if (VX.border) VX.border.visible = !S.heli2;
+  vpickerFrame(dt);
   const pp = P.heli ? HC : P, near = Math.hypot(pp.x - VOL.x, pp.z - VOL.z) < 260;
   if (VX.lavaMat) VX.lavaMat.color.setRGB(1, 0.36 + 0.14 * Math.sin(t * 2.3) + 0.06 * Math.sin(t * 7.1), 0.1);
   if (VX.light) VX.light.intensity = 2.2 + 0.5 * Math.sin(t * 3.1) + 0.3 * Math.sin(t * 9.7);
@@ -2432,6 +2433,51 @@ function volFrame(dt) {
     VX.emit = 0.12; for (let k = 0; k < 3; k++) emit(VOL.x + rnd(-2.5, 2.5), VOL.lava + 0.5, VOL.z + rnd(-2.5, 2.5), rnd(-2.5, 2.5), rnd(9, 17), rnd(-2.5, 2.5), 1.8, k ? 0xff7a30 : 0xffd23c, 9);
   }
   if (!busting && !P.heli && !P.inside && !P.inCar && P.y < VOL.lava + 1.2 && Math.hypot(P.x - VOL.x, P.z - VOL.z) < VOL.rim - 3 + 0.3) dieWater(true);
+}
+// ---- de plukker van het Vulkaaneiland: plukt de Vuurbloemen en legt ze in zijn kast ----
+const VPICKERPRICE = 1000000, VCRATE = { x: VF.x + 13, z: VF.z + 4.5 }, VG = { x: VF.x + 13, z: VF.z, hd: -Math.PI / 2, home: { x: VF.x + 13, z: VF.z }, st: 'idle', tgt: -1, t: 0, carried: 0, mesh: null };
+(function buildVPicker() {
+  const m = makeHuman(0xb84a1c, false, 0x2a1a14); m.position.set(VG.x, 0.08, VG.z); m.rotation.y = VG.hd;
+  const tg = new THREE.Sprite(new THREE.SpriteMaterial({ map: neonTex('PLUKKER', '#ff5a1f', 384, 96), transparent: true, depthWrite: false, fog: false })); tg.scale.set(1.6, 0.4, 1); tg.position.y = 2.35; m.add(tg);
+  scene.add(m); VG.mesh = m;
+  const cr = new THREE.Group(), wood = plain(0x5a3c22, 0.9);
+  box(1.8, 1.2, 1.1, wood, VCRATE.x, 0.7, VCRATE.z, cr); box(1.9, 0.12, 1.2, plain(0x3a2616, 0.9), VCRATE.x, 1.36, VCRATE.z, cr); box(1.4, 0.18, 0.04, emis(0xff5a1f, 1.2), VCRATE.x, 0.95, VCRATE.z + 0.56, cr);
+  const cs = new THREE.Sprite(new THREE.SpriteMaterial({ map: neonTex('KAST', '#ff5a1f', 256, 96), transparent: true, depthWrite: false, fog: false })); cs.scale.set(1.3, 0.5, 1); cs.position.set(VCRATE.x, 2.2, VCRATE.z); cr.add(cs);
+  scene.add(cr);
+})();
+function vpickerFrame(dt) {
+  const G = VG, m = G.mesh; if (!m) return; let spd = 0;
+  const go = (tx, tz, sp) => { const dx = tx - G.x, dz = tz - G.z, d = Math.hypot(dx, dz); if (d < 0.25) return true; G.x += dx / d * sp * dt; G.z += dz / d * sp * dt; G.hd = Math.atan2(dx, dz); spd = sp * 1.4; return false; };
+  const free = (k) => vReady(k) && !(PICK && PICK.v && PICK.k === k);
+  if (S.picker) {
+    if (G.st === 'idle') {
+      let best = -1, bd = 1e9;
+      for (let k = 0; k < vplants.length; k++) if (free(k)) { const d = Math.hypot(vplants[k].x - G.x, vplants[k].z - G.z); if (d < bd) { bd = d; best = k; } }
+      if (best >= 0 && G.carried < 60) { G.tgt = best; G.st = 'walk'; }
+      else if (G.carried > 0) G.st = 'depo';
+      else go(G.home.x, G.home.z, GSPD);
+    } else if (G.st === 'depo') {
+      if (go(VCRATE.x, VCRATE.z - 1.4, GSPD)) { S.vStash = (S.vStash || 0) + G.carried; S.vgTotal = (S.vgTotal || 0) + G.carried; toast(`🧑‍🌾 Je plukker legde <b>${G.carried} Vuurbloemen</b> in zijn kast op het Vulkaaneiland`, 'good'); G.carried = 0; saveState(); G.st = 'idle'; }
+    } else if (G.st === 'walk') {
+      if (!free(G.tgt)) G.st = 'idle'; else if (go(vplants[G.tgt].x - 0.5, vplants[G.tgt].z, GSPD)) { G.st = 'pick'; G.t = 0.35; }
+    } else if (G.st === 'pick') {
+      if ((G.t -= dt) <= 0) { if (free(G.tgt)) { fld2()[G.tgt] = absMin(); vplants[G.tgt].bloom.visible = false; G.carried += 2; sfx.click(); } G.st = 'idle'; }
+    }
+  } else { G.x = G.home.x; G.z = G.home.z; G.hd = -Math.PI / 2; G.st = 'idle'; }
+  m.position.set(G.x, 0.08, G.z); m.rotation.y = G.hd; animHuman(m, performance.now() / 1000, spd);
+}
+function P_plukker() {
+  const ready = vplants.filter((q, k) => vReady(k)).length;
+  let h = `<h2>🧑‍🌾 Plukker <button class="x" data-a="close">✕</button></h2>`;
+  if (!S.picker) h += `<div class="sub">"Op dit eiland groeit het heetste spul van de stad. Ik pluk het veld voor je leeg, zodra er iets groeit. De Vuurbloemen leg ik in mijn kast: 2 per plant. Jij komt ze ophalen."</div>
+    <div class="row" style="gap:6px;align-items:center;margin-bottom:10px"><span class="mini">Betalen met:</span><button class="btn ${payMode === 'pin' ? '' : 'alt'}" style="padding:5px 10px;font-size:12px" data-a="payMode" data-m="pin">💳 Pin ${eur(S.bank)}</button><button class="btn ${payMode === 'cash' ? '' : 'alt'}" style="padding:5px 10px;font-size:12px" data-a="payMode" data-m="cash">💵 Cash ${eur(S.cash)}</button></div>
+    <div class="card"><h3>🧑‍🌾 Plukker inhuren</h3><p>Eenmalig, geen loon. Hij werkt zolang jij speelt. De planten groeien elke dag om 15:00 terug. De bloemen komen in zijn <b>kast op het Vulkaaneiland</b>: je moet ze zelf komen ophalen.</p><button class="btn big" data-a="vpHire" ${payAvail() < VPICKERPRICE ? 'disabled' : ''}>Inhuren · ${eur(VPICKERPRICE)}</button></div>`;
+  else h += `<div class="sub">"Ik hou het veld bij, baas. Komt goed."</div><div class="card"><h3>Jouw plukker <span class="chip sel">in dienst</span></h3><p>🕒 Planten worden elke dag om <b>15:00</b> gereset (nog ${nextResetTxt()} speeltijd).<br>Planten klaar: <b>${ready}/${vplants.length}</b><br>Tot nu toe in zijn kast gelegd: <b>${S.vgTotal || 0}</b> Vuurbloemen<br>Bloemen in zijn kast: <b>${S.vStash || 0}</b> (haal ze op bij de kast naast hem)</p></div>`;
+  $('panel').innerHTML = h;
+}
+function takeVStash() {
+  const n = S.vStash || 0; if (n < 1) { toast('📦 De kast is nog leeg', 'msg'); return; }
+  S.vStash = 0; addInv(S.bag, 'ing:vloem', n); syncSlots(S.bag, S.bs, bagSlotsN()); sfx.good(); toast(`🌺 ${n} Vuurbloemen opgehaald (${S.bag['ing:vloem']} bij je)`, 'good'); saveState();
 }
 // ---- de tuinman: te vinden op het eiland, pluk je planten leeg en legt de bloemen in je kast ----
 const HOUSE = { roof: null, zz: null, W: [{ x: 29, z: 444 }, { x: 24.5, z: 444 }, { x: 21.7, z: 445.8 }] };
@@ -2548,6 +2594,8 @@ function heliInteract(out) {
     if (best >= 0) out.push({ d: bd - 0.5, t: `🌸 Dauwbloemen plukken (${ready} planten klaar)`, run: () => startBloem(best) });
   }
   if (islAt(P.x, P.z) === VIS && !P.inside) {
+    const dc = Math.hypot(P.x - VCRATE.x, P.z - VCRATE.z); if (dc < 2.8 && (S.picker || S.vStash > 0)) out.push({ d: dc - 0.4, t: S.vStash > 0 ? `📦 Kast van de plukker: ${S.vStash} Vuurbloemen ophalen` : '📦 Kast van de plukker is leeg', run: takeVStash });
+    const dg = Math.hypot(P.x - VG.x, P.z - VG.z); if (dg < 3.2) out.push({ d: dg - 0.3, t: '🧑‍🌾 Praat met de plukker', run: () => openPanel('plukker', P_plukker) });
     let best = -1, bd = 2.6, ready = 0;
     if (!PICK) for (let k = 0; k < vplants.length; k++) if (vReady(k)) { ready++; const d = Math.hypot(P.x - vplants[k].x, P.z - vplants[k].z); if (d < bd) { bd = d; best = k; } }
     if (best >= 0) out.push({ d: bd - 0.5, t: lvl() >= 9 ? `🌺 Vuurbloemen plukken (${ready} planten klaar)` : '🔒 Vuurbloemen plukken: je moet level 9 zijn', run: () => (lvl() >= 9 ? startBloem(best, true) : toast('🔒 Je moet level 9 zijn om de Vuurbloemen te plukken', 'bad')) });
@@ -3232,6 +3280,10 @@ actions.heliCall = () => {
 actions.heliBuy = () => {
   if (S.heli || lvl() < HELILVL || !payNow(HELIPRICE)) return;
   S.heli = true; placeHeli('roof'); HC.mesh.visible = true; sfx.buy(); toast('🚁 Helikopter gekocht! Hij staat op het dak van je Loods (trap aan de zijkant).', 'good'); saveState(); rerender();
+};
+actions.vpHire = () => {
+  if (S.picker || !payNow(VPICKERPRICE)) return;
+  S.picker = true; VG.st = 'idle'; sfx.buy(); toast('🧑‍🌾 Plukker ingehuurd! Hij plukt je Vuurbloemen en legt ze in zijn kast.', 'good'); saveState(); rerender();
 };
 actions.heliUp = () => {
   if (!S.heli || S.heli2 || !payNow(HELI2PRICE)) return;
@@ -4520,6 +4572,6 @@ buildCar(); setLabTier(0); hudFrame();
 if (location.hash === '#debug') window.__s2 = { startHigh, makeHuman, HIGHS, camLook, P_bed, P_atm, bust, portalRT, renderer, lp: () => labPortal && { vis: labPortal.visible, y: labPortal.position.toArray(), p: labPortal.parent && labPortal.parent.type, rtw: portalRT.width }, setHeat: (v) => { heat = v; }, doors, colliders, labHouses, enterLab, kokMissingNow: () => (S.recipe ? kokMissing(S.recipe) : []), payReceive, bagCapNow: () => bagCap(), rob, phpNow: () => php, tryShoot, heatNow: () => heat, interactables, labBoxes, dealerNPCs, peds, drug, useDrug, cookNPCs, labItems, IXv: () => IX, get S() { return S; }, P, C, orders, cops, footCops, traffic, actions, keys, openPanel, openDeal, newOrder, acceptOrder, start, bust, THREE, scene, camera, renderer, get heat() { return heat; }, set heat(v) { heat = v; }, get chase() { return chase; }, setRain(v) { rain = rainTarget = v; rainT = 999; }, buildCar, parkCar, labItemsRefresh, setLabTier, enterLab, leaveLab, enterCar, exitCar, P_cook, cookUI, gain, addXP, saveState, orderList: () => orders, interactables };
 requestAnimationFrame(frame);
   </script>
-  <script type="module" src="../auth.js?v=e8c0c00bc4"></script>
+  <script type="module" src="../auth.js?v=fdba179c51"></script>
 </body>
 </html>

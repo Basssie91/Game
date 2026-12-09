@@ -1,7 +1,16 @@
 {
-  "build": "e8c0c00bc4",
+  "build": "fdba179c51",
   "note": "Schedule 2: Vulkaaneiland, Vuurbloem, wapen-upgrades en helikopter level 2",
   "log": [
+    {
+      "d": "2026-12-09",
+      "items": [
+        {
+          "t": "🧑‍🌾 Schedule 2: plukker op het Vulkaaneiland! Huur hem in voor €1.000.000 (eenmalig). Hij plukt de Vuurbloemen en legt ze in zijn eigen kast op het eiland, 2 per plant. Jij haalt ze daar zelf op",
+          "g": "schedule2"
+        }
+      ]
+    },
     {
       "d": "2026-12-09",
       "items": [
