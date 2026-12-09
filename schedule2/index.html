@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="nl">
 <head>
-<meta name="site-build" content="e1e3bfeef7">
+<meta name="site-build" content="e75e61634a">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>Schedule 2 · Game Arcade</title>
@@ -735,7 +735,7 @@ const UPG = {
 
 // ---------- Opslag ----------
 const SAVEKEY = 'arcade_schedule2_save';
-const newState = () => ({ v: 1, props: {}, biz: '', bs: [], ss: [], lab: { tier: 0, has: { pot: false, stash: false, bed: false, comp: false } }, cash: 450, earned: 0, xp: 0, day: 1, tm: 20 * 60 + 40, up: {}, stash: {}, bag: {}, pots: [], recipe: null, cookStock: {}, bank: 0, atm: { d: 0, used: 0 }, cashV2: true, weapons: {}, ammo: {}, wsel: null, cookRest: false, unl: {}, st: { deals: 0, sold: 0, busted: 0, cooked: 0 }, heli: false, heliPad: 'roof', fld: {}, gardener: false, gdTotal: 0, islStash: 0, saved: Date.now() });
+const newState = () => ({ v: 1, refundWater1: true, props: {}, biz: '', bs: [], ss: [], lab: { tier: 0, has: { pot: false, stash: false, bed: false, comp: false } }, cash: 450, earned: 0, xp: 0, day: 1, tm: 20 * 60 + 40, up: {}, stash: {}, bag: {}, pots: [], recipe: null, cookStock: {}, bank: 0, atm: { d: 0, used: 0 }, cashV2: true, weapons: {}, ammo: {}, wsel: null, cookRest: false, unl: {}, st: { deals: 0, sold: 0, busted: 0, cooked: 0 }, heli: false, heliPad: 'roof', fld: {}, gardener: false, gdTotal: 0, islStash: 0, saved: Date.now() });
 let S = newState();
 const hasSave = () => { try { const o = JSON.parse(localStorage.getItem(SAVEKEY)); return !!(o && o.v); } catch (e) { return false; } };
 function loadState() {
@@ -759,6 +759,11 @@ function loadState() {
     for (const id in S.weapons) if (S.weapons[id] && !S.bag['gun:' + id] && !(S.stash && S.stash['gun:' + id])) S.bag['gun:' + id] = 1;
     const el = Math.max(0, Math.min(3600 * 6, (Date.now() - (o.saved || Date.now())) / 1000));   // potten koken door terwijl je weg bent
     S.pots = (S.pots || []).map((p) => (p ? Object.assign(p, { left: Math.max(0, p.left - el) }) : null));
+    if (!o.refundWater1) {   // eenmalig: compensatie voor de rivier-bug bij het Pakhuis en Mega-lab (spawn in het water)
+      const dead = (S.st && S.st.died) || 0;
+      if ((S.lab.tier === 2 || S.lab.tier === 4) && dead > 0) { const r = 5000 * Math.min(10, dead); S.cash += r; setTimeout(() => toast(`🎁 Sorry voor de bug waardoor je in de rivier spawnde! Als compensatie kreeg je eenmalig <b>${eur(r)}</b> cash.`, 'good'), 3500); }
+      S.refundWater1 = true; saveState();
+    }
     return true;
   } catch (e) { return false; }
 }
@@ -4513,6 +4518,6 @@ buildCar(); setLabTier(0); hudFrame();
 if (location.hash === '#debug') window.__s2 = { startHigh, makeHuman, HIGHS, camLook, P_bed, P_atm, bust, portalRT, renderer, lp: () => labPortal && { vis: labPortal.visible, y: labPortal.position.toArray(), p: labPortal.parent && labPortal.parent.type, rtw: portalRT.width }, setHeat: (v) => { heat = v; }, doors, colliders, labHouses, enterLab, kokMissingNow: () => (S.recipe ? kokMissing(S.recipe) : []), payReceive, bagCapNow: () => bagCap(), rob, phpNow: () => php, tryShoot, heatNow: () => heat, interactables, labBoxes, dealerNPCs, peds, drug, useDrug, cookNPCs, labItems, IXv: () => IX, get S() { return S; }, P, C, orders, cops, footCops, traffic, actions, keys, openPanel, openDeal, newOrder, acceptOrder, start, bust, THREE, scene, camera, renderer, get heat() { return heat; }, set heat(v) { heat = v; }, get chase() { return chase; }, setRain(v) { rain = rainTarget = v; rainT = 999; }, buildCar, parkCar, labItemsRefresh, setLabTier, enterLab, leaveLab, enterCar, exitCar, P_cook, cookUI, gain, addXP, saveState, orderList: () => orders, interactables };
 requestAnimationFrame(frame);
   </script>
-  <script type="module" src="../auth.js?v=e1e3bfeef7"></script>
+  <script type="module" src="../auth.js?v=e75e61634a"></script>
 </body>
 </html>

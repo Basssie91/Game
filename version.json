@@ -1,7 +1,16 @@
 {
-  "build": "e1e3bfeef7",
+  "build": "e75e61634a",
   "note": "Schedule 2: Vulkaaneiland, Vuurbloem, wapen-upgrades en helikopter level 2",
   "log": [
+    {
+      "d": "2026-12-09",
+      "items": [
+        {
+          "t": "🎁 Schedule 2: compensatie voor de rivier-bug! Wie een Pakhuis of Mega-lab heeft en door het water dood is gegaan, krijgt eenmalig €5.000 cash per keer dood (maximaal €50.000)",
+          "g": "schedule2"
+        }
+      ]
+    },
     {
       "d": "2026-12-09",
       "items": [
