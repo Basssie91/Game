@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="nl">
 <head>
-<meta name="site-build" content="fdba179c51">
+<meta name="site-build" content="08f9fad571">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>Schedule 2 · Game Arcade</title>
@@ -1174,15 +1174,15 @@ const lampPts = [], poolPos = [], treePos = [], contPos = [];
 const LABS = [
   { n: 'Kelder', price: 0, lvl: 0, W: 3.6, D: 3.2, pots: 1, bx: -24, bz: -72 },
   { n: 'Garage', price: 5000, lvl: 2, W: 5, D: 4.4, pots: 2, bx: 24, bz: -72 },
-  { n: 'Pakhuis', price: 40000, lvl: 4, W: 6.5, D: 5.4, pots: 3, bx: -72, bz: -24 },
+  { n: 'Pakhuis', price: 40000, lvl: 4, W: 6.5, D: 5.4, pots: 3, bx: -72, bz: -72 },
   { n: 'Loods', price: 250000, lvl: 6, W: 8, D: 6.4, pots: 4, bx: 24, bz: 72 },
-  { n: 'Mega-lab', price: 1500000, lvl: 8, W: 9.5, D: 7.4, pots: 4, bx: 72, bz: -24 },
+  { n: 'Mega-lab', price: 1500000, lvl: 8, W: 9.5, D: 7.4, pots: 4, bx: 72, bz: -72 },
 ];
 const HOME_DOOR = { x: LABS[0].bx, z: LABS[0].bz + 16.8 };
 // Staat de voordeur vlak bij de rivier (Pakhuis, Mega-lab), dan zou je 2,7 m ervoor in het water staan: zet je dan aan de droge kant
 const homeZ = (off) => { const z = HOME_DOOR.z + off; return HOME_DOOR.z < RIVER_Z && z > RIVER_Z - RIVER_HW - 1 ? RIVER_Z - RIVER_HW - 1 : z; };
 const GUNB = { cx: 24, cz: 24 };       // het blok met de wapenwinkel
-const MARKET = { cx: -24, cz: -24 };   // het blok met de supermarkt
+const MARKET = { cx: -72, cz: 24 };   // het blok met de supermarkt (de deur kijkt naar de weg, niet naar de rivier)
 const HELI = { cx: -24, cz: 24 };       // het blok met de helikopter-dealer
 const TUNE = { cx: 72, cz: 24 };        // het blok met de tuneshop (garage waar je in kunt rijden)
 const MKT_SPOT = { x: MARKET.cx + 7.1, z: MARKET.cz + 4.9 };
@@ -1207,7 +1207,7 @@ function genBlock(cx, cz) {
   } else if (di === 'haven') {
     addBuilding(cx, cz - 9, 29, 11, 8 + r() * 4, di, 1);
     const cols = [0xd1432f, 0x2f6fd1, 0xe1b02e, 0x2fa36b, 0x8a4fd1, 0xd1752f];
-    for (let k = 0; k < 6; k++) { const px = cx - 12 + (k % 3) * 12, pz = cz + 7 + Math.floor(k / 3) * 8.2; const st = 1 + Math.floor(r() * 3); for (let s = 0; s < st; s++) contPos.push([px, pz, s, cols[Math.floor(r() * cols.length)]]); colliders.push({ x0: px - 5.9, x1: px + 5.9, z0: pz - 1.3, z1: pz + 1.3 }); }
+    for (let k = 0; k < 6; k++) { const px = cx - 12 + (k % 3) * 12, pz = cz + 7 + Math.floor(k / 3) * 6.6; const st = 1 + Math.floor(r() * 3); for (let s = 0; s < st; s++) contPos.push([px, pz, s, cols[Math.floor(r() * cols.length)]]); colliders.push({ x0: px - 5.9, x1: px + 5.9, z0: pz - 1.3, z1: pz + 1.3 }); }
   } else {   // villawijk
     for (const [ox, oz] of lots) {
       const hx = cx + ox, hz = cz + oz;
@@ -1325,7 +1325,7 @@ LABS.forEach((LB, t) => {
   const fm = new THREE.MeshBasicMaterial({ color: 0xff2bd6, toneMapped: false });
   box(3.8, 0.25, 0.3, fm, hx, 3.65, bz + 15.3); box(0.25, 3.5, 0.3, fm, hx - 1.9, 1.85, bz + 15.3); box(0.25, 3.5, 0.3, fm, hx + 1.9, 1.85, bz + 15.3);
   const sign = labSign(hx, 6.6, bz + 15.2, 14, 3.2), small = labSign(hx - 8.8, 3.2, bz + 15.2, 3.4, 0.9);
-  addBuilding(hx, bz - 10, 28, 14, 17, di, 0);
+  addBuilding(hx, bz - 8.25, 28, 10.5, 17, di, 0);   // niet tot in de tunnelmuur (z=-90 bij de tunnel van de noordelijke weg)
   const ring = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.5, 32), new THREE.MeshBasicMaterial({ color: 0xff2bd6, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
   ring.rotation.x = -Math.PI / 2; ring.position.set(hx, 0.14, bz + 17.4); scene.add(ring);
   labHouses.push({ sign, small, fm, ring, door: ldoor, portal, gap });
@@ -1812,18 +1812,24 @@ function newOrder(first = false) {
     dist: first ? 'centrum' : wpick(ds, ds.map((d) => (d === 'centrum' || d === 'oude' ? 3 : 2))), spot: null, npc: null,
   };
 }
-function randomSpot(dk) {
-  for (let k = 0; k < 60; k++) {
-    const r = rint(0, 6), along = rnd(-135, 135), off = (Math.random() < 0.5 ? -1 : 1) * 7.6, v = Math.random() < 0.5;
+function randomSpot(dk, noTun) {
+  if (!noTun && (dk === 'industrie' || dk === 'haven') && Math.random() < 0.25) {   // klanten kunnen ook in een tunnel staan (alleen het vlakke stuk onder de grond)
+    const T = pick(TUNS2), x = rnd(T.a + 10, T.b - 10), sd = Math.random() < 0.5 ? -1 : 1, z = T.c + sd * 3.6;
+    if (districtAt(x, z) === dk) return { x, z, y: -TUN_D, hd: sd > 0 ? Math.PI : 0 };
+  }
+  for (let k = 0; k < 80; k++) {
+    const r = rint(0, 6), along = rnd(-135, 135), sg = Math.random() < 0.5 ? -1 : 1, off = sg * 7.6, v = Math.random() < 0.5;
+    if (!v && r === RIVER_J) continue;   // daar ligt de rivier, geen weg
     const x = v ? nodeC(r) + off : along, z = v ? along : nodeC(r) + off;
     if (districtAt(x, z) !== dk) continue;
     if (Math.abs(x) > 128 || Math.abs(z) > 128 || inMod(x, z, 4)) continue;   // niet bij de rand, bruggen, rivier, heuvels of tunnels
     const ox = ((x + 144) % BLK + BLK) % BLK, oz = ((z + 144) % BLK + BLK) % BLK;
     if ((ox < 12 || ox > BLK - 12) && (oz < 12 || oz > BLK - 12)) continue;
     if (LABS.some((l) => Math.hypot(x - l.bx, z - (l.bz + 16.8)) < 14)) continue;
-    return { x, z };
+    if (colliders.some((c) => (c.h === undefined || c.h < 90) && x > c.x0 - 1.4 && x < c.x1 + 1.4 && z > c.z0 - 1.4 && z < c.z1 + 1.4)) continue;   // niet in of tegen een gebouw
+    return { x, z, y: 0, hd: v ? Math.atan2(-off, 0) : (sg > 0 ? Math.PI : 0) };   // kijkt naar de weg
   }
-  return { x: 0, z: -40 };
+  return { x: 0, z: -40, y: 0, hd: 0 };
 }
 const beacons = new THREE.Group(); scene.add(beacons);
 function makeBeacon() {
@@ -1835,13 +1841,12 @@ function makeBeacon() {
 }
 function acceptOrder(o) {
   if (o.state !== 'offer') return;
-  o.state = 'active'; o.spot = randomSpot(o.dist);
+  o.state = 'active'; o.spot = randomSpot(o.dist, o.amb);
   const h = here(), d = Math.hypot(o.spot.x - h.x, o.spot.z - h.z);
   o.t = 60 + d / 5.5; o.tmax = o.t;
   const npc = makeHuman(pick([0xc0a050, 0x50a0c0, 0xc05080, 0x80c050, 0x7a7aff]));
-  npc.position.set(o.spot.x, 0.08, o.spot.z);
-  const near = nearestNode(o.spot.x, o.spot.z); npc.rotation.y = Math.atan2(nodeC(near[0]) - o.spot.x, nodeC(near[1]) - o.spot.z);
-  const bc = makeBeacon(); bc.position.set(o.spot.x, 0, o.spot.z); beacons.add(bc);
+  npc.position.set(o.spot.x, (o.spot.y || 0) + 0.08, o.spot.z); npc.rotation.y = o.spot.hd || 0;
+  const bc = makeBeacon(); bc.position.set(o.spot.x, o.spot.y || 0, o.spot.z); beacons.add(bc);
   o.npc = npc; o.bc = bc; wpId = o.id; sfx.click();
   if (o.amb) spawnGuards(o);
   toast(`📍 <b>${o.cust.name}</b> wacht in ${DIST[o.dist].n}`, 'msg');
@@ -3181,7 +3186,7 @@ function interactables() {
   d = Math.hypot(P.x - C.x, P.z - C.z); if (d < 4.3) out.push({ d: d + 0.5, t: 'In de auto stappen', run: enterCar });
   heliInteract(out);
   for (const p of PROPS) if (S.props[p.id] != null) { d = Math.hypot(P.x - p.x, P.z - p.z); if (d < 3.6) out.push({ d, t: `${p.e} ${p.n}: huur ophalen (${eur(S.props[p.id])})`, run: () => collectRent(p) }); }
-  for (const o of orders) if (o.state === 'active' && o.npc) { d = Math.hypot(P.x - o.spot.x, P.z - o.spot.z); if (d < 3.2) out.push({ d: d - 1, t: `Praten met ${o.cust.name}`, run: () => openDeal(o) }); }
+  for (const o of orders) if (o.state === 'active' && o.npc) { d = Math.hypot(P.x - o.spot.x, P.z - o.spot.z); if (d < 3.2 && Math.abs(pY() - (o.spot.y || 0)) < 3) out.push({ d: d - 1, t: `Praten met ${o.cust.name}`, run: () => openDeal(o) }); }
   return out;
 }
 let curInter = null;
@@ -4457,6 +4462,8 @@ function restoreLoc() {
   else if (L.ins) { P.inside = true; P.x = L.x; P.z = L.z; P.yaw = L.yaw || 0; P.pitch = 0; }
   else { P.x = L.x; P.z = L.z; P.y = L.y || 0; P.yaw = L.yaw || 0; P.pitch = 0; if (Math.abs(P.z - RIVER_Z) < RIVER_HW && P.y < 1.2) { P.x = HOME_DOOR.x; P.z = homeZ(2.7); P.y = 0; } }
   if (Math.abs(C.z - RIVER_Z) < RIVER_HW) parkCar();
+  if (!P.inside && !P.heli && !P.inCar && pushOut(P, 0.5, colliders)) P.y = 0;   // de winkels en labs zijn verplaatst: sta je in een gebouw, dan word je eruit gezet
+  { const q = { x: C.x, z: C.z }; if (pushOut(q, 1.6, colliders)) parkCar(); }
 }
 function start(cont) {
   initAudio();
@@ -4572,6 +4579,6 @@ buildCar(); setLabTier(0); hudFrame();
 if (location.hash === '#debug') window.__s2 = { startHigh, makeHuman, HIGHS, camLook, P_bed, P_atm, bust, portalRT, renderer, lp: () => labPortal && { vis: labPortal.visible, y: labPortal.position.toArray(), p: labPortal.parent && labPortal.parent.type, rtw: portalRT.width }, setHeat: (v) => { heat = v; }, doors, colliders, labHouses, enterLab, kokMissingNow: () => (S.recipe ? kokMissing(S.recipe) : []), payReceive, bagCapNow: () => bagCap(), rob, phpNow: () => php, tryShoot, heatNow: () => heat, interactables, labBoxes, dealerNPCs, peds, drug, useDrug, cookNPCs, labItems, IXv: () => IX, get S() { return S; }, P, C, orders, cops, footCops, traffic, actions, keys, openPanel, openDeal, newOrder, acceptOrder, start, bust, THREE, scene, camera, renderer, get heat() { return heat; }, set heat(v) { heat = v; }, get chase() { return chase; }, setRain(v) { rain = rainTarget = v; rainT = 999; }, buildCar, parkCar, labItemsRefresh, setLabTier, enterLab, leaveLab, enterCar, exitCar, P_cook, cookUI, gain, addXP, saveState, orderList: () => orders, interactables };
 requestAnimationFrame(frame);
   </script>
-  <script type="module" src="../auth.js?v=fdba179c51"></script>
+  <script type="module" src="../auth.js?v=08f9fad571"></script>
 </body>
 </html>

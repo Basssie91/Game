@@ -1,7 +1,20 @@
 {
-  "build": "fdba179c51",
+  "build": "08f9fad571",
   "note": "Schedule 2: Vulkaaneiland, Vuurbloem, wapen-upgrades en helikopter level 2",
   "log": [
+    {
+      "d": "2026-12-09",
+      "items": [
+        {
+          "t": "🏪 Schedule 2: de supermarkt, het Pakhuis en het Mega-lab staan nu aan een echte weg en de deur kijkt naar de weg, niet meer naar het water. Als je ergens buiten stond waar nu een gebouw staat, word je er veilig uitgezet. Gebouwen staan niet meer in de tunnelmuren (labs en haven-containers aangepast)",
+          "g": "schedule2"
+        },
+        {
+          "t": "🧍 Schedule 2: klanten staan op betere plekken: op de stoep naast de weg, kijkend naar de weg, niet meer tegen gebouwen of bij de rivier. En in de wijken Industrie en Haven kun je ze nu ook in de tunnels tegenkomen",
+          "g": "schedule2"
+        }
+      ]
+    },
     {
       "d": "2026-12-09",
       "items": [
