@@ -1,7 +1,16 @@
 {
-  "build": "68322e9571",
+  "build": "e8c0c00bc4",
   "note": "Schedule 2: Vulkaaneiland, Vuurbloem, wapen-upgrades en helikopter level 2",
   "log": [
+    {
+      "d": "2026-12-09",
+      "items": [
+        {
+          "t": "🌊 Schedule 2: de rivier is smaller geworden, met stoep langs het water. Bij het Pakhuis, het Mega-lab en andere huizen vlak bij de rivier staat er nu niets meer in of vlak aan het water: je auto, de deur en je spawnplek staan op droog land",
+          "g": "schedule2"
+        }
+      ]
+    },
     {
       "d": "2026-12-09",
       "items": [

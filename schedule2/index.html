@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="nl">
 <head>
-<meta name="site-build" content="68322e9571">
+<meta name="site-build" content="e8c0c00bc4">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>Schedule 2 · Game Arcade</title>
@@ -951,7 +951,7 @@ const BLK = 48, RW = 12, NODES = 7, EDGE = 150;
 const nodeC = (i) => (i - 3) * BLK;
 const colliders = [];      // gebouwen in de stad
 // ---------- Terrein: rivier, bruggen, heuvels en tunnels onder de grond ----------
-const RIVER_J = 3, RIVER_Z = nodeC(RIVER_J), RIVER_HW = 6, BR_RAMP = 30, BR_H = 3.2, BR_HW = 8.6, TUN_D = 4.5, TUN_M = 17;   // TUN_M: de overkapping begint zo ver achter het begin van de inrit
+const RIVER_J = 3, RIVER_Z = nodeC(RIVER_J), RIVER_HW = 3, BR_RAMP = 30, BR_H = 3.2, BR_HW = 8.6, TUN_D = 4.5, TUN_M = 17;   // TUN_M: de overkapping begint zo ver achter het begin van de inrit
 const sm01 = (s) => { s = Math.max(0, Math.min(1, s)); return s * s * (3 - 2 * s); };
 const HILLS = [[1, -138, -102], [5, 102, 138], [2, -90, -54], [4, 54, 90]].map(([i, u0, u1]) => ({ i, c: nodeC(i), u0, u1, hmax: 2.4 }));
 const TUNS2 = [1, 5].map((j) => ({ j, c: nodeC(j), x0: -132, x1: -12, a: -102, b: -42, cross: [nodeC(1), nodeC(2)] }));   // 2 tunnels langs de wegen z=-96 en z=96
@@ -1110,6 +1110,7 @@ const roadMats = [];
   // rivier met kades
   const wm = new THREE.Mesh(new THREE.PlaneGeometry(900, RIVER_HW * 2), new THREE.MeshStandardMaterial({ color: 0x0b2f58, roughness: 0.1, metalness: 0.7, emissive: 0x05203f, emissiveIntensity: 1 })); wm.rotation.x = -Math.PI / 2; wm.position.set(0, -0.3, RIVER_Z); scene.add(wm);
   for (const s of [-1, 1]) box(900, 0.6, 0.5, dconc, 0, -0.2, RIVER_Z + s * (RIVER_HW + 0.25));
+  for (const s of [-1, 1]) box(900, 0.16, 6 - RIVER_HW, plain(0x3a3e4b, 0.9), 0, 0, RIVER_Z + s * (RIVER_HW + (6 - RIVER_HW) / 2));   // kade: de rivier is smaller dan de oude weg, de rest is stoep tot aan de huizen
   // bruggen over de rivier, op alle 7 de wegen
   for (let i = 0; i < NODES; i++) {
     const c = nodeC(i), ZA = RIVER_Z - RIVER_HW - BR_RAMP, ZB = RIVER_Z + RIVER_HW + BR_RAMP, hf = (u) => { const az = Math.abs(u - RIVER_Z); return az <= RIVER_HW ? BR_H : BR_H * sm01((RIVER_HW + BR_RAMP - az) / BR_RAMP); };
@@ -4519,6 +4520,6 @@ buildCar(); setLabTier(0); hudFrame();
 if (location.hash === '#debug') window.__s2 = { startHigh, makeHuman, HIGHS, camLook, P_bed, P_atm, bust, portalRT, renderer, lp: () => labPortal && { vis: labPortal.visible, y: labPortal.position.toArray(), p: labPortal.parent && labPortal.parent.type, rtw: portalRT.width }, setHeat: (v) => { heat = v; }, doors, colliders, labHouses, enterLab, kokMissingNow: () => (S.recipe ? kokMissing(S.recipe) : []), payReceive, bagCapNow: () => bagCap(), rob, phpNow: () => php, tryShoot, heatNow: () => heat, interactables, labBoxes, dealerNPCs, peds, drug, useDrug, cookNPCs, labItems, IXv: () => IX, get S() { return S; }, P, C, orders, cops, footCops, traffic, actions, keys, openPanel, openDeal, newOrder, acceptOrder, start, bust, THREE, scene, camera, renderer, get heat() { return heat; }, set heat(v) { heat = v; }, get chase() { return chase; }, setRain(v) { rain = rainTarget = v; rainT = 999; }, buildCar, parkCar, labItemsRefresh, setLabTier, enterLab, leaveLab, enterCar, exitCar, P_cook, cookUI, gain, addXP, saveState, orderList: () => orders, interactables };
 requestAnimationFrame(frame);
   </script>
-  <script type="module" src="../auth.js?v=68322e9571"></script>
+  <script type="module" src="../auth.js?v=e8c0c00bc4"></script>
 </body>
 </html>
