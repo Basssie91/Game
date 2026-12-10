@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="nl">
 <head>
-<meta name="site-build" content="08f9fad571">
+<meta name="site-build" content="2fb166b715">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>Schedule 2 · Game Arcade</title>
@@ -3066,7 +3066,7 @@ function moveFoot(dt) {
   if (!P.inside && P.vy <= 0 && P.y > gy && P.y - gy < 0.6 && volH(P.x, P.z) > 0.01) { P.y = gy; P.vy = 0; }   // de helling van de vulkaan af lopen zonder te 'vallen'
   if (i.hand && P.y <= gy + 0.001) { P.vy = 6.2 * dfx('jump'); sfx.step(); }
   P.vy -= 20 * dt; P.y += P.vy * dt;
-  if (!P.inside) { if (P.y > gy + 0.02) P.pk = Math.max(P.pk || 0, P.y); else P.pk = P.y; }
+  if (!P.inside) { if (P.y > gy + 0.3) P.pk = Math.max(P.pk == null ? P.y : P.pk, P.y); else P.pk = P.y; }   // alleen in de lucht telt het hoogste punt (een tunnelhelling afrennen is geen val)
   if (P.y < gy) { const vi = P.vy; P.y = gy; P.vy = 0; if (!P.inside && !busting && ((P.pk || 0) - gy > 6.5 || vi < -15)) dieFall(); P.pk = P.y; }   // van een gebouw springen: dood
   if (P.inside) {
     pushOut(P, 0.45, labBoxes);
@@ -3207,7 +3207,7 @@ function leaveLab() {
 function enterCar() { camLook.yaw = 0; camLook.pitch = 0; camLook.t = 0; P.inCar = true; sfx.door(); closeTip(); }
 function exitCar() {
   const hd = C.hd, lx = Math.cos(hd), lz = -Math.sin(hd);
-  P.x = C.x + lx * 2.5; P.z = C.z + lz * 2.5; P.y = C.y; pushOut(P, 0.5, colliders); P.yaw = hd + Math.PI; P.pitch = 0; P.vx = C.vx * 0.5; P.vz = C.vz * 0.5; P.inCar = false; sfx.door();   // je springt eruit, de auto rolt zelf uit
+  P.x = C.x + lx * 2.5; P.z = C.z + lz * 2.5; P.y = C.y; P.vy = 0; P.pk = C.y; pushOut(P, 0.5, colliders); P.yaw = hd + Math.PI; P.pitch = 0; P.vx = C.vx * 0.5; P.vz = C.vz * 0.5; P.inCar = false; sfx.door();   // je springt eruit, de auto rolt zelf uit
 }
 let tipShown = false; function closeTip() { if (!tipShown) { tipShown = true; toast('🚗 W/S = gas en rem, A/D = sturen, Spatie = handrem', 'msg'); } }
 function labAct(k) {
@@ -4579,6 +4579,6 @@ buildCar(); setLabTier(0); hudFrame();
 if (location.hash === '#debug') window.__s2 = { startHigh, makeHuman, HIGHS, camLook, P_bed, P_atm, bust, portalRT, renderer, lp: () => labPortal && { vis: labPortal.visible, y: labPortal.position.toArray(), p: labPortal.parent && labPortal.parent.type, rtw: portalRT.width }, setHeat: (v) => { heat = v; }, doors, colliders, labHouses, enterLab, kokMissingNow: () => (S.recipe ? kokMissing(S.recipe) : []), payReceive, bagCapNow: () => bagCap(), rob, phpNow: () => php, tryShoot, heatNow: () => heat, interactables, labBoxes, dealerNPCs, peds, drug, useDrug, cookNPCs, labItems, IXv: () => IX, get S() { return S; }, P, C, orders, cops, footCops, traffic, actions, keys, openPanel, openDeal, newOrder, acceptOrder, start, bust, THREE, scene, camera, renderer, get heat() { return heat; }, set heat(v) { heat = v; }, get chase() { return chase; }, setRain(v) { rain = rainTarget = v; rainT = 999; }, buildCar, parkCar, labItemsRefresh, setLabTier, enterLab, leaveLab, enterCar, exitCar, P_cook, cookUI, gain, addXP, saveState, orderList: () => orders, interactables };
 requestAnimationFrame(frame);
   </script>
-  <script type="module" src="../auth.js?v=08f9fad571"></script>
+  <script type="module" src="../auth.js?v=2fb166b715"></script>
 </body>
 </html>
