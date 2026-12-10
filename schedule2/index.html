@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="nl">
 <head>
-<meta name="site-build" content="f52564f3d8">
+<meta name="site-build" content="c2cd5345b6">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>Schedule 2 · Game Arcade</title>
@@ -2283,7 +2283,7 @@ function heliFrame(dt) {
   }
   m.position.set(H.x, H.y, H.z); m.rotation.set(H.tilt, H.hd, H.roll);
   if (showHeli) showHeli.rotation.y += dt * 0.5;
-  bloemFrame(dt); gardenerFrame(dt); volFrame(dt);
+  bloemFrame(dt); gardenerFrame(dt); volFrame(dt); hJobFrame(dt);
   if ((plantT -= dt) <= 0) { plantT = 1; for (let k = 0; k < plants.length; k++) plants[k].bloom.visible = plantReady(k); for (let k = 0; k < vplants.length; k++) vplants[k].bloom.visible = vReady(k); }
 }
 // ---- het dakplatform met trap ----
@@ -2596,6 +2596,7 @@ function takeIslStash() {
 }
 function heliInteract(out) {
   if (S.heli && !P.inside) { const d = Math.hypot(P.x - HC.x, P.z - HC.z); if (d < 7 && Math.abs(P.y - HC.y) < 3.5) out.push({ d: d - 1, t: '🚁 In de helikopter stappen', run: heliEnter }); }
+  if (S.heli && !P.inside && !hJob) { const dj = Math.hypot(P.x - HC.x, P.z - HC.z); if (dj < 7 && Math.abs(P.y - HC.y) < 3.5) out.push({ d: dj - 0.5, t: '📦 Heli-klus aannemen (pakketje naar een eiland)', run: heliJobStart }); }
   const dd = Math.hypot(P.x - HSPOT.x, P.z - HSPOT.z); if (dd < 3.4) out.push({ d: dd, t: '🚁 Praat met de helikopterverkoper', run: () => openPanel('heli', P_heli) });
   if (onIsland(P.x, P.z)) {
     const dc = Math.hypot(P.x - CRATE.x, P.z - CRATE.z); if (dc < 2.8 && (S.gardener || S.islStash > 0)) out.push({ d: dc - 0.4, t: S.islStash > 0 ? `📦 Kast van de tuinman: ${S.islStash} Dauwbloemen ophalen` : '📦 Kast van de tuinman is leeg', run: takeIslStash });
@@ -2637,7 +2638,28 @@ function heliMiniWorld(ctx) {
   else { ctx.strokeStyle = 'rgba(255,60,60,0.8)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(VIS.x, VIS.z, VB, 0, TAU); ctx.stroke(); }
   ctx.fillStyle = '#4a1d6a'; ctx.fillRect(HELI.cx - 9, HELI.cz - 7, 18, 14);
 }
+// ---- heli-klus: breng een pakketje met je helikopter naar een eiland (of de vulkaan) voor extra geld ----
+let hJob = null, hBadge = null;
+function heliJobStart() {
+  const dest = pick(S.heli2 ? ['isl', 'vol'] : ['isl']), pd = PADS[dest], dist = Math.hypot(pd.x - HC.x, pd.z - HC.z);
+  const reward = Math.round((1000 + dist * 8) * (dest === 'vol' ? 1.7 : 1) / 50) * 50;
+  hJob = { dest, reward, t: 90 + dist / 4, tmax: 90 + dist / 4 };
+  toast(`📦 Heli-klus: pakketje naar <b>${pd.n}</b> in ${Math.round(hJob.t)} seconden. Beloning: <b>${eur(reward)}</b>`, 'msg'); sfx.click();
+}
+function hJobFrame(dt) {
+  if (!hBadge) { hBadge = document.createElement('div'); hBadge.style.cssText = 'position:fixed;top:84px;left:50%;transform:translateX(-50%);background:rgba(10,12,24,0.8);color:#fff;border:1px solid #ff2bd6;border-radius:999px;padding:3px 12px;font:600 12px system-ui;z-index:20;pointer-events:none;display:none'; document.body.appendChild(hBadge); }
+  if (!hJob || !S.heli) { hJob = null; hBadge.style.display = 'none'; return; }
+  hJob.t -= dt;
+  const pd = padOf(HC);
+  if (pd && pd.id === hJob.dest && HC.alt < 0.5) {
+    const r = hJob.reward; gain(r); addXP(Math.round(r / 250)); S.st.heliJobs = (S.st.heliJobs || 0) + 1; hJob = null; hBadge.style.display = 'none';
+    sfx.cash(); toast(`📦 Pakketje afgeleverd! <b>+${eur(r)}</b>`, 'good'); saveState(); return;
+  }
+  if (hJob.t <= 0) { hJob = null; hBadge.style.display = 'none'; toast('⌛ Heli-klus mislukt, je was te laat', 'bad'); sfx.bad(); return; }
+  hBadge.style.display = playing ? 'block' : 'none'; hBadge.textContent = `📦 Naar ${PADS[hJob.dest].n} · ${Math.ceil(hJob.t)}s · ${eur(hJob.reward)}`;
+}
 function heliPins(pin) {
+  if (hJob) { const q = PADS[hJob.dest]; pin(q.x, q.z, '#ffd23c', 9, true); }
   pin(HELI.cx, HELI.cz + 6, '#ff2bd6', 6, true);
   if (S.heli) { pin(PADS.roof.x, PADS.roof.z, '#ff2bd6', 4.5, false); if (!P.heli && HC.pad !== PADS.roof.id) pin(HC.x, HC.z, '#fff', 5, true); }
   pin(PADS.isl.x, PADS.isl.z, '#7dffd2', 7, true);
@@ -4585,6 +4607,6 @@ buildCar(); setLabTier(0); hudFrame();
 if (location.hash === '#debug') window.__s2 = { startHigh, makeHuman, HIGHS, camLook, P_bed, P_atm, bust, portalRT, renderer, lp: () => labPortal && { vis: labPortal.visible, y: labPortal.position.toArray(), p: labPortal.parent && labPortal.parent.type, rtw: portalRT.width }, setHeat: (v) => { heat = v; }, doors, colliders, labHouses, enterLab, kokMissingNow: () => (S.recipe ? kokMissing(S.recipe) : []), payReceive, bagCapNow: () => bagCap(), rob, phpNow: () => php, tryShoot, heatNow: () => heat, interactables, labBoxes, dealerNPCs, peds, drug, useDrug, cookNPCs, labItems, IXv: () => IX, get S() { return S; }, P, C, orders, cops, footCops, traffic, actions, keys, openPanel, openDeal, newOrder, acceptOrder, start, bust, THREE, scene, camera, renderer, get heat() { return heat; }, set heat(v) { heat = v; }, get chase() { return chase; }, setRain(v) { rain = rainTarget = v; rainT = 999; }, buildCar, parkCar, labItemsRefresh, setLabTier, enterLab, leaveLab, enterCar, exitCar, P_cook, cookUI, gain, addXP, saveState, orderList: () => orders, interactables };
 requestAnimationFrame(frame);
   </script>
-  <script type="module" src="../auth.js?v=f52564f3d8"></script>
+  <script type="module" src="../auth.js?v=c2cd5345b6"></script>
 </body>
 </html>

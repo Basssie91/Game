@@ -1,7 +1,16 @@
 {
-  "build": "f52564f3d8",
-  "note": "Schedule 2: trap en helipad op elk lab",
+  "build": "c2cd5345b6",
+  "note": "Schedule 2: heli-klussen",
   "log": [
+    {
+      "d": "2026-12-10",
+      "items": [
+        {
+          "t": "📦 Schedule 2: heli-klussen! Sta bij je helikopter en kies 'Heli-klus aannemen'. Breng het pakketje op tijd naar het Dauw-eiland (of het Vulkaaneiland) en verdien geld en ervaring. Onderaan zie je de tijd en op de kaart zie je waar je heen moet",
+          "g": "schedule2"
+        }
+      ]
+    },
     {
       "d": "2026-12-10",
       "items": [
