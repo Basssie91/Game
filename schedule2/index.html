@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="nl">
 <head>
-<meta name="site-build" content="2fb166b715">
+<meta name="site-build" content="1db45bb515">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>Schedule 2 · Game Arcade</title>
@@ -2160,7 +2160,7 @@ function groundY(x, z, y) {
   }
   const c = hCands(x, z);   // brug, heuvel of tunnel
   if (c.length) { let b = null; for (const h of c) if (h <= y + 0.55 && (b === null || h > b)) b = h; if (b === null) b = Math.min(...c); if (!hit || b > g) g = b; }
-  const vh = volH(x, z); if (vh > g) g = vh;   // de vulkaan
+  const vh = volH(x, z); if (vh > 0 && vh > g) g = vh;   // de vulkaan (vh=0 buiten de vulkaan: dat mag de tunnelgrond niet omhoog duwen)
   return g;
 }
 function padOf(o) { for (const k in PADS) { const p = PADS[k]; if (Math.hypot(o.x - p.x, o.z - p.z) < p.r) return p; } return null; }
@@ -4579,6 +4579,6 @@ buildCar(); setLabTier(0); hudFrame();
 if (location.hash === '#debug') window.__s2 = { startHigh, makeHuman, HIGHS, camLook, P_bed, P_atm, bust, portalRT, renderer, lp: () => labPortal && { vis: labPortal.visible, y: labPortal.position.toArray(), p: labPortal.parent && labPortal.parent.type, rtw: portalRT.width }, setHeat: (v) => { heat = v; }, doors, colliders, labHouses, enterLab, kokMissingNow: () => (S.recipe ? kokMissing(S.recipe) : []), payReceive, bagCapNow: () => bagCap(), rob, phpNow: () => php, tryShoot, heatNow: () => heat, interactables, labBoxes, dealerNPCs, peds, drug, useDrug, cookNPCs, labItems, IXv: () => IX, get S() { return S; }, P, C, orders, cops, footCops, traffic, actions, keys, openPanel, openDeal, newOrder, acceptOrder, start, bust, THREE, scene, camera, renderer, get heat() { return heat; }, set heat(v) { heat = v; }, get chase() { return chase; }, setRain(v) { rain = rainTarget = v; rainT = 999; }, buildCar, parkCar, labItemsRefresh, setLabTier, enterLab, leaveLab, enterCar, exitCar, P_cook, cookUI, gain, addXP, saveState, orderList: () => orders, interactables };
 requestAnimationFrame(frame);
   </script>
-  <script type="module" src="../auth.js?v=2fb166b715"></script>
+  <script type="module" src="../auth.js?v=1db45bb515"></script>
 </body>
 </html>

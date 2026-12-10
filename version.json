@@ -1,5 +1,5 @@
 {
-  "build": "2fb166b715",
+  "build": "1db45bb515",
   "note": "Schedule 2: tunnels veilig te belopen",
   "log": [
     {
@@ -7,6 +7,10 @@
       "items": [
         {
           "t": "🛣️ Schedule 2: in de tunnels uitstappen of lopen werkt nu goed. Je werd soms ineens naar boven (naar huis) gezet omdat het spel dacht dat je in de tunnel van een gebouw viel. Nu kun je gewoon in de tunnels lopen en er van buiten in lopen",
+          "g": "schedule2"
+        },
+        {
+          "t": "🛣️ Schedule 2: je kon de tunnels niet in lopen omdat de grond onder de ingang 'vlak' bleef. Dat is gerepareerd: je loopt nu van buiten de tunnel in en uit",
           "g": "schedule2"
         }
       ]
