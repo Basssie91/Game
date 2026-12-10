@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="nl">
 <head>
-<meta name="site-build" content="1db45bb515">
+<meta name="site-build" content="f52564f3d8">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>Schedule 2 · Game Arcade</title>
@@ -2141,22 +2141,27 @@ function volH(x, z) {   // hoogte van de vulkaan: een kegel met een krater (lava
   if (d <= VOL.rim) return d <= VOL.rim - 3 ? VOL.lava : lerp(VOL.lava, VOL.top, sstep(VOL.rim - 3, VOL.rim, d));
   return VOL.top * (VOL.R - d) / (VOL.R - VOL.rim);
 }
-const LOODS = LABS[3], LROOF = 8 + 3 * 2.4 + 0.08;   // het dak van je Loods
-const PADS = { roof: { id: 'roof', x: LOODS.bx, z: LOODS.bz + 7.5, r: 5.4, y: LROOF + 0.08, n: 'het dak van je Loods' }, isl: { id: 'isl', x: ISL.x - 6, z: ISL.z - 28, r: 5.4, y: 0.2, n: 'het Dauw-eiland' } };
+// elk lab-gebouw heeft zijn eigen dak met helikopterpad en trap
+const ROOFS = LABS.map((L, t) => {
+  const h = 8 + t * 2.4 + 0.08, n = 38, st = { x0: L.bx + 11, x1: L.bx + 13.6, z0: L.bz + 17.5, run: 0.43, rise: h / n, n };
+  const ZT = st.z0 - n * st.run, ZN = ZT - 3.0;   // bovenaan de trap: een plateau van 2,6 x 3 m, dat via een stuk vloer naar het dak loopt
+  const plat = { x0: st.x0, x1: st.x1, z0: ZN, z1: ZT, h }, plat2 = { x0: L.bx + 8, x1: st.x0, z0: ZN, z1: L.bz, h };
+  const gz = [{ x0: L.bx - 11, x1: L.bx + 11, z0: L.bz, z1: L.bz + 15, h }];   // vloeren waar je op kunt staan: dak en trap
+  for (let k = 0; k < n; k++) gz.push({ x0: st.x0, x1: st.x1, z0: st.z0 - (k + 1) * st.run, z1: st.z0 - k * st.run, h: st.rise * (k + 1) });
+  gz.push(plat, plat2);
+  return { t, L, h, st, ZT, ZN, plat, plat2, gz, bb: [L.bx - 11.5, st.x1 + 0.5, L.bz - 2.6, st.z0 + 0.5] };
+});
+const PADS = { isl: { id: 'isl', x: ISL.x - 6, z: ISL.z - 28, r: 5.4, y: 0.2, n: 'het Dauw-eiland' } };
+for (const R of ROOFS) PADS['roof' + R.t] = { id: 'roof' + R.t, x: R.L.bx, z: R.L.bz + 7.5, r: 5.4, y: R.h + 0.08, n: 'het dak van je ' + R.L.n };
+Object.defineProperty(PADS, 'roof', { get: () => PADS['roof' + S.lab.tier], enumerable: false });   // PADS.roof = het dak van je huidige lab
 PADS.vol = { id: 'vol', x: VIS.x - 8, z: VIS.z - 58, r: 5.4, y: 0.2, n: 'het Vulkaaneiland' };
 const islPad = () => (islAt(P.x, P.z, 2) === VIS ? 'vol' : 'isl');
 const HSPOT = { x: HELI.cx + 5, z: HELI.cz - 3.0 };   // de verkoper
-const GZ = [];   // vloeren waar je op kunt staan: dak en trap
-const STAIR = { x0: LOODS.bx + 11, x1: LOODS.bx + 13.6, z0: LOODS.bz + 17.5, run: 0.43, rise: 0.4, n: 38 };
-GZ.push({ x0: LOODS.bx - 11, x1: LOODS.bx + 11, z0: LOODS.bz, z1: LOODS.bz + 15, h: LROOF });
-for (let k = 0; k < STAIR.n; k++) GZ.push({ x0: STAIR.x0, x1: STAIR.x1, z0: STAIR.z0 - (k + 1) * STAIR.run, z1: STAIR.z0 - k * STAIR.run, h: STAIR.rise * (k + 1) });
-const ZT = STAIR.z0 - STAIR.n * STAIR.run, ZN = ZT - 3.0;   // bovenaan de trap: een plateau van 2,6 x 3 m, dat via een stuk vloer naar het dak loopt
-const PLAT = { x0: STAIR.x0, x1: STAIR.x1, z0: ZN, z1: ZT, h: LROOF }, PLAT2 = { x0: LOODS.bx + 8, x1: STAIR.x0, z0: ZN, z1: LOODS.bz, h: LROOF };
-GZ.push(PLAT, PLAT2);
 function groundY(x, z, y) {
   let g = 0, hit = false;
-  if (!(x < LOODS.bx - 11.5 || x > STAIR.x1 + 0.5 || z < LOODS.bz - 2.6 || z > STAIR.z0 + 0.5)) {
-    for (const q of GZ) if (x >= q.x0 && x <= q.x1 && z >= q.z0 && z <= q.z1 && q.h <= y + 0.55 && q.h > g) { g = q.h; hit = true; }
+  for (const R of ROOFS) {
+    const bb = R.bb; if (x < bb[0] || x > bb[1] || z < bb[2] || z > bb[3]) continue;
+    for (const q of R.gz) if (x >= q.x0 && x <= q.x1 && z >= q.z0 && z <= q.z1 && q.h <= y + 0.55 && q.h > g) { g = q.h; hit = true; }
   }
   const c = hCands(x, z);   // brug, heuvel of tunnel
   if (c.length) { let b = null; for (const h of c) if (h <= y + 0.55 && (b === null || h > b)) b = h; if (b === null) b = Math.min(...c); if (!hit || b > g) g = b; }
@@ -2217,8 +2222,8 @@ function makeHeli() {   // gevechtshelikopter-look, maar zonder wapens
   for (const sx of [-1, 1]) { box(0.12, 0.12, 5.4, dk, sx * 1.15, 0.06, 0.2, g); box(0.1, 1.0, 0.1, dk, sx * 1.05, 0.62, 1.3, g); box(0.1, 1.0, 0.1, dk, sx * 1.05, 0.62, -0.9, g); }
   g.userData.rotor = rotor; g.userData.tr = tr; g.rotation.order = 'YXZ'; return g;
 }
-const HC = { x: PADS.roof.x, y: PADS.roof.y, z: PADS.roof.z, hd: Math.PI, vx: 0, vz: 0, vy: 0, alt: 0, empty: 0, rot: 0, pad: 'roof', mesh: null, tilt: 0, roll: 0, call: 0 };
-function placeHeli(id) { const p = PADS[id] || PADS.roof; HC.x = p.x; HC.z = p.z; HC.y = p.y; HC.hd = id === 'roof' ? Math.PI : 0; HC.vx = HC.vz = HC.vy = 0; HC.alt = 0; HC.empty = 0; HC.pad = p.id; S.heliPad = p.id; }
+const HC = { x: PADS.roof.x, y: PADS.roof.y, z: PADS.roof.z, hd: Math.PI, vx: 0, vz: 0, vy: 0, alt: 0, empty: 0, rot: 0, pad: PADS.roof.id, mesh: null, tilt: 0, roll: 0, call: 0 };
+function placeHeli(id) { const p = PADS[id] || PADS.roof; HC.x = p.x; HC.z = p.z; HC.y = p.y; HC.hd = p.id.startsWith('roof') ? Math.PI : 0; HC.vx = HC.vz = HC.vy = 0; HC.alt = 0; HC.empty = 0; HC.pad = p.id; S.heliPad = p.id; }
 function heliInit() {
   if (!HC.mesh) { HC.mesh = makeHeli(); scene.add(HC.mesh); }
   placeHeli(PADS[S.heliPad] && (S.heliPad !== 'vol' || S.heli2) ? S.heliPad : 'roof'); HC.rot = 0; HC.call = 0; HC.mesh.visible = !!S.heli;
@@ -2274,7 +2279,7 @@ function heliFrame(dt) {
     const fl = heliFloor(H.x, H.z); if (H.y > fl) H.y = Math.max(fl, H.y - 6 * dt); H.alt = H.y - fl;
     const pd = padOf(H);
     if (pd && H.alt < 0.5) { H.empty = 0; H.pad = pd.id; S.heliPad = pd.id; }
-    else if ((H.empty += dt) > 5) { placeHeli('roof'); toast('🚁 Je helikopter is verdwenen en staat weer op het dak van je Loods', 'msg'); }
+    else if ((H.empty += dt) > 5) { placeHeli('roof'); toast('🚁 Je helikopter is verdwenen en staat weer op het dak van je lab', 'msg'); }
   }
   m.position.set(H.x, H.y, H.z); m.rotation.set(H.tilt, H.hd, H.roll);
   if (showHeli) showHeli.rotation.y += dt * 0.5;
@@ -2291,8 +2296,9 @@ function makePad(p, col) {
   for (let k = 0; k < 12; k++) { const a = k / 12 * TAU, lx = p.x + Math.cos(a) * (p.r + 0.1), lz = p.z + Math.sin(a) * (p.r + 0.1); box(0.22, 0.22, 0.22, emis(col, 1.8), lx, p.y + 0.1, lz); pts.push(lx, p.y + 0.5, lz); }
   glowPoints(pts, col, 2.6, 0.7);
 }
-(function buildRoofAccess() {
-  makePad(PADS.roof, 0xff2bd6);
+ROOFS.forEach(function buildRoofAccess(R) {
+  const { L: LOODS, h: LROOF, st: STAIR, ZT, ZN, plat: PLAT, plat2: PLAT2, gz: GZ } = R;
+  makePad(PADS['roof' + R.t], 0xff2bd6);
   const steel = plain(0x4a4f5c, 0.6, 0.5);
   for (let k = 0; k < STAIR.n; k++) { const q = GZ[1 + k]; box(q.x1 - q.x0, q.h, q.z1 - q.z0 + 0.01, steel, (q.x0 + q.x1) / 2, q.h / 2 + 0.02, (q.z0 + q.z1) / 2); if (k % 2 === 0) box(q.x1 - q.x0 - 0.1, 0.03, q.z1 - q.z0 - 0.06, emis(0xffd23c, 0.5), (q.x0 + q.x1) / 2, q.h + 0.02, (q.z0 + q.z1) / 2); }
   const rx = STAIR.x1 + 0.1, zA = STAIR.z0, zB = STAIR.z0 - STAIR.n * STAIR.run, top = STAIR.rise * STAIR.n, th = Math.atan2(top, zA - zB), len = Math.hypot(top, zA - zB);
@@ -2315,7 +2321,7 @@ function makePad(p, col) {
   colliders.push({ x0: nx - 0.15, x1: STAIR.x1 + 0.25, z0: ZN - 0.25, z1: ZN - 0.02, h: FH });               // noordkant
   colliders.push({ x0: nx - 0.15, x1: nx + 0.02, z0: ZN, z1: LOODS.bz, h: FH });                              // westkant van het vloerstuk
   neonSign('HELIPAD', '#ff2bd6', STAIR.x0 + 0.1, 3.4, LOODS.bz + 13.6, Math.PI / 2, 5, 1.3);
-})();
+});
 // ---- de helikopter-dealer ----
 let showHeli = null;
 (function initHeliShop() {
@@ -2608,10 +2614,10 @@ function heliInteract(out) {
 }
 function P_heli() {
   const L = lvl(), lock = L < HELILVL;
-  let h = `<h2>🚁 Helikopter-dealer <button class="x" data-a="close">✕</button></h2><div class="sub">"Een echte helikopter, baas. Hij staat op het dak van je <b>Loods</b> (trap aan de zijkant) en je kunt hem landen op de platforms: je dak en het <b>Dauw-eiland</b>."</div>
+  let h = `<h2>🚁 Helikopter-dealer <button class="x" data-a="close">✕</button></h2><div class="sub">"Een echte helikopter, baas. Hij staat op het dak van je <b>lab</b> (trap aan de zijkant, elk lab heeft er een) en je kunt hem landen op de platforms: je dak en het <b>Dauw-eiland</b>."</div>
     <div class="row" style="gap:6px;align-items:center;margin-bottom:10px"><span class="mini">Betalen met:</span><button class="btn ${payMode === 'pin' ? '' : 'alt'}" style="padding:5px 10px;font-size:12px" data-a="payMode" data-m="pin">💳 Pin ${eur(S.bank)}</button><button class="btn ${payMode === 'cash' ? '' : 'alt'}" style="padding:5px 10px;font-size:12px" data-a="payMode" data-m="cash">💵 Cash ${eur(S.cash)}</button></div>`;
   if (!S.heli) h += `<div class="card"><h3>🚁 Helikopter</h3><p>Vlieg over de hele stad en naar het eiland waar de <b>Diamanten Dauw</b>-bloemen groeien. De politie kan je in de lucht niets maken.</p><button class="btn big" data-a="heliBuy" ${lock || payAvail() < HELIPRICE ? 'disabled' : ''}>${lock ? '🔒 Level ' + HELILVL : 'Koop · ' + eur(HELIPRICE)}</button></div>`;
-  else h += `<div class="card"><h3>🚁 Jouw helikopter <span class="chip sel">van jou</span></h3><p>Hij staat nu op ${(PADS[HC.pad] || PADS.roof).n}.</p>${HC.pad === 'roof' ? '' : '<button class="btn" data-a="heliBack">Laat hem terugbrengen naar je dak (gratis)</button>'}</div>
+  else h += `<div class="card"><h3>🚁 Jouw helikopter <span class="chip sel">van jou</span></h3><p>Hij staat nu op ${(PADS[HC.pad] || PADS.roof).n}.</p>${HC.pad === PADS.roof.id ? '' : '<button class="btn" data-a="heliBack">Laat hem terugbrengen naar je dak (gratis)</button>'}</div>
     <div class="card"><h3>Hoe werkt het?</h3><p>Op je dak: stap in met <b>E</b>, vlieg met <b>W/A/S/D</b>, <b>Spatie</b> omhoog en <b>Shift</b> omlaag. Landen kan alleen op een platform. Staat hij langer dan <b>5 seconden</b> leeg ergens anders, dan verdwijnt hij en staat hij weer op je dak.</p></div>`;
   if (S.heli) h += S.heli2 ? `<div class="card"><h3>🚁 Level 2 <span class="chip sel">geüpgraded</span></h3><p>Sneller, klimt sneller en mag het luchtruim van het <b>Vulkaaneiland</b> 🌋 in. Daar groeien de <b>Vuurbloemen</b> voor <b>Vuurbloem</b> (kook je zelf vanaf level 9). Landen kan op het platform van het eiland.</p></div>`
     : `<div class="card"><h3>🚁 Upgrade naar level 2</h3><p>Sneller vliegen en sneller klimmen. Alleen met level 2 mag je naar het <b>Vulkaaneiland</b> 🌋. Zonder deze upgrade staat er een <b>border</b> omheen en kom je er niet in.</p><button class="btn big" data-a="heliUp" ${payAvail() < HELI2PRICE ? 'disabled' : ''}>Upgrade · ${eur(HELI2PRICE)}</button></div>`;
@@ -2633,7 +2639,7 @@ function heliMiniWorld(ctx) {
 }
 function heliPins(pin) {
   pin(HELI.cx, HELI.cz + 6, '#ff2bd6', 6, true);
-  if (S.heli) { pin(PADS.roof.x, PADS.roof.z, '#ff2bd6', 4.5, false); if (!P.heli && HC.pad !== 'roof') pin(HC.x, HC.z, '#fff', 5, true); }
+  if (S.heli) { pin(PADS.roof.x, PADS.roof.z, '#ff2bd6', 4.5, false); if (!P.heli && HC.pad !== PADS.roof.id) pin(HC.x, HC.z, '#fff', 5, true); }
   pin(PADS.isl.x, PADS.isl.z, '#7dffd2', 7, true);
   if (S.heli2) pin(PADS.vol.x, PADS.vol.z, '#ff5a1f', 7, true);
 }
@@ -3284,7 +3290,7 @@ actions.heliCall = () => {
 };
 actions.heliBuy = () => {
   if (S.heli || lvl() < HELILVL || !payNow(HELIPRICE)) return;
-  S.heli = true; placeHeli('roof'); HC.mesh.visible = true; sfx.buy(); toast('🚁 Helikopter gekocht! Hij staat op het dak van je Loods (trap aan de zijkant).', 'good'); saveState(); rerender();
+  S.heli = true; placeHeli('roof'); HC.mesh.visible = true; sfx.buy(); toast('🚁 Helikopter gekocht! Hij staat op het dak van je lab (trap aan de zijkant).', 'good'); saveState(); rerender();
 };
 actions.vpHire = () => {
   if (S.picker || !payNow(VPICKERPRICE)) return;
@@ -3765,7 +3771,7 @@ actions.bizName = () => {
 actions.shopTab = (d) => { shopTab = d.t; rerender(); };
 actions.buyLab = (d) => {
   const t = +d.t, l = LABS[t]; if (!l || t <= S.lab.tier || lvl() < l.lvl || !canPay(l.price)) return;
-  pay(l.price); const had = (S.up.cook || 0) + (S.up.dealer || 0); S.up.cook = 0; S.up.dealer = 0; setLabTier(t); P.x = IX; P.z = LABGEO.D - 1.9; P.yaw = 0; P.vx = P.vz = 0;
+  pay(l.price); const had = (S.up.cook || 0) + (S.up.dealer || 0); S.up.cook = 0; S.up.dealer = 0; setLabTier(t); if (S.heli && !P.heli && HC.pad.startsWith('roof')) placeHeli('roof'); P.x = IX; P.z = LABGEO.D - 1.9; P.yaw = 0; P.vx = P.vz = 0;
   sfx.buy(); toast(`🏠 Je bent verhuisd naar je nieuwe lab: <b>${l.n}</b>!${had ? '<br><span class="mini">Je medewerkers zijn vertrokken: neem nieuwe aan bij de computer (Personeel).</span>' : ''}`, 'good'); saveState(); closePanel();
 };
 actions.buyProp = (d) => { const p = PROPS.find((x) => x.id === d.p); if (!p || S.props[p.id] != null || !canPay(p.price) || lvl() < p.lvl) return; pay(p.price); S.props[p.id] = 0; sfx.buy(); toast(`🏠 Je hebt een ${p.n} gekocht in ${DIST[p.d].n}!`, 'good'); saveState(); rerender(); };
@@ -4565,7 +4571,7 @@ function P_aitems() {
 }
 actions.aiAdd = (d) => { const n = +d.n; if (isGun(d.k)) { S.weapons[d.k.slice(4)] = true; if (S.bag[d.k]) { toast('Dat wapen heb je al', 'msg'); return; } } addInv(S.bag, d.k, n); syncSlots(S.bag, S.bs, bagSlotsN()); sfx.good(); toast(`🎁 +${n} ${label(d.k)}`, 'good'); saveState(); };
 actions.aiLab = (d) => { S.lab.has[d.k] = true; if (typeof labItemsRefresh === 'function') labItemsRefresh(); sfx.buy(); saveState(); rerender(); };
-actions.aiHeli = () => { S.heli = true; if (HC.mesh) HC.mesh.visible = true; placeHeli('roof'); sfx.buy(); toast('🚁 Helikopter staat op het dak van je loods', 'good'); saveState(); rerender(); };
+actions.aiHeli = () => { S.heli = true; if (HC.mesh) HC.mesh.visible = true; placeHeli('roof'); sfx.buy(); toast('🚁 Helikopter staat op het dak van je lab', 'good'); saveState(); rerender(); };
 actions.aiGard = () => { S.gardener = true; GD.st = 'idle'; sfx.buy(); saveState(); rerender(); };
 ArcadeCore.cheat('🧼 Voor iedereen witwassen', async () => {
   if (!window.ArcadeAdminTools) { toast('Laad de pagina opnieuw met Ctrl+F5 (oude versie in je browser)', 'bad'); return; }
@@ -4579,6 +4585,6 @@ buildCar(); setLabTier(0); hudFrame();
 if (location.hash === '#debug') window.__s2 = { startHigh, makeHuman, HIGHS, camLook, P_bed, P_atm, bust, portalRT, renderer, lp: () => labPortal && { vis: labPortal.visible, y: labPortal.position.toArray(), p: labPortal.parent && labPortal.parent.type, rtw: portalRT.width }, setHeat: (v) => { heat = v; }, doors, colliders, labHouses, enterLab, kokMissingNow: () => (S.recipe ? kokMissing(S.recipe) : []), payReceive, bagCapNow: () => bagCap(), rob, phpNow: () => php, tryShoot, heatNow: () => heat, interactables, labBoxes, dealerNPCs, peds, drug, useDrug, cookNPCs, labItems, IXv: () => IX, get S() { return S; }, P, C, orders, cops, footCops, traffic, actions, keys, openPanel, openDeal, newOrder, acceptOrder, start, bust, THREE, scene, camera, renderer, get heat() { return heat; }, set heat(v) { heat = v; }, get chase() { return chase; }, setRain(v) { rain = rainTarget = v; rainT = 999; }, buildCar, parkCar, labItemsRefresh, setLabTier, enterLab, leaveLab, enterCar, exitCar, P_cook, cookUI, gain, addXP, saveState, orderList: () => orders, interactables };
 requestAnimationFrame(frame);
   </script>
-  <script type="module" src="../auth.js?v=1db45bb515"></script>
+  <script type="module" src="../auth.js?v=f52564f3d8"></script>
 </body>
 </html>
