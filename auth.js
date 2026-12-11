@@ -667,14 +667,19 @@ window.ArcadeAdminTools = {
     }
     return n;
   },
-  // Items als cadeau naar alle spelers van een game sturen ({ 'ing:xxx': 5, ... })
-  giftAll: async (game, items) => {
+  listUsers: async () => {
+    if (!user || user.uid !== ADMIN_UID) throw new Error('Alleen de admin');
+    const snap = await fb.getDocs(fb.collection(fb.db, 'users'));
+    return snap.docs.filter((d) => !d.data().deleted).map((d) => { const r = d.data(); return { uid: d.id, name: r.name || '', email: r.email || '' }; }).sort((x, y) => (x.name || x.email).localeCompare(y.name || y.email));
+  },
+  // Items als cadeau naar alle spelers (of 1 speler: onlyUid) van een game sturen ({ 'ing:xxx': 5, ... })
+  giftAll: async (game, items, onlyUid) => {
     if (!user || user.uid !== ADMIN_UID) throw new Error('Alleen de admin');
     const clean = {}; for (const k of Object.keys(items || {})) { const n = Math.floor(+items[k]); if (n > 0 && n <= 9999 && k.length < 80) clean[k] = n; }
     if (!Object.keys(clean).length) throw new Error('Geen items gekozen');
     const snap = await fb.getDocs(fb.collection(fb.db, 'users')), now = Date.now(); let n = 0;
     for (const d of snap.docs) {
-      const raw = d.data(); if (raw.deleted) continue;
+      const raw = d.data(); if (raw.deleted || (onlyUid && d.id !== onlyUid)) continue;
       const list = (Array.isArray(raw.gifts) ? raw.gifts : []).filter((x) => x && now - x.t < 30 * 864e5).slice(-19);
       list.push({ id: 'i' + now.toString(36) + Math.random().toString(36).slice(2, 6), game, op: 'items', items: clean, amount: 0, t: now });
       await fb.setDoc(fb.doc(fb.db, 'users', d.id), { gifts: list, updated: fb.serverTimestamp() }, { merge: true }); n++;

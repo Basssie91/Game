@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="nl">
 <head>
-<meta name="site-build" content="ac2289bae6">
+<meta name="site-build" content="b721c66447">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>Schedule 2 · Game Arcade</title>
@@ -4600,37 +4600,42 @@ if (IS_TOUCH) {
 ArcadeCore.cheat('💰 +€10.000', () => { gain(10000); });
 ArcadeCore.cheat('⬆️ Een level omhoog', () => { if (lvl() < 9) addXP(XPT[lvl() + 1] - S.xp); });
 ArcadeCore.cheat('🚨 Politie weg', () => { heat = 0; });
+ArcadeCore.cheat('📨 Cadeau sturen (1 speler of iedereen)', () => { if (!playing) { toast('Start eerst het spel', 'bad'); return; } openPanel('aitems', P_aitems); setTimeout(() => { const z = $('giftZone'); if (z) z.scrollIntoView({ block: 'center' }); }, 60); });
 ArcadeCore.cheat('🎁 Alle items (gratis)', () => { if (!playing) { toast('Start eerst het spel', 'bad'); return; } openPanel('aitems', P_aitems); });
 // admin: overzicht met alle items, gratis te pakken
 function P_aitems() {
   if (!adminCtx.keys.length) adminCtx.keys = [...PIDS.map((id) => mkKey(id, 5, [])), ...Object.keys(INGS).map((id) => 'ing:' + id), ...GKEYS];
-  shopCtx = adminCtx;
+  shopCtx = adminCtx; giftLoadUsers();
   P_store('🎁 Alle items (gratis)', 'Admin: net als in een winkel. <b>Sleep</b> een item van <b>rechts naar links</b> naar je tas (of Shift+klik). Alles is gratis, kies zelf het aantal in het midden.', true);
   const pr = $('panel').querySelector('h2 .row'); if (pr) pr.remove();
   const lab = Object.keys(ITEMS).map((k) => `<button class="btn ${S.lab.has[k] ? 'alt' : ''}" style="padding:5px 10px;font-size:12px" data-a="aiLab" data-k="${k}" ${S.lab.has[k] ? 'disabled' : ''}>${ITEMS[k].e} ${ITEMS[k].n}${S.lab.has[k] ? ' ✓' : ''}</button>`).join(' ');
   $('panel').insertAdjacentHTML('beforeend', `<div class="card" style="margin-top:10px"><h3>🏠 Lab-spullen & hulp</h3><div style="display:flex;flex-wrap:wrap;gap:6px">${lab}<button class="btn ${S.heli ? 'alt' : ''}" style="padding:5px 10px;font-size:12px" data-a="aiHeli" ${S.heli ? 'disabled' : ''}>🚁 Helikopter${S.heli ? ' ✓' : ''}</button><button class="btn ${S.gardener ? 'alt' : ''}" style="padding:5px 10px;font-size:12px" data-a="aiGard" ${S.gardener ? 'disabled' : ''}>🧑‍🌾 Tuinman${S.gardener ? ' ✓' : ''}</button></div></div>` + giftCard());
 }
 // admin: cadeau voor alle spelers. Sleep een item naar het cadeau-vak, kies het aantal in het midden en verstuur.
-let giftList = {}, giftBusy = false;
+let giftList = {}, giftBusy = false, giftTo = '', giftUsers = null;
+async function giftLoadUsers() { if (giftUsers || !window.ArcadeAdminTools || !ArcadeAdminTools.listUsers) return; try { giftUsers = await ArcadeAdminTools.listUsers(); if (panelName === 'aitems') rerender(); } catch (e) { /* later */ } }
+const esc2 = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const giftCard = () => {
   const ks = Object.keys(giftList), n = ks.reduce((a, k) => a + giftList[k], 0);
-  return `<div class="card" id="giftZone" data-gift="1" style="margin-top:10px;border:2px dashed rgba(255,43,214,.6)"><h3>🎁 Cadeau voor iedereen</h3>
+  return `<div class="card" id="giftZone" data-gift="1" style="margin-top:10px;border:2px dashed rgba(255,43,214,.6)"><h3>🎁 Cadeau sturen</h3>
     <div class="mini" style="margin-bottom:6px">Sleep een item van rechts naar dit vak (of klik een item en dan dit vak). Het aantal kies je in het midden. Klik op een item hieronder om het weg te halen.</div>
     <div style="display:flex;flex-wrap:wrap;gap:6px;min-height:34px;margin-bottom:8px">${ks.length ? ks.map((k) => `<button class="btn alt" style="padding:5px 10px;font-size:12px" data-a="giftDel" data-k="${k}" title="Klik om weg te halen">${label(k)} ×${giftList[k]} ✕</button>`).join('') : '<span class="mini">Nog niks gekozen</span>'}</div>
-    <div class="row" style="gap:6px"><button class="btn" data-a="giftSend" ${ks.length && !giftBusy ? '' : 'disabled'}>${giftBusy ? 'Bezig...' : `🎁 Verstuur aan iedereen (${n} stuks)`}</button><button class="btn alt" data-a="giftClear" ${ks.length ? '' : 'disabled'}>Leegmaken</button></div></div>`;
+    <div class="row" style="gap:6px;margin-bottom:8px;align-items:center"><b style="font-size:13px">Naar:</b><select id="giftTo" style="padding:6px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:#0b0d14;color:#fff;max-width:70%"><option value="">👥 Iedereen</option>${(giftUsers || []).map((u) => `<option value="${esc2(u.uid)}" ${u.uid === giftTo ? 'selected' : ''}>${esc2(u.name || '(geen naam)')} · ${esc2(u.email)}</option>`).join('')}</select>${giftUsers ? '' : '<span class="mini">spelers laden...</span>'}</div>
+    <div class="row" style="gap:6px"><button class="btn" data-a="giftSend" ${ks.length && !giftBusy ? '' : 'disabled'}>${giftBusy ? 'Bezig...' : `🎁 Verstuur aan ${giftTo ? 'deze speler' : 'iedereen'} (${n} stuks)`}</button><button class="btn alt" data-a="giftClear" ${ks.length ? '' : 'disabled'}>Leegmaken</button></div></div>`;
 };
 function giftAdd(key) {
   if (!key) return; const I = shopInfo(key), n = I.stack ? Math.max(1, Math.min(9999, shopN)) : 1;
   giftList[key] = Math.min(9999, (giftList[key] || 0) + n); sfx.click();
 }
+$('panel').addEventListener('change', (e) => { if (e.target.id === 'giftTo') { giftTo = e.target.value; rerender(); } });
 actions.giftDel = (d) => { delete giftList[d.k]; rerender(); };
 actions.giftClear = () => { giftList = {}; rerender(); };
 actions.giftSend = async () => {
   if (giftBusy || !Object.keys(giftList).length) return;
   if (!window.ArcadeAdminTools || !ArcadeAdminTools.giftAll) { toast('Versturen kan nu niet (niet ingelogd als admin)', 'bad'); return; }
-  if (!confirm('Dit cadeau naar ALLE spelers sturen?')) return;
+  if (!confirm(giftTo ? 'Dit cadeau naar deze speler sturen?' : 'Dit cadeau naar ALLE spelers sturen?')) return;
   giftBusy = true; rerender();
-  try { const n = await ArcadeAdminTools.giftAll('schedule2', giftList); toast(`🎁 Cadeau verstuurd naar ${n} spelers`, 'good'); sfx.good(); giftList = {}; }
+  try { const n = await ArcadeAdminTools.giftAll('schedule2', giftList, giftTo || undefined); toast(`🎁 Cadeau verstuurd naar ${n === 1 ? '1 speler' : n + ' spelers'}`, 'good'); sfx.good(); giftList = {}; }
   catch (e) { toast('Versturen mislukt: ' + ((e && e.message) || e), 'bad'); sfx.bad(); }
   giftBusy = false; rerender();
 };
@@ -4651,6 +4656,6 @@ buildCar(); setLabTier(0); hudFrame();
 if (location.hash === '#debug') window.__s2 = { startHigh, makeHuman, HIGHS, camLook, P_bed, P_atm, bust, portalRT, renderer, lp: () => labPortal && { vis: labPortal.visible, y: labPortal.position.toArray(), p: labPortal.parent && labPortal.parent.type, rtw: portalRT.width }, setHeat: (v) => { heat = v; }, doors, colliders, labHouses, enterLab, kokMissingNow: () => (S.recipe ? kokMissing(S.recipe) : []), payReceive, bagCapNow: () => bagCap(), rob, phpNow: () => php, tryShoot, heatNow: () => heat, interactables, labBoxes, dealerNPCs, peds, drug, useDrug, cookNPCs, labItems, IXv: () => IX, get S() { return S; }, P, C, orders, cops, footCops, traffic, actions, keys, openPanel, openDeal, newOrder, acceptOrder, start, bust, THREE, scene, camera, renderer, get heat() { return heat; }, set heat(v) { heat = v; }, get chase() { return chase; }, setRain(v) { rain = rainTarget = v; rainT = 999; }, buildCar, parkCar, labItemsRefresh, setLabTier, enterLab, leaveLab, enterCar, exitCar, P_cook, cookUI, gain, addXP, saveState, orderList: () => orders, interactables };
 requestAnimationFrame(frame);
   </script>
-  <script type="module" src="../auth.js?v=ac2289bae6"></script>
+  <script type="module" src="../auth.js?v=b721c66447"></script>
 </body>
 </html>
