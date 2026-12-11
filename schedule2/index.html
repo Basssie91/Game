@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="nl">
 <head>
-<meta name="site-build" content="b98b5ba2b5">
+<meta name="site-build" content="ac2289bae6">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>Schedule 2 · Game Arcade</title>
@@ -3547,7 +3547,7 @@ function buyShopKey(key, n) {
   sfx.cash(); saveState();
 }
 function shopSlotHTML(i, key) {
-  const I = shopInfo(key), lock = I.lvl > lvl(), dead = lock || I.owned;
+  const I = shopInfo(key), lock = I.lvl > lvl(), dead = lock || (I.owned && !shopCtx.admin);
   return `<div class="slot ${dead ? '' : 'has'} ${selSlot && selSlot.inv === 'shop' && selSlot.i === i ? 'selSlot' : ''}" data-a="slot" data-inv="shop" data-i="${i}" draggable="${dead ? 'false' : 'true'}" title="${I.n} · ${eur(I.price)}${I.stack ? ' per stuk' : ''}${lock ? ' · vanaf level ' + I.lvl : ''}" style="${dead ? 'opacity:.4' : ''}"><span class="si">${lock ? '🔒' : isGun(key) ? gunIcon(key.slice(4)) : isAmo(key) ? ammoIcon(key.slice(4)) : I.e}</span><span class="sc" style="color:#5dff9a">${I.owned ? '✓' : shopCtx.admin ? 'Gratis' : eur(I.price)}</span><span class="sl">${I.n}</span></div>`;
 }
 function P_market() { shopCtx = marketCtx; P_store('🛒 Supermarkt', 'Kassier: "Pak wat je nodig hebt." <b>Sleep</b> een product van <b>rechts naar links</b> naar je tas om het te kopen (of Shift+klik). Kies bovenin of je met pin (bank) of cash betaalt. De prijs per stuk staat erbij. Ingrediënten nemen geen ruimte in je tas in, geef ze daarna aan je kok.', true); }
@@ -3609,8 +3609,8 @@ actions.slot = (d) => {
   slotMove(selSlot, s);
 };
 $('panel').addEventListener('dragstart', (e) => { const s = e.target.closest && e.target.closest('.slot.has'); if (!s) return; dragFrom = { inv: s.dataset.inv, i: +s.dataset.i }; selSlot = null; try { e.dataTransfer.setData('text', 'x'); e.dataTransfer.effectAllowed = 'move'; } catch (er) { /* */ } });
-$('panel').addEventListener('dragover', (e) => { if (dragFrom && e.target.closest('.slot')) e.preventDefault(); });
-$('panel').addEventListener('drop', (e) => { const s = e.target.closest('.slot'); if (!dragFrom || !s) return; e.preventDefault(); const f = dragFrom; dragFrom = null; slotMove(f, { inv: s.dataset.inv, i: +s.dataset.i }); });
+$('panel').addEventListener('dragover', (e) => { if (dragFrom && (e.target.closest('.slot') || (dragFrom.inv === 'shop' && e.target.closest('[data-gift]')))) e.preventDefault(); });
+$('panel').addEventListener('drop', (e) => { const s = e.target.closest('.slot'); if (dragFrom && dragFrom.inv === 'shop' && !s && e.target.closest('[data-gift]') && shopCtx.admin) { e.preventDefault(); const f = dragFrom; dragFrom = null; giftAdd(shopCtx.keys[f.i]); rerender(); return; } if (!dragFrom || !s) return; e.preventDefault(); const f = dragFrom; dragFrom = null; slotMove(f, { inv: s.dataset.inv, i: +s.dataset.i }); });
 $('panel').addEventListener('dragend', () => { dragFrom = null; });
 function toggleInv() { if (panelName === 'inv') closePanel(); else if (!panelName && !phoneOpen && !pauseOv) { selSlot = null; openPanel('inv', P_inv); } }
 function hotbarFrame() {
@@ -4175,6 +4175,20 @@ function giftPoll() {
       toast(tot > 0 ? `🧼 De admin heeft al je cash witgewassen! <b>${eur(tot)}</b> staat nu veilig op je bank.` : '🧼 De admin heeft al het cash witgewassen, maar jij had geen cash.', 'good'); sfx.cash();
       continue;
     }
+    if (g.op === 'items') {
+      const got = [];
+      for (const k of Object.keys(g.items || {})) {
+        const n = Math.min(9999, Math.floor(+g.items[k]) || 0); if (n <= 0) continue;
+        if (isGun(k)) { const id = k.slice(4); if (!WEAPONS[id]) continue; S.weapons[id] = true; if (!S.bag[k]) addInv(S.bag, k, 1); addInv(S.bag, 'amo:' + id, WEAPONS[id].start); }
+        else if (isAmo(k)) { if (!AMMO[k.slice(4)]) continue; addInv(S.bag, k, n); }
+        else if (isIng(k)) { if (!INGS[k.slice(4)]) continue; addInv(S.bag, k, n); }
+        else { const q = pk(k); if (!PRODUCTS[q.p]) continue; addInv(S.bag, k, n); }
+        got.push(`${n}× ${label(k)}`);
+      }
+      ArcadeGifts.done(g.id); syncSlots(S.bag, S.bs, bagSlotsN()); saveState(); if (panelName) rerender();
+      if (got.length) { toast(`🎁 De admin heeft je een cadeau gestuurd: ${got.join(', ')}`, 'good'); sfx.good(); }
+      continue;
+    }
     const before = S.cash; S.cash = Math.max(0, g.op === 'set' ? g.amount : S.cash + g.amount);
     ArcadeGifts.done(g.id); saveState();
     const diff = S.cash - before; toast(`🎁 De admin heeft je geld aangepast: ${diff >= 0 ? '+' : '-'}${eur(Math.abs(diff))}`, diff >= 0 ? 'good' : 'bad'); sfx.cash();
@@ -4594,8 +4608,33 @@ function P_aitems() {
   P_store('🎁 Alle items (gratis)', 'Admin: net als in een winkel. <b>Sleep</b> een item van <b>rechts naar links</b> naar je tas (of Shift+klik). Alles is gratis, kies zelf het aantal in het midden.', true);
   const pr = $('panel').querySelector('h2 .row'); if (pr) pr.remove();
   const lab = Object.keys(ITEMS).map((k) => `<button class="btn ${S.lab.has[k] ? 'alt' : ''}" style="padding:5px 10px;font-size:12px" data-a="aiLab" data-k="${k}" ${S.lab.has[k] ? 'disabled' : ''}>${ITEMS[k].e} ${ITEMS[k].n}${S.lab.has[k] ? ' ✓' : ''}</button>`).join(' ');
-  $('panel').insertAdjacentHTML('beforeend', `<div class="card" style="margin-top:10px"><h3>🏠 Lab-spullen & hulp</h3><div style="display:flex;flex-wrap:wrap;gap:6px">${lab}<button class="btn ${S.heli ? 'alt' : ''}" style="padding:5px 10px;font-size:12px" data-a="aiHeli" ${S.heli ? 'disabled' : ''}>🚁 Helikopter${S.heli ? ' ✓' : ''}</button><button class="btn ${S.gardener ? 'alt' : ''}" style="padding:5px 10px;font-size:12px" data-a="aiGard" ${S.gardener ? 'disabled' : ''}>🧑‍🌾 Tuinman${S.gardener ? ' ✓' : ''}</button></div></div>`);
+  $('panel').insertAdjacentHTML('beforeend', `<div class="card" style="margin-top:10px"><h3>🏠 Lab-spullen & hulp</h3><div style="display:flex;flex-wrap:wrap;gap:6px">${lab}<button class="btn ${S.heli ? 'alt' : ''}" style="padding:5px 10px;font-size:12px" data-a="aiHeli" ${S.heli ? 'disabled' : ''}>🚁 Helikopter${S.heli ? ' ✓' : ''}</button><button class="btn ${S.gardener ? 'alt' : ''}" style="padding:5px 10px;font-size:12px" data-a="aiGard" ${S.gardener ? 'disabled' : ''}>🧑‍🌾 Tuinman${S.gardener ? ' ✓' : ''}</button></div></div>` + giftCard());
 }
+// admin: cadeau voor alle spelers. Sleep een item naar het cadeau-vak, kies het aantal in het midden en verstuur.
+let giftList = {}, giftBusy = false;
+const giftCard = () => {
+  const ks = Object.keys(giftList), n = ks.reduce((a, k) => a + giftList[k], 0);
+  return `<div class="card" id="giftZone" data-gift="1" style="margin-top:10px;border:2px dashed rgba(255,43,214,.6)"><h3>🎁 Cadeau voor iedereen</h3>
+    <div class="mini" style="margin-bottom:6px">Sleep een item van rechts naar dit vak (of klik een item en dan dit vak). Het aantal kies je in het midden. Klik op een item hieronder om het weg te halen.</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;min-height:34px;margin-bottom:8px">${ks.length ? ks.map((k) => `<button class="btn alt" style="padding:5px 10px;font-size:12px" data-a="giftDel" data-k="${k}" title="Klik om weg te halen">${label(k)} ×${giftList[k]} ✕</button>`).join('') : '<span class="mini">Nog niks gekozen</span>'}</div>
+    <div class="row" style="gap:6px"><button class="btn" data-a="giftSend" ${ks.length && !giftBusy ? '' : 'disabled'}>${giftBusy ? 'Bezig...' : `🎁 Verstuur aan iedereen (${n} stuks)`}</button><button class="btn alt" data-a="giftClear" ${ks.length ? '' : 'disabled'}>Leegmaken</button></div></div>`;
+};
+function giftAdd(key) {
+  if (!key) return; const I = shopInfo(key), n = I.stack ? Math.max(1, Math.min(9999, shopN)) : 1;
+  giftList[key] = Math.min(9999, (giftList[key] || 0) + n); sfx.click();
+}
+actions.giftDel = (d) => { delete giftList[d.k]; rerender(); };
+actions.giftClear = () => { giftList = {}; rerender(); };
+actions.giftSend = async () => {
+  if (giftBusy || !Object.keys(giftList).length) return;
+  if (!window.ArcadeAdminTools || !ArcadeAdminTools.giftAll) { toast('Versturen kan nu niet (niet ingelogd als admin)', 'bad'); return; }
+  if (!confirm('Dit cadeau naar ALLE spelers sturen?')) return;
+  giftBusy = true; rerender();
+  try { const n = await ArcadeAdminTools.giftAll('schedule2', giftList); toast(`🎁 Cadeau verstuurd naar ${n} spelers`, 'good'); sfx.good(); giftList = {}; }
+  catch (e) { toast('Versturen mislukt: ' + ((e && e.message) || e), 'bad'); sfx.bad(); }
+  giftBusy = false; rerender();
+};
+actions.giftZone = () => { if (selSlot && selSlot.inv === 'shop') { giftAdd(shopCtx.keys[selSlot.i]); selSlot = null; rerender(); } };
 actions.aiAdd = (d) => { const n = +d.n; if (isGun(d.k)) { S.weapons[d.k.slice(4)] = true; if (S.bag[d.k]) { toast('Dat wapen heb je al', 'msg'); return; } } addInv(S.bag, d.k, n); syncSlots(S.bag, S.bs, bagSlotsN()); sfx.good(); toast(`🎁 +${n} ${label(d.k)}`, 'good'); saveState(); };
 actions.aiLab = (d) => { S.lab.has[d.k] = true; if (typeof labItemsRefresh === 'function') labItemsRefresh(); sfx.buy(); saveState(); rerender(); };
 actions.aiHeli = () => { S.heli = true; if (HC.mesh) HC.mesh.visible = true; placeHeli('roof'); sfx.buy(); toast('🚁 Helikopter staat op het dak van je lab', 'good'); saveState(); rerender(); };
@@ -4612,6 +4651,6 @@ buildCar(); setLabTier(0); hudFrame();
 if (location.hash === '#debug') window.__s2 = { startHigh, makeHuman, HIGHS, camLook, P_bed, P_atm, bust, portalRT, renderer, lp: () => labPortal && { vis: labPortal.visible, y: labPortal.position.toArray(), p: labPortal.parent && labPortal.parent.type, rtw: portalRT.width }, setHeat: (v) => { heat = v; }, doors, colliders, labHouses, enterLab, kokMissingNow: () => (S.recipe ? kokMissing(S.recipe) : []), payReceive, bagCapNow: () => bagCap(), rob, phpNow: () => php, tryShoot, heatNow: () => heat, interactables, labBoxes, dealerNPCs, peds, drug, useDrug, cookNPCs, labItems, IXv: () => IX, get S() { return S; }, P, C, orders, cops, footCops, traffic, actions, keys, openPanel, openDeal, newOrder, acceptOrder, start, bust, THREE, scene, camera, renderer, get heat() { return heat; }, set heat(v) { heat = v; }, get chase() { return chase; }, setRain(v) { rain = rainTarget = v; rainT = 999; }, buildCar, parkCar, labItemsRefresh, setLabTier, enterLab, leaveLab, enterCar, exitCar, P_cook, cookUI, gain, addXP, saveState, orderList: () => orders, interactables };
 requestAnimationFrame(frame);
   </script>
-  <script type="module" src="../auth.js?v=b98b5ba2b5"></script>
+  <script type="module" src="../auth.js?v=ac2289bae6"></script>
 </body>
 </html>

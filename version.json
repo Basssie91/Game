@@ -1,7 +1,16 @@
 {
-  "build": "b98b5ba2b5",
-  "note": "Schedule 2: heli zonder onzichtbare muren",
+  "build": "ac2289bae6",
+  "note": "Schedule 2: admin-cadeaus voor iedereen",
   "log": [
+    {
+      "d": "2026-12-11",
+      "items": [
+        {
+          "t": "🎁 Schedule 2: de admin kan nu cadeaus aan iedereen sturen. Als je er een krijgt, zit het gewoon in je rugzak",
+          "g": "schedule2"
+        }
+      ]
+    },
     {
       "d": "2026-12-11",
       "items": [
