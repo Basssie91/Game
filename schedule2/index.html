@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="nl">
 <head>
-<meta name="site-build" content="c2cd5345b6">
+<meta name="site-build" content="b98b5ba2b5">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>Schedule 2 · Game Arcade</title>
@@ -1119,7 +1119,7 @@ const roadMats = [];
     dashes('z', c, ZA, ZB, hf);
     for (const s of [-1, 1]) {   // hekken langs de brug (houden je ook echt tegen)
       for (let u = ZA; u < ZB - 0.1; u += 3) { const h0 = hf(u), h1 = hf(u + 3), r = box(0.1, 0.1, 3.05, rail, c + s * 8.5, (h0 + h1) / 2 + 1.0, u + 1.5); r.rotation.x = -Math.atan2(h1 - h0, 3); box(0.1, 1.0, 0.1, post, c + s * 8.5, h0 + 0.55, u); }
-      colliders.push({ x0: c + s * 8.5 - 0.15, x1: c + s * 8.5 + 0.15, z0: ZA, z1: ZB, h: 99 });
+      colliders.push({ x0: c + s * 8.5 - 0.15, x1: c + s * 8.5 + 0.15, z0: ZA, z1: ZB, h: 99, hh: 2.5 });
     }
   }
   // heuvels
@@ -1135,7 +1135,7 @@ const roadMats = [];
     for (const s of [-1, 1]) {
       for (const [u0, u1, top, ug] of [[T.x0, T.a, 0.15, false], [T.a, T.b, -0.3, true], [T.b, T.x1, 0.15, false]]) {
         const hh = top + TUN_D + 0.3; box(u1 - u0, hh, 0.4, wallL, (u0 + u1) / 2, top - hh / 2, c + s * 6.4);
-        colliders.push(Object.assign({ x0: u0, x1: u1, z0: s > 0 ? c + 6.2 : c - 9.2, z1: s > 0 ? c + 9.2 : c - 6.2 }, ug ? { ymax: -0.8 } : {}));   // dik, zodat je er nooit van opzij doorheen kunt   // onder de grond alleen voor wie onder de grond rijdt
+        colliders.push(Object.assign({ x0: u0, x1: u1, z0: s > 0 ? c + 6.2 : c - 9.2, z1: s > 0 ? c + 9.2 : c - 6.2 }, ug ? { ymax: -0.8, hh: 0 } : { hh: 0.2 }));   // dik, zodat je er nooit van opzij doorheen kunt   // onder de grond alleen voor wie onder de grond rijdt
       }
       for (let x = T.x0 + 3; x < T.x1; x += 3) { const dy = tunDepth(T, x); if (x > T.a && x < T.b) continue; box(1.4, 0.12, 0.1, led, x, dy + 1.5, c + s * 6.15); box(1.4, 0.08, 0.1, exitM, x, dy + 0.5, c + s * 6.15); }   // lichtstrips langs de inrit
       for (let x = T.a + 12; x < T.b; x += 24) box(0.05, 0.35, 0.9, exitM, x, -1.6, c + s * 6.15);
@@ -1143,18 +1143,18 @@ const roadMats = [];
     }
     for (const [xa, xb] of [[T.x0 + TUN_M, T.a], [T.b, T.x1 - TUN_M]]) {   // overkapping over de inrit: je ziet een echte tunnelmond
       box(xb - xa, 0.4, 12.4, dconc, (xa + xb) / 2, -0.05, c); box(xb - xa, 0.55, 12.4, hedge, (xa + xb) / 2, 0.43, c);   // overkapping
-      colliders.push({ x0: xa - 0.4, x1: xb, z0: c - 6.2, z1: c + 6.2, h: 99, ymin: -1 });
+      colliders.push({ x0: xa - 0.4, x1: xb, z0: c - 6.2, z1: c + 6.2, h: 99, ymin: -1, hh: 0.9 });
       const fx = xa === T.x0 + TUN_M ? xa : xb; box(0.3, 0.3, 12.8, led, fx, 0.15, c);
       for (let x = xa + 2; x < xb; x += 4) for (const s2 of [-1, 1]) box(1.2, 0.07, 0.25, led, x, -0.32, c + s2 * 3.2);
     }
     const hz = emis(0xffc21f, 0.9);   // afsluiting aan de achterkant: vanaf het kruispunt kun je de inrit niet in rijden of vallen
     for (const [xa, xb] of [[T.a - 3, T.a], [T.b, T.b + 3]]) {
-      colliders.push({ x0: xa, x1: xb, z0: c - 6.4, z1: c + 6.4, ymin: -0.8 });
+      colliders.push({ x0: xa, x1: xb, z0: c - 6.4, z1: c + 6.4, ymin: -0.8, hh: 1.1 });
       const bx = xa === T.a - 3 ? T.a - 0.3 : T.b + 0.3; box(0.6, 1.0, 12.6, dconc, bx, 0.5, c); box(0.62, 0.18, 12.6, hz, bx, 0.85, c); box(0.62, 0.18, 12.6, hz, bx, 0.3, c);
     }
     box(T.b - T.a, 0.4, 12.4, dconc, (T.a + T.b) / 2, -0.2, c);   // plafond (boven je hoofd ligt de stad)
     const hx0 = T.cross[0] + 6, hx1 = T.cross[1] - 6; box(hx1 - hx0, 0.55, 12.4, hedge, (hx0 + hx1) / 2, 0.28, c);   // het stuk tussen de kruispunten is een groenstrook: erop rijden kan niet
-    colliders.push({ x0: hx0, x1: hx1, z0: c - 6.2, z1: c + 6.2, h: 99, ymin: -1 });
+    colliders.push({ x0: hx0, x1: hx1, z0: c - 6.2, z1: c + 6.2, h: 99, ymin: -1, hh: 0.9 });
     for (const xe of [T.x0, T.x1]) {   // poort met TUNNEL-bord bij beide ingangen
       for (const s of [-1, 1]) { box(0.5, 4.8, 0.5, wallL, xe, 2.4, c + s * 6.9); box(0.12, 4.4, 0.12, led, xe + 0.3, 2.4, c + s * 6.55); }
       box(0.5, 0.6, 14.3, wallL, xe, 4.9, c); box(0.12, 0.1, 13, led, xe + 0.3, 4.55, c);
@@ -2172,7 +2172,7 @@ function padOf(o) { for (const k in PADS) { const p = PADS[k]; if (Math.hypot(o.
 function heliFloor(x, z) {
   const p = padOf({ x, z }); if (p) return p.y;
   let f = onIsland(x, z, 4) ? 0.06 : 0; f = Math.max(f, volH(x, z));
-  for (const b of colliders) if (x > b.x0 - 1 && x < b.x1 + 1 && z > b.z0 - 1 && z < b.z1 + 1) { const h = b.h !== undefined ? b.h : NOH; if (h > f) f = h; }
+  for (const b of colliders) if (x > b.x0 - 1 && x < b.x1 + 1 && z > b.z0 - 1 && z < b.z1 + 1) { const h = b.hh !== undefined ? b.hh : b.h !== undefined ? b.h : NOH; if (h > f) f = h; }   // hh = de echte (zichtbare) hoogte voor de heli: geen onzichtbare muren in de lucht
   return f;
 }
 function makeHeli() {   // gevechtshelikopter-look, maar zonder wapens
@@ -2242,6 +2242,11 @@ function heliExit() {
   HC.vx = HC.vz = HC.vy = 0; HC.empty = 0; sfx.door();
   if (!pad) toast('🚁 Hij staat niet op een platform: hij verdwijnt over 5 seconden en staat daarna weer op je dak!', 'bad');
 }
+let hcN = -1, hcL = [];
+function heliColl() {   // de heli botst op de zichtbare hoogte (hh) van lage hekken, brugleuningen en tunneldaken, niet op de onzichtbare muren van 99 m voor lopen en rijden
+  if (hcN !== colliders.length) { hcN = colliders.length; hcL = colliders.map((c) => (c.hh === undefined ? c : { x0: c.x0, x1: c.x1, z0: c.z0, z1: c.z1, h: c.hh })); }
+  return hcL;
+}
 function flyHeli(dt) {
   const H = HC, i = inputAxes(), fl = heliFloor(H.x, H.z);
   const fx = Math.sin(H.hd), fz = Math.cos(H.hd), HT = S.heli2 ? 84 : 62, HCL = S.heli2 ? 15 : 11;
@@ -2254,7 +2259,7 @@ function flyHeli(dt) {
   H.vx = nfx * vf + nfz * vl; H.vz = nfz * vf - nfx * vl;
   const tv = i.hand ? HCL : i.sprint ? -HCL : 0; H.vy += (tv - H.vy) * Math.min(1, dt * 3);
   H.x += H.vx * dt; H.z += H.vz * dt; H.y += H.vy * dt;
-  const q = { x: H.x, z: H.z, y: H.y }; if (pushOut(q, 3.6, colliders)) { H.x = q.x; H.z = q.z; const vn = H.vx * hn.x + H.vz * hn.z; if (vn < 0) { H.vx -= 1.4 * vn * hn.x; H.vz -= 1.4 * vn * hn.z; if (vn < -8) { sfx.crash(); shake = Math.min(1, -vn / 25); } } }
+  const q = { x: H.x, z: H.z, y: H.y }; if (pushOut(q, 3.6, heliColl())) { H.x = q.x; H.z = q.z; const vn = H.vx * hn.x + H.vz * hn.z; if (vn < 0) { H.vx -= 1.4 * vn * hn.x; H.vz -= 1.4 * vn * hn.z; if (vn < -8) { sfx.crash(); shake = Math.min(1, -vn / 25); } } }
   H.x = clamp(H.x, -330, 330); H.z = clamp(H.z, -330, 540);
   if (!S.heli2) {   // border: zonder helikopter level 2 kom je het Vulkaaneiland niet in
     const bx = H.x - VIS.x, bz = H.z - VIS.z, bd = Math.hypot(bx, bz);
@@ -2316,10 +2321,10 @@ ROOFS.forEach(function buildRoofAccess(R) {
   hr(ex - nx, 0.08, (ex + nx) / 2, ZN - 0.05);                                       // noordkant (heel plateau + vloer)
   hr(0.08, PLAT2.z1 - ZN, nx, (PLAT2.z1 + ZN) / 2);                                  // westkant van het vloerstuk
   for (const [x, z] of [[ex, ZN], [nx, ZN], [ex, ZT], [nx, LOODS.bz], [(ex + nx) / 2, ZN]]) box(0.07, 1.0, 0.07, fp, x, H + 0.52, z);
-  colliders.push({ x0: STAIR.x1 + 0.05, x1: STAIR.x1 + 0.25, z0: ZN - 0.25, z1: zA, h: FH });                 // oostkant van trap en plateau
-  colliders.push({ x0: STAIR.x0 - 0.25, x1: STAIR.x0 - 0.02, z0: ZT + 1.0, z1: zA, h: FH });                  // westkant van de trap (boven blijft het open naar het dak)
-  colliders.push({ x0: nx - 0.15, x1: STAIR.x1 + 0.25, z0: ZN - 0.25, z1: ZN - 0.02, h: FH });               // noordkant
-  colliders.push({ x0: nx - 0.15, x1: nx + 0.02, z0: ZN, z1: LOODS.bz, h: FH });                              // westkant van het vloerstuk
+  colliders.push({ x0: STAIR.x1 + 0.05, x1: STAIR.x1 + 0.25, z0: ZN - 0.25, z1: zA, h: FH, hh: 0.5 });                 // oostkant van trap en plateau
+  colliders.push({ x0: STAIR.x0 - 0.25, x1: STAIR.x0 - 0.02, z0: ZT + 1.0, z1: zA, h: FH, hh: 0.5 });                  // westkant van de trap (boven blijft het open naar het dak)
+  colliders.push({ x0: nx - 0.15, x1: STAIR.x1 + 0.25, z0: ZN - 0.25, z1: ZN - 0.02, h: FH, hh: LROOF + 1.2 });               // noordkant
+  colliders.push({ x0: nx - 0.15, x1: nx + 0.02, z0: ZN, z1: LOODS.bz, h: FH, hh: LROOF + 1.2 });                              // westkant van het vloerstuk
   neonSign('HELIPAD', '#ff2bd6', STAIR.x0 + 0.1, 3.4, LOODS.bz + 13.6, Math.PI / 2, 5, 1.3);
 });
 // ---- de helikopter-dealer ----
@@ -4607,6 +4612,6 @@ buildCar(); setLabTier(0); hudFrame();
 if (location.hash === '#debug') window.__s2 = { startHigh, makeHuman, HIGHS, camLook, P_bed, P_atm, bust, portalRT, renderer, lp: () => labPortal && { vis: labPortal.visible, y: labPortal.position.toArray(), p: labPortal.parent && labPortal.parent.type, rtw: portalRT.width }, setHeat: (v) => { heat = v; }, doors, colliders, labHouses, enterLab, kokMissingNow: () => (S.recipe ? kokMissing(S.recipe) : []), payReceive, bagCapNow: () => bagCap(), rob, phpNow: () => php, tryShoot, heatNow: () => heat, interactables, labBoxes, dealerNPCs, peds, drug, useDrug, cookNPCs, labItems, IXv: () => IX, get S() { return S; }, P, C, orders, cops, footCops, traffic, actions, keys, openPanel, openDeal, newOrder, acceptOrder, start, bust, THREE, scene, camera, renderer, get heat() { return heat; }, set heat(v) { heat = v; }, get chase() { return chase; }, setRain(v) { rain = rainTarget = v; rainT = 999; }, buildCar, parkCar, labItemsRefresh, setLabTier, enterLab, leaveLab, enterCar, exitCar, P_cook, cookUI, gain, addXP, saveState, orderList: () => orders, interactables };
 requestAnimationFrame(frame);
   </script>
-  <script type="module" src="../auth.js?v=c2cd5345b6"></script>
+  <script type="module" src="../auth.js?v=b98b5ba2b5"></script>
 </body>
 </html>
