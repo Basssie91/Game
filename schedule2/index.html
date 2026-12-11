@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="nl">
 <head>
-<meta name="site-build" content="92cfd8e373">
+<meta name="site-build" content="92d5b2e68b">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>Schedule 2 · Game Arcade</title>
@@ -3584,7 +3584,7 @@ function moveCash(from, to) {
   sfx.cash(); toast(to === 'st' ? `🔒 ${eur(amt)} veilig in je kast gelegd` : `💵 ${eur(amt)} uit je kast gepakt (let op: de politie kan het afpakken)`, to === 'st' ? 'good' : 'msg');
 }
 function moveItem(f, t) {
-  if (f.inv === 'shop') { if (t.inv === 'bag') buyShopKey(shopCtx.keys[f.i], shopN); return; }
+  if (f.inv === 'shop') { if (t.inv === 'bag') buyShopKey(shopCtx.keys[f.i], shopN); else if (t.inv === 'gift' && panelName === 'gift') { giftAdd(shopCtx.keys[f.i], shopN); } return; }
   if (t.inv === 'shop') return;
   if (t.inv === 'trash') { trashItem(f); return; }
   const inv = (x) => (x === 'bag' ? S.bag : S.stash), arr = (x) => (x === 'bag' ? S.bs : S.ss);
@@ -3602,6 +3602,11 @@ function moveItem(f, t) {
 function slotMove(f, t) { moveItem(f, t); selSlot = null; syncAll(); rerender(); }
 actions.mvN = (d) => { moveN = d.n === 'all' ? 'all' : +d.n; saveOpts(); rerender(); };
 actions.slot = (d) => {
+  if (panelName === 'gift') {
+    if (d.inv === 'shop') { giftAdd(shopCtx.keys[+d.i], shopN * (lastShift ? 10 : 1)); rerender(); }
+    else if (d.inv === 'gift') { const k = Object.keys(giftList)[+d.i]; if (k) { delete giftList[k]; sfx.click(); rerender(); } }
+    return;
+  }
   const s = { inv: d.inv, i: +d.i }, a = s.inv === 'bag' ? S.bs : s.inv === 'shop' ? shopCtx.keys : s.inv === 'trash' ? [] : S.ss;
   if (s.inv === 'trash') { if (selSlot) slotMove(selSlot, s); return; }
   if (lastShift && a[s.i]) { slotMove(s, { inv: s.inv === 'bag' ? 'st' : 'bag', i: 99 }); return; }
@@ -4615,31 +4620,26 @@ function P_aitems() {
 let giftList = {}, giftBusy = false, giftTo = '', giftUsers = null;
 async function giftLoadUsers() { if (giftUsers || !window.ArcadeAdminTools || !ArcadeAdminTools.listUsers) return; try { giftUsers = await ArcadeAdminTools.listUsers(); if (panelName === 'gift') rerender(); } catch (e) { /* later */ } }
 const esc2 = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const GIFT_N = [1, 5, 10, 25, 100];
-let giftN = 1;
+function giftSlotHTML(i, k) {
+  if (!k) return `<div class="slot" data-a="slot" data-inv="gift" data-i="-1"></div>`;
+  const I = shopInfo(k);
+  return `<div class="slot has" data-a="slot" data-inv="gift" data-i="${i}" title="${esc2(I.n)} · klik om weg te halen"><span class="sc">${giftList[k]}x</span><span class="si">${isGun(k) ? gunIcon(k.slice(4)) : isAmo(k) ? ammoIcon(k.slice(4)) : I.e}</span><span class="sl">${esc2(I.n)}</span></div>`;
+}
 function P_gift() {
   shopCtx = adminCtx; giftLoadUsers();
   if (!adminCtx.keys.length) adminCtx.keys = [...PIDS.map((id) => mkKey(id, 5, [])), ...Object.keys(INGS).map((id) => 'ing:' + id), ...GKEYS];
-  const ks = Object.keys(giftList), tot = ks.reduce((a, k) => a + giftList[k], 0);
-  const grp = (title, keys) => `<div class="mini" style="margin:10px 0 4px;font-weight:800;letter-spacing:.05em">${title}</div><div style="display:flex;flex-wrap:wrap;gap:6px">${keys.map((k) => `<button class="btn alt" style="padding:6px 10px;font-size:13px" data-a="giftPick" data-k="${esc2(k)}">${label(k)}${giftList[k] ? ` <b style="color:#39ff88">×${giftList[k]}</b>` : ''}</button>`).join('')}</div>`;
-  const all = adminCtx.keys, kind = (f) => all.filter(f);
-  $('panel').innerHTML = `<h2>📨 Cadeau sturen <button class="x" data-a="close">✕</button></h2>
-    <div class="sub">Links staat het cadeau, rechts zijn alle items. Klik op een item om het toe te voegen. <b>Shift + klik</b> voegt er 10× zoveel tegelijk toe. Kies eerst hoeveel je per klik wilt.</div>
-    <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0"><b style="font-size:13px">Per klik:</b>${GIFT_N.map((v) => `<button class="btn ${giftN === v ? '' : 'alt'}" style="padding:5px 12px;font-size:13px" data-a="giftN" data-n="${v}">${v}</button>`).join('')}<input id="giftNIn" type="number" min="1" max="9999" placeholder="eigen" value="${GIFT_N.includes(giftN) ? '' : giftN}" style="width:80px;padding:6px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:#0b0d14;color:#fff"></div>
-    <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start">
-      <div class="card" style="flex:1 1 240px;border:2px solid rgba(255,43,214,.6);position:sticky;top:0"><h3>🎁 Dit krijgt de speler</h3>
-        <div style="display:flex;flex-direction:column;gap:5px;margin-bottom:10px;max-height:34vh;overflow-y:auto">${ks.length ? ks.map((k) => `<div class="row" style="gap:6px;align-items:center;justify-content:space-between"><span style="font-size:13px">${label(k)}</span><span style="white-space:nowrap"><button class="btn alt" style="padding:2px 9px" data-a="giftMinus" data-k="${esc2(k)}">−</button> <b>${giftList[k]}</b> <button class="btn alt" style="padding:2px 9px" data-a="giftPlus" data-k="${esc2(k)}">+</button> <button class="btn alt" style="padding:2px 9px" data-a="giftDel" data-k="${esc2(k)}" title="Weghalen">✕</button></span></div>`).join('') : '<span class="mini">Nog niks gekozen</span>'}</div>
-        <div class="row" style="gap:6px;margin-bottom:8px;align-items:center"><b style="font-size:13px">Naar:</b><select id="giftTo" style="padding:6px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:#0b0d14;color:#fff;max-width:75%"><option value="">👥 Iedereen</option>${(giftUsers || []).map((u) => `<option value="${esc2(u.uid)}" ${u.uid === giftTo ? 'selected' : ''}>${esc2(u.name || '(geen naam)')} · ${esc2(u.email)}</option>`).join('')}</select>${giftUsers ? '' : '<span class="mini">laden...</span>'}</div>
-        <div class="row" style="gap:6px"><button class="btn" data-a="giftSend" ${ks.length && !giftBusy ? '' : 'disabled'}>${giftBusy ? 'Bezig...' : `🎁 Verstuur aan ${giftTo ? 'deze speler' : 'iedereen'} (${tot})`}</button><button class="btn alt" data-a="giftClear" ${ks.length ? '' : 'disabled'}>Leegmaken</button></div></div>
-      <div style="flex:2 1 340px;max-height:62vh;overflow-y:auto;padding-right:6px">${grp('🌿 PRODUCTEN (★5)', kind((k) => !isGun(k) && !isAmo(k) && !isIng(k)))}${grp('🧪 INGREDIËNTEN', kind(isIng))}${grp('🔫 WAPENS', kind(isGun))}${grp('🔸 MUNITIE', kind(isAmo))}</div>
-    </div>`;
+  const ks = Object.keys(giftList), tot = ks.reduce((a, k) => a + giftList[k], 0), qty = [1, 5, 10, 25, 100], cells = ks.map((k, i) => giftSlotHTML(i, k));
+  while (cells.length < Math.max(20, Math.ceil(cells.length / 5) * 5)) cells.push(giftSlotHTML(-1, null));
+  $('panel').innerHTML = `<h2>📨 Cadeau sturen <button class="x" data-a="close">✕</button></h2><div class="sub">Net als je eigen item-menu: <b>klik</b> of <b>sleep</b> een item van <b>rechts naar links</b> in het cadeau. <b>Shift + klik</b> voegt er 10× zoveel tegelijk toe. Kies in het midden hoeveel. Klik op een item links om het weg te halen.</div>
+    <div class="invwrap"><div class="invcol"><div class="invh"><b>🎁 Cadeau</b><span>${tot} stuks</span></div><div class="wbar"><i style="width:${ks.length ? 100 : 0}%"></i></div>
+      <div class="igrid">${cells.join('')}</div>
+      <div class="row" style="gap:6px;margin:10px 0 8px;align-items:center"><b style="font-size:13px">Naar:</b><select id="giftTo" style="padding:6px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:#0b0d14;color:#fff;max-width:75%"><option value="">👥 Iedereen</option>${(giftUsers || []).map((u) => `<option value="${esc2(u.uid)}" ${u.uid === giftTo ? 'selected' : ''}>${esc2(u.name || '(geen naam)')} · ${esc2(u.email)}</option>`).join('')}</select>${giftUsers ? '' : '<span class="mini">laden...</span>'}</div>
+      <div class="row" style="gap:6px"><button class="btn" data-a="giftSend" ${ks.length && !giftBusy ? '' : 'disabled'}>${giftBusy ? 'Bezig...' : `🎁 Verstuur aan ${giftTo ? 'deze speler' : 'iedereen'}`}</button><button class="btn alt" data-a="giftClear" ${ks.length ? '' : 'disabled'}>Leegmaken</button></div></div>
+    <div class="invmid"><div class="mini">AANTAL</div>${qty.map((v) => `<button class="btn ${shopN === v ? '' : 'alt'}" data-a="shN" data-n="${v}">${v}</button>`).join('')}<input id="shNIn" type="number" min="1" max="9999" placeholder="eigen" value="${qty.includes(shopN) ? '' : shopN}" title="Typ zelf een aantal" style="width:100%;padding:6px 4px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:#0b0d14;color:#fff;text-align:center"></div>
+    <div class="invcol"><div class="invh"><b>📦 Alle items</b><span>onbeperkt</span></div><div class="wbar"><i style="width:100%;opacity:0.35"></i></div>
+      <div class="igrid">${adminCtx.keys.map((k, i) => shopSlotHTML(i, k)).join('')}</div></div></div>`;
 }
 function giftAdd(key, n) { if (!key) return; const I = shopInfo(key); n = I.stack ? Math.max(1, Math.min(9999, n)) : 1; giftList[key] = Math.min(9999, (giftList[key] || 0) + n); sfx.click(); }
-actions.giftPick = (d) => { giftAdd(d.k, giftN * (lastShift ? 10 : 1)); rerender(); };
-actions.giftN = (d) => { giftN = +d.n; rerender(); };
-actions.giftPlus = (d) => { giftAdd(d.k, giftN); rerender(); };
-actions.giftMinus = (d) => { const I = shopInfo(d.k); const v = (giftList[d.k] || 0) - (I.stack ? giftN : 1); if (v > 0) giftList[d.k] = v; else delete giftList[d.k]; rerender(); };
-$('panel').addEventListener('input', (e) => { if (e.target.id === 'giftNIn') { const v = Math.floor(+e.target.value); giftN = v >= 1 ? Math.min(9999, v) : 1; } });
 actions.giftDel = (d) => { delete giftList[d.k]; rerender(); };
 actions.giftClear = () => { giftList = {}; rerender(); };
 actions.giftSend = async () => {
@@ -4667,6 +4667,6 @@ buildCar(); setLabTier(0); hudFrame();
 if (location.hash === '#debug') window.__s2 = { startHigh, makeHuman, HIGHS, camLook, P_bed, P_atm, bust, portalRT, renderer, lp: () => labPortal && { vis: labPortal.visible, y: labPortal.position.toArray(), p: labPortal.parent && labPortal.parent.type, rtw: portalRT.width }, setHeat: (v) => { heat = v; }, doors, colliders, labHouses, enterLab, kokMissingNow: () => (S.recipe ? kokMissing(S.recipe) : []), payReceive, bagCapNow: () => bagCap(), rob, phpNow: () => php, tryShoot, heatNow: () => heat, interactables, labBoxes, dealerNPCs, peds, drug, useDrug, cookNPCs, labItems, IXv: () => IX, get S() { return S; }, P, C, orders, cops, footCops, traffic, actions, keys, openPanel, openDeal, newOrder, acceptOrder, start, bust, THREE, scene, camera, renderer, get heat() { return heat; }, set heat(v) { heat = v; }, get chase() { return chase; }, setRain(v) { rain = rainTarget = v; rainT = 999; }, buildCar, parkCar, labItemsRefresh, setLabTier, enterLab, leaveLab, enterCar, exitCar, P_cook, cookUI, gain, addXP, saveState, orderList: () => orders, interactables };
 requestAnimationFrame(frame);
   </script>
-  <script type="module" src="../auth.js?v=92cfd8e373"></script>
+  <script type="module" src="../auth.js?v=92d5b2e68b"></script>
 </body>
 </html>
